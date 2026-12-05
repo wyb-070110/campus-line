@@ -196,11 +196,28 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .arow i{width:12px;height:12px;border-radius:3px;flex:none;align-self:center}
 .arow[aria-pressed=true]{background:var(--sel)}
 .est{display:inline-block;font-size:11px;line-height:16px;padding:0 5px;border-radius:4px;background:var(--tint);color:var(--soft);margin-left:4px;font-weight:600}
+.est.fq{color:var(--ink)}
+.est.fq::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--r1);margin-right:5px;vertical-align:1px}
+.est.warn{color:var(--ink)}
+.est.warn::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--q3);margin-right:5px;vertical-align:1px}
+.cta2{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;border:1px solid var(--rule);border-radius:8px;background:var(--raise);color:var(--ink);font-weight:600;font-size:15px;text-decoration:none;margin-top:8px}
+.hsec{margin-top:16px;padding-top:14px;border-top:1px solid var(--rule)}
+.hsec .h3{margin-bottom:6px}
+.homef{min-height:40px;margin-bottom:4px}
+#ce{grid-column:2/4;justify-self:start;height:38px;padding:0 10px;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;background:var(--tint);border:1px solid transparent;border-radius:8px}
+.hrow{display:grid;grid-template-columns:48px auto minmax(0,1fr);align-items:start;column-gap:10px;border-top:1px solid var(--rule);padding:9px 2px;font-size:14px;line-height:1.4}
+.hrow time{font-weight:800;font-variant-numeric:tabular-nums;text-align:right;line-height:20px}
+.hrow .nm{overflow-wrap:anywhere}
+.hrow .nm i{font-style:normal;color:var(--soft);font-size:12px;display:block;margin-top:2px}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.badges .est,.arow .tags2 .est{margin-left:0}
+.arow .tags2{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.foot a{color:inherit;text-underline-offset:3px}
 .kpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin:12px 0 4px}
 .kpi dt{font-size:12px;color:var(--soft)}
 .kpi dd{margin:0;font-weight:800;font-size:22px;font-variant-numeric:tabular-nums;line-height:1.2}
 .kpi dd small{display:block;font-weight:400;font-size:12px;color:var(--soft)}
-@media(hover:hover){.arow:hover{background:var(--tint)}.arow[aria-pressed=true]:hover{background:var(--sel)}}
+@media(hover:hover){.arow:hover,.cta2:hover{background:var(--tint)}.arow[aria-pressed=true]:hover{background:var(--sel)}}
 .foot+.foot{margin-top:8px}
 .hs{width:28px;height:16px;border-radius:3px;flex:none;display:inline-block}
 .hs.shop{background:repeating-linear-gradient(-45deg,var(--shop) 0 1.5px,transparent 1.5px 5px),color-mix(in oklch,var(--shop) 14%,transparent)}
@@ -310,7 +327,7 @@ const RENT = (() => { try { return JSON.parse(document.getElementById('rent').te
 const MAXW = B.keepWalk;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const R = B.routes, S = B.stops, U = B.uoa;
+const R = B.routes, S = B.stops, U = B.uoa, H = B.home || [];
 
 // ---------- graph decode
 const g = B.g, N = g.lat.length, M = g.eu.length;
@@ -341,9 +358,23 @@ for (let i = 0; i < N; i++) deg[i + 1] += deg[i];
 const fill = deg.slice(0, N), nb = new Int32Array(2 * M), ne = new Int32Array(2 * M);
 for (let e = 0; e < M; e++) { nb[fill[EU[e]]] = EV[e]; ne[fill[EU[e]]++] = e; nb[fill[EV[e]]] = EU[e]; ne[fill[EV[e]]++] = e; }
 
-// ---------- timetable decode: S[i].E = [{ri, d:{w:{dep,ride,al}, s, u}}]
-for (const s of S) s.E = s.e.map(row => { const o = { ri: row[0], d: {} }; ['w', 's', 'u'].forEach((d, j) => { const [dd, rides, al] = row[j + 1]; let t = 0; o.d[d] = { dep: dd.map(x => t += x), ride: rides, al }; }); return o; });
+// ---------- timetable decode: S[i].E / H[i].E = [{ri, d:{w:{dep,ride,al}, s, u}}]
+const decodeTT = arr => { for (const s of arr) s.E = s.e.map(row => { const o = { ri: row[0], d: {} }; ['w', 's', 'u'].forEach((d, j) => { const [dd, rides, al] = row[j + 1]; let t = 0; o.d[d] = { dep: dd.map(x => t += x), ride: rides, al }; }); return o; }); };
+decodeTT(S); decodeTT(H);
 const alOf = (x, k) => Array.isArray(x.al) ? x.al[k] : x.al;
+const fmtMoney = v => '$' + (Math.round(v * 100) % 100 === 0 ? Math.round(v) : v.toFixed(2));
+function tripFare(s, ri) {
+  if (!FARES || !FARES.tertiary) return null;
+  if (R[ri] && R[ri].n === 'CTY') return FARES.tertiary.citylink;
+  const z = (FARES.stopZones && FARES.stopZones[s.id]) || 2;
+  const f = FARES.tertiary[String(z)];
+  return f != null ? f : FARES.tertiary['2'];
+}
+function weeklyFare(s, ri) {
+  const f = tripFare(s, ri);
+  if (f == null) return null;
+  return Math.min(10 * f, FARES.weekly_cap != null ? FARES.weekly_cap : 50);
+}
 
 // ---------- Dijkstra
 const dist = new Float64Array(N), stp = new Int32Array(N), prev = new Int32Array(N);
@@ -392,8 +423,9 @@ function slice(e, a, b) {
 }
 
 // ---------- state
-const st = { day: 'w', arr: 540, buf: 3, v: 80, T: 10, mode: 'lead', on: new Set(R.map((_, i) => i)), stop: null, pt: null, opt: 0, hl: null };
+const st = { day: 'w', arr: 540, buf: 3, v: 80, T: 10, mode: 'lead', classEnd: 1260, on: new Set(R.map((_, i) => i)), stop: null, pt: null, opt: 0, hl: null };
 try { const o = JSON.parse(localStorage.getItem('uoa2') || '{}'); for (const k of ['day', 'arr', 'buf', 'v', 'T', 'mode']) if (o[k] != null) st[k] = o[k]; } catch (e) {}
+try { const o = JSON.parse(localStorage.getItem('uoa4') || '{}'); if (o.classEnd != null) st.classEnd = o.classEnd; } catch (e) {}
 const fmtT = m => { m = ((Math.floor(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
 const target = () => st.arr - st.buf;
 const awMin = a => Math.ceil(U[a].w / st.v);
@@ -422,7 +454,22 @@ zh: {
   beds: n => n === 1 ? '租一整套 Studio 或一室（情侣也选这个）' : n === 5 ? '租一整套五室或更大的房子' : `租一整套${'两三四'[n - 2]}室的房子`,
   budget: '房租上限', maxlead: '通勤上限', rtype: '房子类型', rt_A: '不限', rt_P: '公寓', rt_H: '独立屋',
   wk: v => `$${v}/周`, pp: v => `每人 $${v}`, lead_out: m => `通勤约 ${m} 分钟`,
-  match_h: n => n ? `有 ${n} 个区域合适` : '暂时没有完全合适的区域', match_d: (b, m) => `每周房租不超过 $${b}，从家门口到学校不超过 ${m} 分钟（走路加坐车）。房租越低、路上越快的排越前。`,
+  match_h: n => n ? `有 ${n} 个区域合适` : '暂时没有完全合适的区域', match_d: (b, m, tot) => `每周房租不超过 $${b}，从家门口到学校不超过 ${m} 分钟（走路加坐车）。${tot ? '房租加车费越低、路上越快的排越前。' : '房租越低、路上越快的排越前。'}`,
+  rsort: '排序', rs_rent: '房租', rs_total: '房租+车费',
+  fq_only: '只看 5 分钟内有高频线路的区域', fq_badge: '高频线路 5 分钟内',
+  late_risk: '晚上 10 点后没车回',
+  a_last_home: h => `最晚 <b>${h}</b> 还能坐车回来`, a_walk_home: '离校很近，步行就能回家', a_no_home: d => `${d}没有从学校直达回家的车`,
+  a_fare: v => `学生车费约 ${v}/周`, a_fare_walk: '步行到校 · 车费 $0/周', fare_short: v => `车费 ${v}`,
+  fare_wk: v => `每周车费约 ${v}（学生 HOP 卡）`, fare_walk: '每周车费 $0（步行到校）',
+  fare_note: (u, d, cap) => `车费按已注册大学生优惠的 AT HOP 卡、每周 5 个工作日往返（10 次，周封顶 $${cap}）估算。数据来源：<a href="${u}" target="_blank" rel="noopener">Auckland Transport 票价表</a>（${d} 核对）。`,
+  tm_btn: '去 Trade Me 看房源', tm_ask: '看房时问清楚：房租包不包水费、网费？带不带家具？有没有草坪要自己打理？',
+  home_h: '下课回家', c_end: '几点下课',
+  home_row_t: (arr, ride) => `<b>${arr}</b> 到家 · 乘车 ${ride} 分`,
+  home_row_s: (cw, up, dn, wm) => `从学校走 ${cw} 分到 ${up} · ${dn} 下车走 ${wm} 分`,
+  home_none_after: (ce, d) => `${d} ${ce} 下课后已没有直达车回家。`,
+  home_none_day: (d, m) => `${d}，步行 ${m} 分钟内没有从学校直达回家的班次。`,
+  home_last: (d, dep, bg, stp, arr) => `${d}末班回家：<b>${dep}</b> 从学校发车 ${bg}，${stp} 下车，<b>${arr}</b> 到家`,
+  home_pm_note: '回家时刻从 15:00 起显示。',
   match_none: '把预算或通勤时间放宽一点试试，下面有差一点就合适的区域。', top: '最推荐',
   near_h: '差一点就合适', over_rent: v => `贵了 $${v}`, over_time: m => `多 ${m} 分钟`,
   est: '估算', nodata: '没有足够数据', cant_most: '大部分地方坐车赶不上',
@@ -494,7 +541,22 @@ en: {
   beds: n => n === 1 ? 'Whole studio or 1-bedroom (couples too)' : n === 5 ? 'Whole 5+ bedroom' : `Whole ${n}-bedroom`,
   budget: 'Rent up to', maxlead: 'Commute up to', rtype: 'Type', rt_A: 'All', rt_P: 'Apartment', rt_H: 'House',
   wk: v => `$${v}/wk`, pp: v => `$${v} each`, lead_out: m => `about ${m} min to campus`,
-  match_h: n => n ? `${n} areas fit` : 'No area fits', match_d: (b, m) => `Rent up to $${b} a week and no more than ${m} min from door to campus (walking plus the ride). Cheaper and quicker comes first.`,
+  match_h: n => n ? `${n} areas fit` : 'No area fits', match_d: (b, m, tot) => `Rent up to $${b} a week and no more than ${m} min from door to campus (walking plus the ride). ${tot ? 'Lower rent plus fare and quicker comes first.' : 'Cheaper and quicker comes first.'}`,
+  rsort: 'Rank by', rs_rent: 'Rent', rs_total: 'Rent + fare',
+  fq_only: 'Only areas with a frequent line within 5 min', fq_badge: 'Frequent line ≤ 5 min',
+  late_risk: 'No ride home after 10pm',
+  a_last_home: h => `Last ride home <b>${h}</b>`, a_walk_home: 'Close to campus: you can walk home any time', a_no_home: d => `No direct ride home on a ${d}`,
+  a_fare: v => `+ ${v}/wk tertiary fare`, a_fare_walk: 'Walk to campus · $0/wk fare', fare_short: v => `+ ${v} fare`,
+  fare_wk: v => `Weekly fare about ${v} (tertiary AT HOP card)`, fare_walk: 'Weekly fare $0 (walk to campus)',
+  fare_note: (u, d, cap) => `Fares assume a registered tertiary AT HOP card, 5 weekdays return (10 trips, capped at $${cap}/week). Source: <a href="${u}" target="_blank" rel="noopener">Auckland Transport fares</a> (checked ${d}).`,
+  tm_btn: 'Listings on Trade Me', tm_ask: 'Ask when viewing: does the rent include water or internet? Is it furnished? Is there a lawn you have to mow?',
+  home_h: 'Getting home', c_end: 'Class ends',
+  home_row_t: (arr, ride) => `Home <b>${arr}</b> · ${ride} min ride`,
+  home_row_s: (cw, up, dn, wm) => `Walk ${cw} min to ${up} · off at ${dn}, walk ${wm} min`,
+  home_none_after: (ce, d) => `No direct ride home after ${ce} on a ${d}.`,
+  home_none_day: (d, m) => `No direct trips home within a ${m}-min walk on a ${d}.`,
+  home_last: (d, dep, bg, stp, arr) => `Last ride home (${d}): <b>${dep}</b> from campus ${bg}, off at ${stp}, home <b>${arr}</b>`,
+  home_pm_note: 'Trips home are shown from 15:00 onwards.',
   match_none: 'Loosen the budget or the commute a little; the near misses below are close.', top: 'Best picks',
   near_h: 'Almost fits', over_rent: v => `$${v} over`, over_time: m => `${m} min longer`,
   est: 'est.', nodata: 'no data', cant_most: 'most streets too late',
@@ -615,7 +677,8 @@ applyModes();
 const activeSet = () => st.view === 'route' ? new Set([st.route]) : st.on;
 const stopL = new Float64Array(S.length);
 const stopX = new Float64Array(S.length);
-function stopTimes() { const A = activeSet(); S.forEach((s, i) => { let b = -Infinity, x = Infinity; for (const row of s.E) if (A.has(row.ri)) { const l = latest(row); if (l && l.dep > b) { b = l.dep; x = l.campus - l.dep; } } stopL[i] = b; stopX[i] = x; }); }
+const stopR = new Int16Array(S.length);
+function stopTimes() { const A = activeSet(); S.forEach((s, i) => { let b = -Infinity, x = Infinity, ri = -1; for (const row of s.E) if (A.has(row.ri)) { const l = latest(row); if (l && l.dep > b) { b = l.dep; x = l.campus - l.dep; ri = row.ri; } } stopL[i] = b; stopX[i] = x; stopR[i] = ri; }); }
 
 const MODE = () => st.view === 'route' || st.view === 'rent' ? 'lead' : st.mode;
 // ---------- colours (canvas needs resolved values)
@@ -629,14 +692,14 @@ colours();
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 
 // ---------- coverage
-const covW = new Float32Array(N), covT = new Float32Array(N), covX = new Float32Array(N);
+const covW = new Float32Array(N), covT = new Float32Array(N), covX = new Float32Array(N), covS = new Int16Array(N);
 let stopSegs = [];
 const LB = [20, 30, 45, 60];
 function compute() {
-  const Tm = st.T * st.v; covW.fill(Infinity); covT.fill(Infinity); covX.fill(Infinity); stopSegs = [];
+  const Tm = st.T * st.v; covW.fill(Infinity); covT.fill(Infinity); covX.fill(Infinity); covS.fill(-1); stopSegs = [];
   const act = []; S.forEach((s, i) => { if (s.sn[0] >= 0 && stopL[i] > -Infinity) act.push(i); });
   if (MODE() === 'walk') run(act.flatMap(i => seedsOf(S[i].sn)), Tm, (n, c) => { covW[n] = c; });
-  else for (const i of act) { const base = st.arr - stopL[i], tx = stopX[i]; run(seedsOf(S[i].sn), Tm, (n, c) => { if (c < covW[n]) covW[n] = c; const t = base + c / st.v; if (t < covT[n]) covT[n] = t; const x = tx + c / st.v; if (x < covX[n]) covX[n] = x; }); }
+  else for (const i of act) { const base = st.arr - stopL[i], tx = stopX[i]; run(seedsOf(S[i].sn), Tm, (n, c) => { if (c < covW[n]) covW[n] = c; const t = base + c / st.v; if (t < covT[n]) covT[n] = t; const x = tx + c / st.v; if (x < covX[n]) { covX[n] = x; covS[n] = i; } }); }
   for (const i of act) { const s = S[i], rem = Tm - s.sn[2]; if (rem > 0) stopSegs.push([s.sn[0], Math.max(0, s.sn[1] - rem), Math.min(EL[s.sn[0]], s.sn[1] + rem), st.arr - stopL[i] + s.sn[2] / st.v]); }
   return act.length;
 }
@@ -827,10 +890,51 @@ function placePoint(la, lo, quiet) {
     pts.push([la, lo]);
     opts.push({ si, w, wm, best: rs[0], rs, pts: pts.reverse() });
   });
+  const homeStops = [];
+  H.forEach((h, hi) => {
+    if (h.sn[0] < 0) return;
+    const [e, off, sd] = h.sn; let w = Infinity;
+    const a = D(EU[e]) + off, b = D(EV[e]) + EL[e] - off;
+    if (a < w) w = a; if (b < w) w = b;
+    if (e === sn.e && Math.abs(off - sn.off) + sn.sd < w) w = Math.abs(off - sn.off) + sn.sd;
+    w += sd; if (w <= MAXW) homeStops.push({ hi, w });
+  });
   const Tm = st.T * st.v, inT = opts.filter(o => o.w <= Tm).sort((a, b) => b.best.leave - a.best.leave), outT = opts.filter(o => o.w > Tm).sort((a, b) => a.w - b.w);
   const list = inT.slice(0, 6).concat(inT.length < 3 ? outT.slice(0, 3 - inT.length) : []).sort((a, b) => b.best.leave - a.best.leave);
-  st.pt = { la, lo, opts: list, ex }; st.opt = Math.max(0, list.findIndex(o => o.si === prevSi));
+  st.pt = { la, lo, opts: list, homeStops, ex }; st.opt = Math.max(0, list.findIndex(o => o.si === prevSi));
   drawPt();
+}
+function homeTrips(homeStops) {
+  if (!homeStops || !homeStops.length) return { next: [], last: null };
+  const A = activeSet(), Tm = st.T * st.v, ce = st.classEnd < 300 ? st.classEnd + 1440 : st.classEnd;
+  const byTrip = new Map(); let last = null;
+  for (const { hi, w } of homeStops) {
+    if (w > Tm) continue;
+    const h = H[hi], wm = Math.ceil(w / st.v);
+    for (const row of h.E) {
+      if (!A.has(row.ri)) continue;
+      const x = row.d[st.day]; if (!x || !x.dep.length) continue;
+      const lk = x.dep.length - 1, ldep = x.dep[lk], lride = x.ride[lk], lal = alOf(x, lk), lcw = awMin(lal), larr = ldep + lride + wm;
+      if (!last || ldep > last.dep || (ldep === last.dep && larr < last.arrHome)) last = { ri: row.ri, hi, dep: ldep, ride: lride, al: lal, cw: lcw, wm, arrHome: larr };
+      for (let k = 0; k < x.dep.length; k++) {
+        const dep = x.dep[k], al = alOf(x, k), cw = awMin(al);
+        if (dep < ce + cw) continue;
+        const ride = x.ride[k], arrHome = dep + ride + wm, key = row.ri * 10000 + dep, pv = byTrip.get(key);
+        if (!pv || arrHome < pv.arrHome || (arrHome === pv.arrHome && wm < pv.wm)) byTrip.set(key, { ri: row.ri, hi, dep, ride, al, cw, wm, arrHome });
+      }
+    }
+  }
+  const next = Array.from(byTrip.values()).sort((a, b) => a.dep - b.dep || a.arrHome - b.arrHome).slice(0, 3);
+  return { next, last };
+}
+function homeHTML(p) {
+  const { next, last } = homeTrips(p.homeStops);
+  const pmNote = st.classEnd >= 300 && st.classEnd < 900 ? `<p class="note">${t('home_pm_note')}</p>` : '';
+  const body = next.length
+    ? next.map(tr => `<div class="hrow"><time>${fmtT(tr.dep)}</time>${badge(tr.ri, 'button')}<span class="nm">${t('home_row_t', fmtT(tr.arrHome), tr.ride)}<i>${t('home_row_s', tr.cw, esc(U[tr.al].n), esc(H[tr.hi].n), tr.wm)}</i></span></div>`).join('')
+    : `<p class="note">${last ? t('home_none_after', fmtT(st.classEnd), dayN(st.day)) : t('home_none_day', dayN(st.day), st.T)}</p>`;
+  const lastLine = last ? `<p class="note">${t('home_last', dayN(st.day), fmtT(last.dep), badge(last.ri, 'button'), esc(H[last.hi].n), fmtT(last.arrHome))}</p>` : '';
+  return `<div class="hsec"><h3 class="h3">${t('home_h')}</h3><div class="f homef"><label for="ce">${t('c_end')}</label><input type="time" id="ce" value="${fmtT(st.classEnd)}" step="300"></div>${pmNote}${body}${lastLine}</div>`;
 }
 function drawPt() {
   if (pin) map.removeLayer(pin); if (path) { map.removeLayer(path); path = null; }
@@ -961,11 +1065,11 @@ function resultHTML() {
     return head + `<div class="board"><span class="tbig">${fmtT(out)}</span><span class="meta">${t('walk_meta')}</span></div>
       <ol class="tl"><li class="ev"><time>${fmtT(out)}</time><span class="mk"></span><div>${t('out')}</div></li>
       <li class="leg walk"><span></span><span class="mk"></span><div>${t('walk_leg', wm, km(p.walk.m))}</div></li>
-      <li class="ev end"><time>${fmtT(out + wm)}</time><span class="mk"></span><div>${t('arrive', st.buf)}</div></li></ol><p class="note">${t('walk_note')}</p>`;
+      <li class="ev end"><time>${fmtT(out + wm)}</time><span class="mk"></span><div>${t('arrive', st.buf)}</div></li></ol><p class="note">${t('walk_note')}</p><p class="note">${t('fare_walk')}</p>`;
   }
   if (p.zone) return head + `<h2>${t('zone_h', p.zone.k)}</h2><p class="note">${t('zone_note', p.zone.name ? esc(p.zone.name) : '')}</p>`;
   if (p.none || !p.opts.length) return head + `<h2>${t('none_h')}</h2><p class="note">${t('none_note', Math.round(MAXW / st.v), dayN(st.day), fmtT(T))}</p>`;
-  const o = p.opts[st.opt], s = S[o.si], b = o.best, pv = prevTrip(b);
+  const o = p.opts[st.opt], s = S[o.si], b = o.best, pv = prevTrip(b), wf = weeklyFare(s, b.ri);
   return head + `<div class="board"><span class="tbig">${fmtT(b.leave)}</span><span class="meta">${t('leave_meta', fmtT(b.campus))}</span></div>
     <ol class="tl">
       <li class="ev"><time>${fmtT(b.leave)}</time><span class="mk"></span><div>${t('out')}</div></li>
@@ -976,8 +1080,10 @@ function resultHTML() {
       <li class="leg walk"><span></span><span class="mk"></span><div>${t('walk2', awMin(b.al))}</div></li>
       <li class="ev end"><time>${fmtT(b.campus)}</time><span class="mk"></span><div>${t('arrive', st.buf)}</div></li>
     </ol>` +
+    (wf != null ? `<p class="note">${t('fare_wk', fmtMoney(wf))}</p>` : '') +
     (o.rs.length > 1 ? `<p class="note">${t('also')}${o.rs.slice(1, 4).map(r => `${badge(r.ri, 'button')} ${fmtT(r.dep)}`).join('　')}</p>` : '') +
-    (p.opts.length > 1 ? `<div class="alts"><h3>${t('others')}</h3>` + p.opts.map((q, i) => `<button type="button" class="alt" data-i="${i}" aria-pressed="${i === st.opt}"><time>${fmtT(q.best.leave)}</time>${badge(q.best.ri)}<span class="nm">${esc(S[q.si].n)}<i>${t('alt_sub', q.wm, q.w > st.T * st.v, fmtT(q.best.campus))}</i></span></button>`).join('') + '</div>' : '');
+    (p.opts.length > 1 ? `<div class="alts"><h3>${t('others')}</h3>` + p.opts.map((q, i) => `<button type="button" class="alt" data-i="${i}" aria-pressed="${i === st.opt}"><time>${fmtT(q.best.leave)}</time>${badge(q.best.ri)}<span class="nm">${esc(S[q.si].n)}<i>${t('alt_sub', q.wm, q.w > st.T * st.v, fmtT(q.best.campus))}</i></span></button>`).join('') + '</div>' : '') +
+    homeHTML(p);
 }
 function routeHTML(ri) {
   const r = R[ri], { ref, s } = routeStats(ri, st.day), ord = ORD[ri];
@@ -1045,6 +1151,7 @@ function bind() {
   const c = $('clr'); if (c) c.onclick = () => { clearSel(); map.closePopup(); covLayer.redraw(); styleMap(); render(); };
   const bk = $('back'); if (bk) bk.onclick = goBack;
   const sf = $('sf'); if (sf) sf.onsubmit = doSearch;
+  const ce = $('ce'); if (ce) ce.onchange = e => { const m = /^(\d{1,2}):(\d{2})/.exec(e.target.value); if (m) { st.classEnd = +m[1] * 60 + +m[2]; save(); render(); } };
   bindRent();
 }
 
@@ -1101,7 +1208,7 @@ function goBack() { if (nav > 0) { nav--; history.back(); } else go('home'); }
 addEventListener('hashchange', () => { if (skipHash) { skipHash = false; return; } parseHash(); clearSel(); map.closePopup(); refresh(); if (st.view === 'route') fitRoute(); });
 
 // ================= recompute + redraw =================
-function save() { try { localStorage.setItem('uoa2', JSON.stringify({ day: st.day, arr: st.arr, buf: st.buf, v: st.v, T: st.T, mode: st.mode })); localStorage.setItem('uoa3', JSON.stringify({ modes: st.modes, zones: st.zones })); } catch (e) {} }
+function save() { try { localStorage.setItem('uoa2', JSON.stringify({ day: st.day, arr: st.arr, buf: st.buf, v: st.v, T: st.T, mode: st.mode })); localStorage.setItem('uoa3', JSON.stringify({ modes: st.modes, zones: st.zones })); localStorage.setItem('uoa4', JSON.stringify({ classEnd: st.classEnd })); } catch (e) {} }
 function refresh() {
   stopTimes();
   if (st.view === 'rent') { compute(); rentScore(); P = null; WZ = null; stopSegs = []; }
@@ -1153,8 +1260,8 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme
 
 
 // ================= rent map =================
-Object.assign(st, { hh: 1, budget: 550, maxLead: 45, rtype: 'A', area: null });
-try { const o = JSON.parse(localStorage.getItem('uoaRent') || '{}'); for (const k of ['hh', 'budget', 'maxLead', 'rtype']) if (o[k] != null) st[k] = o[k]; } catch (e) {}
+Object.assign(st, { hh: 1, budget: 550, maxLead: 45, rtype: 'A', area: null, rentSort: 'rent', freqOnly: false });
+try { const o = JSON.parse(localStorage.getItem('uoaRent') || '{}'); for (const k of ['hh', 'budget', 'maxLead', 'rtype', 'rentSort', 'freqOnly']) if (o[k] != null) st[k] = o[k]; } catch (e) {}
 const BUDGET0 = { 1: 550, 2: 700, 3: 850, 4: 1000, 5: 1200 };
 const RA = RENT.areas.map(a => { const rings = a.rings.map(decodeLine); let s = 90, n = -90, w = 180, e = -180; for (const r of rings) for (const [la, lo] of r) { s = Math.min(s, la); n = Math.max(n, la); w = Math.min(w, lo); e = Math.max(e, lo); } return { ...a, rings, bb: [s, n, w, e] }; });
 const AG = new Map(), AC = 0.01;
@@ -1170,20 +1277,44 @@ function ensureNodeAreas() {
 }
 const rentKey = () => `${st.hh}${st.rtype}`;
 const rentOf = i => RA[i].r[rentKey()] || null;
-let AS = [];   // per area: {lead, best, bestNode, share, rent, ok, score}
+const homeLast = new Float32Array(N), freqNode = new Uint8Array(N);
+let AS = [];   // per area: {lead, best, bestNode, share, rent, ok, near, score, fare, walkOnly, lastHome, lateRisk, freqNear}
 function rentScore() {
   ensureNodeAreas();
+  const A = activeSet(), Tm = st.T * st.v;
+  homeLast.fill(-Infinity);
+  for (let hi = 0; hi < H.length; hi++) {
+    const h = H[hi]; if (h.sn[0] < 0) continue;
+    let hl = -Infinity;
+    for (const row of h.E) { if (!A.has(row.ri)) continue; const dep = row.d[st.day].dep; if (dep.length && dep[dep.length - 1] > hl) hl = dep[dep.length - 1]; }
+    if (hl > -Infinity) run(seedsOf(h.sn), Tm, n => { if (hl > homeLast[n]) homeLast[n] = hl; });
+  }
+  freqNode.fill(0);
+  const fSeeds = [];
+  for (let si = 0; si < S.length; si++) if (S[si].sn[0] >= 0 && S[si].E.some(r => A.has(r.ri) && R[r.ri].fq)) fSeeds.push(...seedsOf(S[si].sn));
+  if (fSeeds.length) run(fSeeds, 5 * st.v, n => { freqNode[n] = 1; });
   const leadAt = n => campW[n] <= WALKZ ? campW[n] / st.v : covX[n];   // door-to-campus minutes, buffer not included
   AS = RA.map((a, i) => {
-    const ns = areaNodes[i]; if (!ns.length) return { lead: Infinity, share: 0, rent: rentOf(i), ok: false };
+    const ns = areaNodes[i]; if (!ns.length) return { lead: Infinity, share: 0, rent: rentOf(i), ok: false, fare: null, walkOnly: false, lastHome: null, lateRisk: false, freqNear: false };
     const ls = ns.map(n => [leadAt(n), n]).sort((p, q) => p[0] - q[0]);
     const cov = ls.filter(x => x[0] < Infinity).length, lead = Math.round(ls[Math.floor(ls.length / 2)][0]), rent = rentOf(i);   // whole minutes: filter and labels agree
-    const ok = !!rent && rent[0] <= st.budget && lead <= st.maxLead;
-    const near = !ok && !!rent && rent[0] <= st.budget * 1.1 && lead <= st.maxLead + 10;
-    const mid = ls[Math.floor(ls.length / 2)], rep = mid[0] < Infinity ? mid : ls[0];
-    return { lead, best: ls[0][0], bestNode: rep[1], share: cov / ls.length, rent, ok, near, score: rent ? rent[0] / st.budget + (lead < Infinity ? lead / st.maxLead : 9) : 99 };
+    const mid = ls[Math.floor(ls.length / 2)], rep = mid[0] < Infinity ? mid : ls[0], bn = rep[1];
+    const walkOnly = campW[bn] <= WALKZ;
+    const fare = walkOnly ? 0 : (covS[bn] >= 0 ? weeklyFare(S[covS[bn]], stopR[covS[bn]]) : null);
+    const lh = homeLast[bn] > -Infinity ? homeLast[bn] : null;
+    const lateRisk = !walkOnly && ls[0][0] < Infinity && (lh == null || lh < 1320);
+    const freqNear = !!freqNode[bn];
+    const ok = !!rent && rent[0] <= st.budget && lead <= st.maxLead && (!st.freqOnly || freqNear);
+    const near = !ok && !!rent && rent[0] <= st.budget * 1.1 && lead <= st.maxLead + 10 && (!st.freqOnly || freqNear);
+    const cost = rent ? (st.rentSort === 'total' && fare != null ? rent[0] + fare * st.hh : rent[0]) : 0;
+    return { lead, best: ls[0][0], bestNode: bn, share: cov / ls.length, rent, ok, near, fare, walkOnly, lastHome: lh, lateRisk, freqNear, score: rent ? cost / st.budget + (lead < Infinity ? lead / st.maxLead : 9) : 99 };
   });
-  try { localStorage.setItem('uoaRent', JSON.stringify({ hh: st.hh, budget: st.budget, maxLead: st.maxLead, rtype: st.rtype })); } catch (e) {}
+  try { localStorage.setItem('uoaRent', JSON.stringify({ hh: st.hh, budget: st.budget, maxLead: st.maxLead, rtype: st.rtype, rentSort: st.rentSort, freqOnly: st.freqOnly })); } catch (e) {}
+}
+function tmURL(a) {
+  if (!a || !a.tm || a.tm.length < 2) return null;
+  const b = st.hh, qs = `bedrooms_min=${b}${b < 5 ? `&bedrooms_max=${b}` : ''}&price_max=${st.budget}`;
+  return `https://www.trademe.co.nz/a/property/residential/rent/auckland/${encodeURIComponent(a.tm[0])}/${encodeURIComponent(a.tm[1])}?${qs}`;
 }
 // class breaks: quintiles of the current household's rents
 function rentBreaks() { const v = RA.map((_, i) => rentOf(i)).filter(Boolean).map(r => r[0]).sort((a, b) => a - b); if (!v.length) return [0, 0, 0, 0]; return [.2, .4, .6, .8].map(q => Math.round(v[Math.floor(q * (v.length - 1))] / 10) * 10); }
@@ -1216,37 +1347,51 @@ function rentLegend() {
 }
 function rentHTML() {
   const ranked = AS.map((s2, i) => [s2, i]).filter(([s2]) => s2.ok).sort((a, b) => a[0].score - b[0].score);
-  const pp = Math.round(st.budget / Math.max(1, st.hh === 1 ? 1 : st.hh));
+  const pp = Math.round(st.budget / Math.max(1, st.hh === 1 ? 1 : st.hh)), br = rentBreaks();
   const ctl = `<div class="sec rent">
     <p class="kick" style="margin:0 0 6px">${t('hh_lbl')}</p><div class="seg" role="group" aria-label="${esc(t('hh_lbl'))}">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-hh="${n}" aria-pressed="${st.hh === n}">${t('hh' + n)}</button>`).join('')}</div>
     <p class="bed">${t('beds', st.hh)}</p>
     <div class="f"><label for="bud">${t('budget')}</label>${stepper('bud', st.budget, 50, 150, 3000, '$')}<output id="budv" class="u">${t('per_wk')}${st.hh > 1 ? ' · ' + t('pp', pp) : ''}</output></div>
     <div class="f"><label for="mlead">${t('maxlead')}</label>${stepper('mlead', st.maxLead, 5, 5, 150)}<output id="mleadv" class="u">${t('u_min_in')}</output></div>
     <div class="f"><span class="l">${t('rtype')}</span><div class="seg" role="group">${['A', 'P', 'H'].map(k => `<button type="button" data-rt="${k}" aria-pressed="${st.rtype === k}">${t('rt_' + k)}</button>`).join('')}</div></div>
+    <div class="f"><span class="l">${t('rsort')}</span><div class="seg" role="group">${['rent', 'total'].map(k => `<button type="button" data-rs="${k}" aria-pressed="${st.rentSort === k}">${t('rs_' + k)}</button>`).join('')}</div></div>
+    <label class="zt" style="margin-top:4px"><input type="checkbox" id="fqOnly"${st.freqOnly ? ' checked' : ''}><span>${t('fq_only')}</span></label>
     <div style="margin-top:8px">${sumHTML()}</div></div>`;
+  const rowTags = s2 => (s2.freqNear || s2.lateRisk) ? `<span class="tags2">${s2.freqNear ? `<span class="est fq">${t('fq_badge')}</span>` : ''}${s2.lateRisk ? `<span class="est warn">${t('late_risk')}</span>` : ''}</span>` : '';
   let info;
   if (st.area != null) {
-    const a = RA[st.area], r = rentOf(st.area), s2 = AS[st.area] || {};
-    info = `<div class="rh"><p class="kick">${t('a_kick')} · ${t('beds', st.hh)}</p><button type="button" class="lnk" id="aclr">${t('clear')}</button></div><h2>${esc(a.n)}</h2>` +
-      (r ? `<dl class="kpi"><div><dt>${t('a_rent')}</dt><dd>${t('wk', r[0])}${r[4] >= 2 ? `<span class="est">${t('est')}</span>` : ''}<small>${t('a_range', r[1], r[2])}${st.hh > 1 ? ' · ' + t('pp', Math.round(r[0] / st.hh)) : ''}</small></dd></div>` : `<p class="note">${t('a_none')}</p><dl class="kpi">`) +
-      `<div><dt>${t('a_lead')}</dt><dd>${s2.lead < Infinity ? t('lead_out', Math.max(1, Math.round(s2.lead))) : t('cant_most')}<small>${s2.best < Infinity ? t('a_lead_sub', Math.round(s2.best), Math.round(s2.share * 100)) : ''}</small></dd></div></dl>` +
+    const a = RA[st.area], r = rentOf(st.area), s2 = AS[st.area] || {}, tm = tmURL(a);
+    const badges = (s2.freqNear || s2.lateRisk) ? `<div class="badges">${s2.freqNear ? `<span class="est fq">${t('fq_badge')}</span>` : ''}${s2.lateRisk ? `<span class="est warn">${t('late_risk')}</span>` : ''}</div>` : '';
+    const fareSub = s2.fare != null ? `<small>${s2.walkOnly ? t('a_fare_walk') : t('a_fare', fmtMoney(s2.fare))}</small>` : '';
+    const lastHomeLine = s2.lastHome != null ? `<p class="note">${t('a_last_home', fmtT(s2.lastHome))}${s2.lateRisk ? ' · ' + t('late_risk') : ''}</p>`
+      : s2.walkOnly ? `<p class="note">${t('a_walk_home')}</p>`
+      : s2.best < Infinity ? `<p class="note">${t('a_no_home', dayN(st.day))} · ${t('late_risk')}</p>` : '';
+    info = `<div class="rh"><p class="kick">${t('a_kick')} · ${t('beds', st.hh)}</p><button type="button" class="lnk" id="aclr">${t('clear')}</button></div><h2>${esc(a.n)}</h2>${badges}` +
+      (r ? `<dl class="kpi"><div><dt>${t('a_rent')}</dt><dd>${t('wk', r[0])}${r[4] >= 2 ? `<span class="est">${t('est')}</span>` : ''}<small>${t('a_range', r[1], r[2])}${st.hh > 1 ? ' · ' + t('pp', Math.round(r[0] / st.hh)) : ''}</small>${fareSub}</dd></div>` : `<p class="note">${t('a_none')}</p><dl class="kpi">`) +
+      `<div><dt>${t('a_lead')}</dt><dd>${s2.lead < Infinity ? t('lead_out', Math.max(1, Math.round(s2.lead))) : t('cant_most')}<small>${s2.best < Infinity ? t('a_lead_sub', Math.max(1, Math.round(s2.best)), Math.round(s2.share * 100)) : ''}</small></dd></div></dl>` +
+      (!r && s2.fare != null ? `<p class="note">${s2.walkOnly ? t('fare_walk') : t('fare_wk', fmtMoney(s2.fare))}</p>` : '') +
+      lastHomeLine +
       (r ? `<p class="note">${r[4] === 3 ? t('a_near', r[3]) : t('a_bonds', r[3], r[4] === 2)}</p>` : '') +
-      (s2.best < Infinity ? `<button type="button" class="cta" id="ago">${t('a_go')}</button>` : '');
+      (s2.best < Infinity ? `<button type="button" class="cta" id="ago">${t('a_go')}</button>` : '') +
+      (tm ? `<a class="cta2" href="${esc(tm)}" target="_blank" rel="noopener">${t('tm_btn')}</a><p class="note">${t('tm_ask')}</p>` : '');
   } else {
-    info = `<h2>${t('match_h', ranked.length)}</h2><p class="note">${ranked.length ? t('match_d', st.budget, st.maxLead) : t('match_none')}</p>` +
+    info = `<h2>${t('match_h', ranked.length)}</h2><p class="note">${ranked.length ? t('match_d', st.budget, st.maxLead, st.rentSort === 'total') : t('match_none')}</p>` +
       (ranked.length ? `<div class="alts"><h3>${t('top')}</h3>` + ranked.slice(0, 12).map(([s2, i]) => { const r = s2.rent;
-        return `<button type="button" class="arow" data-a="${i}"><span>${esc(RA[i].n)}<small>${t('lead_out', Math.max(1, Math.round(s2.lead)))}</small></span><span class="n2">${t('wk', r[0])}${r[4] >= 2 ? `<span class="est">${t('est')}</span>` : ''}<small>${st.hh > 1 ? t('pp', Math.round(r[0] / st.hh)) : '&nbsp;'}</small></span><i style="background:var(--q${rentCls(r[0], rentBreaks())})"></i></button>`; }).join('') + '</div>' : '') +
+        const subR = [st.hh > 1 ? t('pp', Math.round(r[0] / st.hh)) : '', s2.fare != null ? t('fare_short', fmtMoney(s2.fare)) : ''].filter(Boolean).join(' · ') || '&nbsp;';
+        return `<button type="button" class="arow" data-a="${i}"><span>${esc(RA[i].n)}<small>${t('lead_out', Math.max(1, Math.round(s2.lead)))}</small>${rowTags(s2)}</span><span class="n2">${t('wk', r[0])}${r[4] >= 2 ? `<span class="est">${t('est')}</span>` : ''}<small>${subR}</small></span><i style="background:var(--q${rentCls(r[0], br)})"></i></button>`; }).join('') + '</div>' : '') +
       (() => { const near = AS.map((s2, i) => [s2, i]).filter(([s2]) => s2.near).sort((a, b) => a[0].score - b[0].score).slice(0, 6); if (!near.length) return '';
         return `<div class="alts"><h3>${t('near_h')}</h3>` + near.map(([s2, i]) => { const r = s2.rent, over = [];
           if (r[0] > st.budget) over.push(t('over_rent', r[0] - st.budget)); if (s2.lead > st.maxLead) over.push(t('over_time', Math.round(s2.lead - st.maxLead)));
-          return `<button type="button" class="arow" data-a="${i}"><span>${esc(RA[i].n)}<small>${over.join(' · ')}</small></span><span class="n2">${t('wk', r[0])}<small>${t('lead_out', Math.max(1, Math.round(s2.lead)))}</small></span><i style="background:var(--q${rentCls(r[0], rentBreaks())});opacity:.5"></i></button>`; }).join('') + '</div>'; })() +
+          return `<button type="button" class="arow" data-a="${i}"><span>${esc(RA[i].n)}<small>${over.join(' · ')}</small>${rowTags(s2)}</span><span class="n2">${t('wk', r[0])}<small>${t('lead_out', Math.max(1, Math.round(s2.lead)))}${s2.fare != null ? ' · ' + t('fare_short', fmtMoney(s2.fare)) : ''}</small></span><i style="background:var(--q${rentCls(r[0], br)});opacity:.5"></i></button>`; }).join('') + '</div>'; })() +
       `<p class="note" style="margin-top:12px">${t('a_hint')}</p>`;
   }
-  return ctl + `<section class="pad" id="info" aria-live="polite">${info}</section><div class="pad" style="padding-top:0"><p class="foot">${t('rent_note', RENT.from || '', RENT.period || '', (RENT.beds1 || []).length ? RENT.beds1[0] + ' – ' + RENT.beds1[RENT.beds1.length - 1] : '')}</p></div>`;
+  return ctl + `<section class="pad" id="info" aria-live="polite">${info}</section><div class="pad" style="padding-top:0"><p class="foot">${t('rent_note', RENT.from || '', RENT.period || '', (RENT.beds1 || []).length ? RENT.beds1[0] + ' – ' + RENT.beds1[RENT.beds1.length - 1] : '')}</p>${FARES ? `<p class="foot">${t('fare_note', esc(FARES.source || ''), esc(FARES.checked || ''), FARES.weekly_cap != null ? FARES.weekly_cap : 50)}</p>` : ''}</div>`;
 }
 function bindRent() {
   document.querySelectorAll('[data-hh]').forEach(b => b.onclick = () => { st.hh = +b.dataset.hh; st.budget = BUDGET0[st.hh]; refresh(); });
   document.querySelectorAll('[data-rt]').forEach(b => b.onclick = () => { st.rtype = b.dataset.rt; refresh(); });
+  document.querySelectorAll('[data-rs]').forEach(b => b.onclick = () => { st.rentSort = b.dataset.rs; refresh(); });
+  const fq = $('fqOnly'); if (fq) fq.onchange = e => { st.freqOnly = e.target.checked; refresh(); };
   const bud = $('bud'); if (bud) bud.onchange = e => { st.budget = numVal(e.target, st.budget); refresh(); };
   const ml = $('mlead'); if (ml) ml.onchange = e => { st.maxLead = numVal(e.target, st.maxLead); refresh(); };
   document.querySelectorAll('.arow[data-a]').forEach(b => { b.onclick = () => selectArea(+b.dataset.a); b.onmouseenter = () => { if (rentPolys) rentPolys[+b.dataset.a].setStyle({ weight: 3, color: C.mag, opacity: 1 }); }; b.onmouseleave = () => rentStyle(); });
