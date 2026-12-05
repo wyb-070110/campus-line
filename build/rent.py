@@ -216,7 +216,8 @@ for v in areas.values():
 print("filled from nearby areas:", filled)
 # ---- Trade Me suburb for each area (for a "see listings" link). Trade Me localities API is public.
 import unicodedata
-tm_path = os.path.join(CACHE, "tm_localities.json")
+# Trade Me blocks requests from cloud runners, so a copy of the (rarely changing) list ships in build/.
+tm_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tm_localities.json")
 try:
     if not os.path.exists(tm_path):
         open(tm_path, "wb").write(get("https://api.trademe.co.nz/v1/Localities.json"))
