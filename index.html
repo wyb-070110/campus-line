@@ -94,6 +94,15 @@ aside{overflow-y:auto;background:var(--panel);border-right:1px solid var(--rule)
 .f output small{font-weight:400;color:var(--soft);font-size:12px}
 #at{grid-column:2/4;justify-self:start;height:44px;padding:0 10px;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;background:var(--tint);border:1px solid transparent;border-radius:8px}
 input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--ink);background:none}
+.stp{display:flex;align-items:center;gap:6px;justify-self:start}
+.stp button{width:44px;height:44px;border:0;border-radius:8px;background:var(--tint);font-size:22px;font-weight:600;line-height:1;color:var(--ink)}
+.stp label{display:flex;align-items:center;gap:2px;height:44px;padding:0 8px;border:1px solid var(--rule);border-radius:8px;background:var(--raise);font-weight:800}
+.stp input{width:3.6em;border:0;background:none;text-align:center;font:800 18px var(--font);font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield;padding:0}
+.stp input::-webkit-outer-spin-button,.stp input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.f output.u{font-weight:400;color:var(--soft);font-size:13px;text-align:left;white-space:normal;line-height:1.3}
+.f:has(.stp){grid-template-columns:76px auto minmax(0,1fr)}
+.f>label{white-space:nowrap}
+@media(max-width:420px){.stp{gap:4px}.stp button{width:40px}.stp input{width:3.2em}}
 .seg{display:flex;padding:3px;gap:3px;background:var(--tint);border-radius:8px}
 .seg button{flex:1;min-height:38px;border:0;border-radius:6px;background:none;font-size:14px;color:var(--soft);white-space:nowrap;padding:0 6px}
 .seg button[aria-pressed=true]{background:var(--raise);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
@@ -269,8 +278,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   <form id="cond" hidden>
     <div class="f"><label for="at" data-t="c_arr"></label><input type="time" id="at" value="09:00" step="300"></div>
     <div class="f"><span class="l" data-t="c_day"></span><div class="seg" role="group" id="days"><button type="button" data-d="w"></button><button type="button" data-d="s"></button><button type="button" data-d="u"></button></div></div>
-    <div class="f"><label for="buf" data-t="c_buf"></label><input type="range" id="buf" min="0" max="15" step="1" value="3"><output id="bv" for="buf"></output></div>
-    <div class="f"><label for="t" data-t="c_walk"></label><input type="range" id="t" min="1" max="15" step="1" value="10"><output id="tv" for="t"></output></div>
+    <div class="f"><label for="buf" data-t="c_buf"></label><div class="stp"><button type="button" data-tg="buf" data-step="-1" aria-label="-1">−</button><label><input type="number" id="buf" inputmode="numeric" min="0" max="30" step="1" value="3"></label><button type="button" data-tg="buf" data-step="1" aria-label="+1">+</button></div><output id="bv" for="buf" class="u"></output></div>
+    <div class="f"><label for="t" data-t="c_walk"></label><div class="stp"><button type="button" data-tg="t" data-step="-1" aria-label="-1">−</button><label><input type="number" id="t" inputmode="numeric" min="1" max="20" step="1" value="10"></label><button type="button" data-tg="t" data-step="1" aria-label="+1">+</button></div><output id="tv" for="t" class="u"></output></div>
     <div class="f"><span class="l" data-t="c_speed"></span><div class="seg" role="group"><button type="button" data-v="70"></button><button type="button" data-v="80"></button><button type="button" data-v="95"></button></div></div>
     <div class="f"><span class="l" data-t="c_modes"></span><div class="seg" role="group"><button type="button" data-m="all"></button><button type="button" data-m="bus"></button><button type="button" data-m="train"></button></div></div>
   </form>
@@ -402,7 +411,7 @@ zh: {
   e_rent: '租房地图', e_rent_d: '按人数和预算，找房租和通勤都合适的街区', v_rent: '租房地图',
   hh_lbl: '几个人一起住', hh1: '1 人', hh2: '2 人', hh3: '3 人', hh4: '4 人', hh5: '5 人+',
   beds: n => n === 1 ? '租一整套 Studio 或一室（情侣也选这个）' : n === 5 ? '租一整套五室或更大的房子' : `租一整套${'两三四'[n - 2]}室的房子`,
-  budget: '每周房租最多', maxlead: '单程通勤最多', rtype: '房子类型', rt_A: '不限', rt_P: '公寓', rt_H: '独立屋',
+  budget: '房租上限', maxlead: '通勤上限', rtype: '房子类型', rt_A: '不限', rt_P: '公寓', rt_H: '独立屋',
   wk: v => `$${v}/周`, pp: v => `每人 $${v}`, lead_out: m => `通勤约 ${m} 分钟`,
   match_h: n => n ? `有 ${n} 个区域合适` : '暂时没有完全合适的区域', match_d: (b, m) => `每周房租不超过 $${b}，从家门口到学校不超过 ${m} 分钟（走路加坐车）。房租越低、路上越快的排越前。`,
   match_none: '把预算或通勤时间放宽一点试试，下面有差一点就合适的区域。', top: '最推荐',
@@ -414,10 +423,10 @@ zh: {
   lg_rent: n => `一般每周房租（${n}）`, lg_out: '太贵或太远（虚线：差一点）', lg_nd: '没有足够数据', lg_sel: '你选中的区域',
   rent_note: (f, p, b) => `租金：Tenancy Services 押金登记数据（${f} 至 ${p} 季度），按 Stats NZ 的 SA2 街区统计中位数，成交少于 5 份的街区官方不公布。1 卧的近一年数据因登记系统迁移而失真，改用 ${b} 的数据并按街区整体租金变化换算。租约少于 12 份、混有按单间签约的学生公寓、或“房间更多反而更便宜”的数字不采用，改按 2.5 km 内附近区域估算。这些都标为“估算”。`,
   v_find: '找路', v_routes: '查线路', v_time: '按时间找', v_tmap: '最晚出门地图', v_route: '线路',
-  c_arr: '几点要到', c_day: '哪天', c_buf: '想早到', c_walk: '最多走到车站', c_speed: '走路速度', c_modes: '坐什么车',
+  c_arr: '几点要到', c_day: '哪天', c_buf: '想早到', c_walk: '走到车站', c_speed: '走路速度', c_modes: '坐什么车',
   d_w: '工作日', d_s: '周六', d_u: '周日',
   sp70: '慢一点', sp80: '正常', sp95: '快一点', m_all: '都行', m_bus: '只坐公交', m_train: '只坐火车',
-  mins: n => `${n} 分`, metres: m => `${m} m`,
+  mins: n => `${n} 分`, metres: m => `${m} m`, u_min: '分钟', per_wk: '每周', u_min_in: '分钟以内',
   summary: (d, a, b, w) => `<b>${d}</b> <b>${a}</b> 前到学校 · 早到 ${b} 分钟 · 走到车站不超过 ${w} 分钟`,
   edit: '修改', done: '收起', gen: '生成地图',
   time_h: '几点要到学校？', time_d: '填好后生成地图，再在图上点你住的地方。',
@@ -489,7 +498,7 @@ en: {
   c_arr: 'Arrive by', c_day: 'Day', c_buf: 'Arrive early by', c_walk: 'Walk to stop', c_speed: 'Walking pace', c_modes: 'Travel by',
   d_w: 'Weekday', d_s: 'Saturday', d_u: 'Sunday',
   sp70: 'Slower', sp80: 'Normal', sp95: 'Faster', m_all: 'Anything', m_bus: 'Bus only', m_train: 'Train only',
-  mins: n => `${n} min`, metres: m => `${m} m`,
+  mins: n => `${n} min`, metres: m => `${m} m`, u_min: 'min', per_wk: 'a week', u_min_in: 'min max',
   summary: (d, a, b, w) => `<b>${d}</b>, on campus by <b>${a}</b> · ${b} min early · walk up to ${w} min to the stop`,
   edit: 'Edit', done: 'Done', gen: 'Show the map',
   time_h: 'When do you need to be on campus?', time_d: 'Fill these in and show the map, then tap where you live.',
@@ -539,6 +548,11 @@ en: {
 let lang = (() => { try { const l = localStorage.getItem('uoaLang'); if (l === 'zh' || l === 'en') return l; } catch (e) {} return /^zh/i.test(navigator.language || '') ? 'zh' : 'en'; })();
 const t = (k, ...a) => { const v = I[lang][k] !== undefined ? I[lang][k] : I.zh[k]; return typeof v === 'function' ? v(...a) : v; };
 const dayN = d => t('d_' + d);
+// − [number] + : easier on a phone than a slider; typing commits on change, buttons commit at once
+const stepper = (id, val, step, min, max, pre) => `<div class="stp"><button type="button" data-tg="${id}" data-step="-${step}" aria-label="-${step}">−</button><label>${pre || ''}<input type="number" id="${id}" inputmode="numeric" min="${min}" max="${max}" step="1" value="${val}"></label><button type="button" data-tg="${id}" data-step="${step}" aria-label="+${step}">+</button></div>`;
+document.addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (!b) return; const i = document.getElementById(b.dataset.tg); if (!i) return;
+  i.value = Math.min(+i.max, Math.max(+i.min, (+i.value || 0) + +b.dataset.step)); i.dispatchEvent(new Event('change', { bubbles: true })); });
+const numVal = (i, fallback) => { const v = Math.round(+i.value); if (!i.value || isNaN(v)) { i.value = fallback; return fallback; } const c = Math.min(+i.max, Math.max(+i.min, v)); i.value = c; return c; };
 const ymd = x => x && x.length === 8 ? `${x.slice(0, 4)}-${x.slice(4, 6)}-${x.slice(6)}` : (x || '');
 
 // ================= lines: AT sector colours =================
@@ -994,7 +1008,7 @@ function condUI() {
   document.querySelectorAll('[data-d]').forEach(b => { b.textContent = t('d_' + b.dataset.d); b.setAttribute('aria-pressed', b.dataset.d === st.day); });
   document.querySelectorAll('[data-v]').forEach(b => { b.textContent = t('sp' + b.dataset.v); b.setAttribute('aria-pressed', +b.dataset.v === st.v); });
   document.querySelectorAll('[data-m]').forEach(b => { b.textContent = t('m_' + b.dataset.m); b.setAttribute('aria-pressed', b.dataset.m === st.modes); });
-  $('tv').innerHTML = `${t('mins', st.T)} <small>${st.T * st.v} m</small>`; $('bv').textContent = t('mins', st.buf);
+  $('tv').textContent = `${t('u_min_in')} · ${st.T * st.v} m`; $('bv').textContent = t('u_min');
   $('t').value = st.T; $('buf').value = st.buf; $('at').value = fmtT(st.arr);
 }
 function render() {
@@ -1093,8 +1107,8 @@ map.on('click', e => {
 
 // ================= controls =================
 let tmr = 0; const later = ms => { clearTimeout(tmr); tmr = setTimeout(refresh, ms); };
-$('t').oninput = e => { st.T = +e.target.value; $('tv').innerHTML = `${t('mins', st.T)} <small>${st.T * st.v} m</small>`; later(150); };
-$('buf').oninput = e => { st.buf = +e.target.value; $('bv').textContent = t('mins', st.buf); later(150); };
+$('t').onchange = e => { st.T = numVal(e.target, st.T); refresh(); };
+$('buf').onchange = e => { st.buf = numVal(e.target, st.buf); refresh(); };
 $('at').onchange = e => { const m = /^(\d{1,2}):(\d{2})/.exec(e.target.value); if (m) { st.arr = +m[1] * 60 + +m[2]; refresh(); } };
 document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { st.day = b.dataset.d; refresh(); });
 document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { st.v = +b.dataset.v; refresh(); });
@@ -1189,8 +1203,8 @@ function rentHTML() {
   const ctl = `<div class="sec rent">
     <p class="kick" style="margin:0 0 6px">${t('hh_lbl')}</p><div class="seg" role="group" aria-label="${esc(t('hh_lbl'))}">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-hh="${n}" aria-pressed="${st.hh === n}">${t('hh' + n)}</button>`).join('')}</div>
     <p class="bed">${t('beds', st.hh)}</p>
-    <div class="f"><label for="bud">${t('budget')}</label><input type="range" id="bud" min="250" max="1800" step="10" value="${st.budget}"><output id="budv">${t('wk', st.budget)}${st.hh > 1 ? `<small> ${t('pp', pp)}</small>` : ''}</output></div>
-    <div class="f"><label for="mlead">${t('maxlead')}</label><input type="range" id="mlead" min="10" max="90" step="5" value="${st.maxLead}"><output id="mleadv">${t('mins', st.maxLead)}</output></div>
+    <div class="f"><label for="bud">${t('budget')}</label>${stepper('bud', st.budget, 50, 150, 3000, '$')}<output id="budv" class="u">${t('per_wk')}${st.hh > 1 ? ' · ' + t('pp', pp) : ''}</output></div>
+    <div class="f"><label for="mlead">${t('maxlead')}</label>${stepper('mlead', st.maxLead, 5, 5, 150)}<output id="mleadv" class="u">${t('u_min_in')}</output></div>
     <div class="f"><span class="l">${t('rtype')}</span><div class="seg" role="group">${['A', 'P', 'H'].map(k => `<button type="button" data-rt="${k}" aria-pressed="${st.rtype === k}">${t('rt_' + k)}</button>`).join('')}</div></div>
     <div style="margin-top:8px">${sumHTML()}</div></div>`;
   let info;
@@ -1216,8 +1230,8 @@ function rentHTML() {
 function bindRent() {
   document.querySelectorAll('[data-hh]').forEach(b => b.onclick = () => { st.hh = +b.dataset.hh; st.budget = BUDGET0[st.hh]; refresh(); });
   document.querySelectorAll('[data-rt]').forEach(b => b.onclick = () => { st.rtype = b.dataset.rt; refresh(); });
-  const bud = $('bud'); if (bud) bud.oninput = e => { st.budget = +e.target.value; $('budv').innerHTML = `${t('wk', st.budget)}${st.hh > 1 ? `<small> ${t('pp', Math.round(st.budget / st.hh))}</small>` : ''}`; later(120); };
-  const ml = $('mlead'); if (ml) ml.oninput = e => { st.maxLead = +e.target.value; $('mleadv').textContent = t('mins', st.maxLead); later(120); };
+  const bud = $('bud'); if (bud) bud.onchange = e => { st.budget = numVal(e.target, st.budget); refresh(); };
+  const ml = $('mlead'); if (ml) ml.onchange = e => { st.maxLead = numVal(e.target, st.maxLead); refresh(); };
   document.querySelectorAll('.arow[data-a]').forEach(b => { b.onclick = () => selectArea(+b.dataset.a); b.onmouseenter = () => { if (rentPolys) rentPolys[+b.dataset.a].setStyle({ weight: 3, color: C.mag, opacity: 1 }); }; b.onmouseleave = () => rentStyle(); });
   const ac = $('aclr'); if (ac) ac.onclick = () => { st.area = null; rentStyle(); render(); };
   const ag = $('ago'); if (ag) ag.onclick = () => { const n = AS[st.area].bestNode; go('find'); placePoint(nla[n], nlo[n]); map.setView([nla[n], nlo[n]], 15); covLayer.redraw(); styleMap(); render(); scrollInfo(); };
