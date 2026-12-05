@@ -1,0 +1,65 @@
+name: Update timetable
+
+# Every night: fetch Auckland Transport's timetable; if it changed, rebuild index.html and publish.
+on:
+  schedule:
+    - cron: "40 14 * * *"   # about 3am in Auckland
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Rebuild even if AT's timetable has not changed
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: update-timetable
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pyosmium
+        run: pip install "osmium==4.3.2"
+
+      - name: Month key for the street-network cache
+        id: month
+        run: echo "m=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
+
+      # Streets and land use change slowly: rebuild them once a month.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .cache/ways.json
+            .cache/campus.json
+            .cache/base.json
+            .cache/zones.json
+          key: osm-${{ steps.month.outputs.m }}
+
+      - name: Build
+        id: build
+        run: python build/pipeline.py ${{ inputs.force && '--force' || '' }}
+
+      - name: Publish
+        if: steps.build.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html build/state.json
+          git diff --cached --quiet && { echo "no change to commit"; exit 0; }
+          git commit -m "Update timetable data ($(date +%Y-%m-%d))"
+          git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true

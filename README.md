@@ -14,6 +14,21 @@ An unofficial interactive map of the Auckland bus and train lines that reach the
 - Search by time: set your class time and get a map of how early each street needs to leave
 - 中文 / English
 
+## How it updates / 自动更新
+
+A GitHub Actions job (`.github/workflows/update.yml`) runs every night. It downloads Auckland Transport's GTFS timetable; if the feed changed (or the sample weekday has passed) it rebuilds `index.html` and publishes it. Streets and land use from OpenStreetMap are refreshed once a month. You can also run it by hand from the Actions tab ("Run workflow", tick *force* to rebuild anyway).
+
+每天夜里 GitHub Actions 会自动下载 AT 最新时刻表，有变化就重新生成网页并发布；街道和用地数据每月更新一次。也可以在 Actions 页面手动运行。
+
+Build locally / 本地生成:
+
+```
+pip install osmium==4.3.2
+python build/pipeline.py --force
+```
+
+`build/` holds the scripts, the page template (`template.html`) and the BusService route shapes (`bus.geojson`).
+
 ## Data / 数据来源
 
 - Timetables: Auckland Transport GTFS (published 2026-12-03), CC BY 4.0

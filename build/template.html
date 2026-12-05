@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UoA 通勤地图</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* Direction: transit-signage ink on paper, in AT's own map language.
+   Lines coloured by AT sector (Central light blue, North dark blue, East yellow, Link buses, train line colours),
+   frequent routes drawn thicker, route numbers in coloured tags on the line.
+   Leave-time map: one perceptual ramp, solid = transit catchment, dotted = walk zone, hatching = no homes.
+   Magenta only for "your choice". Radius scale 4 / 8 / 12. No motion: a tool used many times a day. */
+:root{color-scheme:light dark;
+--bg:light-dark(oklch(.985 .004 95),oklch(.19 .012 250));
+--panel:light-dark(oklch(.997 .002 95),oklch(.215 .012 250));
+--raise:light-dark(#fff,oklch(.25 .012 250));
+--tint:light-dark(oklch(.955 .006 95),oklch(.26 .012 250));
+--ink:light-dark(oklch(.24 .02 255),oklch(.93 .008 250));
+--soft:light-dark(oklch(.50 .015 255),oklch(.72 .012 250));
+--rule:light-dark(oklch(.905 .006 95),oklch(.31 .012 250));
+--mag:light-dark(oklch(.56 .23 350),oklch(.74 .19 350));
+--sel:light-dark(oklch(.965 .025 350),oklch(.29 .05 350));
+--r0:light-dark(oklch(.38 .14 275),oklch(.70 .15 272));
+--r1:light-dark(oklch(.50 .13 245),oklch(.75 .12 235));
+--r2:light-dark(oklch(.61 .11 205),oklch(.79 .11 195));
+--r3:light-dark(oklch(.72 .13 160),oklch(.83 .13 155));
+--r4:light-dark(oklch(.84 .14 115),oklch(.89 .14 110));
+--walkk:light-dark(oklch(.42 .02 255),oklch(.85 .01 250));
+--shop:light-dark(oklch(.66 .12 65),oklch(.76 .11 70));
+--ind:light-dark(oklch(.50 .03 260),oklch(.70 .03 260));
+--sea:light-dark(oklch(.88 .04 220),oklch(.30 .04 230));
+--road:light-dark(oklch(.87 .01 95),oklch(.33 .015 250));
+--street:light-dark(oklch(.93 .006 95),oklch(.26 .012 250));
+--font:Overpass,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{overflow-anchor:none;background:var(--bg);color:var(--ink);font:15px/1.65 var(--font);-webkit-font-smoothing:antialiased;overflow-x:clip}
+html[lang=en] body{line-height:1.5}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--mag);outline-offset:2px}
+[hidden]{display:none!important}
+
+.app{display:grid;grid-template-columns:410px minmax(0,1fr);height:100%}
+#map{height:100%;background:var(--bg);font:inherit}
+aside{overflow-y:auto;background:var(--panel);border-right:1px solid var(--rule);overscroll-behavior:contain}
+.sec{padding:16px 20px;border-bottom:1px solid var(--rule)}
+.pad{padding:16px 20px}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:6px;padding:10px 12px 0 20px;min-height:52px}
+.top h1{font-size:20px;line-height:1.2;font-weight:800;margin:0;flex:1}
+.top .back{display:flex;align-items:center;gap:6px;border:0;background:none;min-height:44px;padding:0 10px 0 4px;margin-left:-8px;font-weight:600;flex:1;text-align:left}
+.top .back::before{content:"";width:9px;height:9px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-left:6px}
+.lang{border:0;background:var(--tint);border-radius:8px;min-height:36px;min-width:44px;padding:0 10px;font-size:13px;font-weight:800}
+.sub{margin:2px 20px 12px;color:var(--soft);font-size:13px;line-height:1.5}
+
+/* search */
+.srch{display:flex;gap:6px}
+.srch input{flex:1;height:44px;padding:0 12px;font-size:16px;background:var(--tint);border:1px solid transparent;border-radius:8px}
+.srch input:focus{background:var(--raise);border-color:var(--rule)}
+.srch button{height:44px;padding:0 14px;border:0;border-radius:8px;background:var(--ink);color:var(--panel);font-weight:600}
+#res{margin-top:6px}
+#res:empty{display:none}
+#res button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 4px;border-bottom:1px solid var(--rule);font-size:14px;line-height:1.4}
+#res .k{color:var(--soft);font-size:12px;margin-right:6px}
+#res p{margin:6px 0;color:var(--soft);font-size:13px}
+
+/* home entries */
+.entries{border-top:1px solid var(--rule)}
+.entry{display:grid;grid-template-columns:40px minmax(0,1fr) 10px;align-items:center;gap:14px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);background:none;padding:14px 20px}
+.entry svg{width:40px;height:40px}
+.entry b{display:block;font-size:17px;line-height:1.3}
+.entry span{color:var(--soft);font-size:13px;line-height:1.45;display:block}
+.entry::after{content:"";width:8px;height:8px;border-right:2px solid var(--soft);border-top:2px solid var(--soft);transform:rotate(45deg)}
+@media(hover:hover){.entry:hover,.rrow:hover,.alt:hover,#res button:hover,.strip li button:hover{background:var(--tint)}}
+
+/* conditions */
+.sum{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:var(--tint);border-radius:8px;min-height:44px;padding:8px 12px;font-size:13px;line-height:1.45}
+.sum span{flex:1}
+.sum b{font-variant-numeric:tabular-nums}
+.sum i{font-style:normal;font-weight:600;color:var(--mag);white-space:nowrap}
+#cond{display:grid;gap:2px}
+#cond.boxed{margin-top:8px}
+.f{display:grid;grid-template-columns:76px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:44px}
+.f>label,.f>.l{font-size:13px;color:var(--soft);font-weight:600}
+.f output{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.f output small{font-weight:400;color:var(--soft);font-size:12px}
+#at{grid-column:2/4;justify-self:start;height:44px;padding:0 10px;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;background:var(--tint);border:1px solid transparent;border-radius:8px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--ink);background:none}
+.seg{display:flex;padding:3px;gap:3px;background:var(--tint);border-radius:8px}
+.seg button{flex:1;min-height:38px;border:0;border-radius:6px;background:none;font-size:14px;color:var(--soft);white-space:nowrap;padding:0 6px}
+.seg button[aria-pressed=true]{background:var(--raise);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.f .seg{grid-column:2/4}
+.cta{width:100%;min-height:48px;border:0;border-radius:8px;background:var(--ink);color:var(--panel);font-weight:800;font-size:16px;margin-top:12px}
+
+/* result */
+.rh{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.kick{margin:0;font-size:13px;color:var(--soft);font-weight:600}
+.lnk{border:0;background:none;color:var(--soft);font-size:13px;min-height:40px;padding:0 4px;text-decoration:underline;text-underline-offset:3px}
+.board{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:2px 0 4px}
+.tbig{font-size:52px;line-height:1;font-weight:800;letter-spacing:-.022em;font-variant-numeric:tabular-nums}
+.board .meta{color:var(--soft);font-size:14px}
+.board .meta b{color:var(--ink);font-variant-numeric:tabular-nums}
+h2{font-size:20px;line-height:1.3;margin:2px 0 4px}
+.note{margin:6px 0 0;color:var(--soft);font-size:13px;line-height:1.6}
+.tl{list-style:none;margin:14px 0 4px;padding:0}
+.tl li{display:grid;grid-template-columns:48px 14px minmax(0,1fr);column-gap:10px;position:relative}
+.tl time{font-weight:800;font-variant-numeric:tabular-nums;text-align:right;font-size:15px;line-height:1.5}
+.tl .mk{position:relative}
+.tl .ev .mk::after{content:"";position:absolute;left:2px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--panel);box-shadow:inset 0 0 0 2.5px var(--ink)}
+.tl .ev.end .mk::after{background:var(--ink)}
+.tl .ev div{line-height:1.5;padding-bottom:2px}
+.tl .leg div{color:var(--soft);font-size:13px;padding:4px 0 6px}
+.tl .leg .mk::before{content:"";position:absolute;left:5px;top:-4px;bottom:-6px;width:4px;border-radius:2px}
+.tl .walk .mk::before{background:radial-gradient(circle,var(--soft) 1.6px,transparent 2px) 0 0/4px 7px repeat-y}
+.tl .ride .mk::before{background:var(--rc,var(--ink))}
+.rn{display:inline-block;font-weight:800;font-size:12px;line-height:20px;padding:0 6px;border-radius:4px;background:var(--ink);color:var(--panel);white-space:nowrap;font-variant-numeric:tabular-nums;border:0}
+button.rn{cursor:pointer}
+.rn+.rn{margin-left:3px}
+.id{color:var(--soft);font-size:12px}
+.nw{white-space:nowrap}
+.alts{margin-top:14px}
+.alts h3,.h3{font-size:13px;color:var(--soft);font-weight:600;margin:0 0 4px}
+.alt{display:grid;grid-template-columns:48px auto minmax(0,1fr);align-items:center;column-gap:10px;width:100%;text-align:left;border:0;border-top:1px solid var(--rule);background:none;padding:9px 6px;font-size:14px;line-height:1.35}
+.alt time{font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
+.alt .nm{overflow-wrap:anywhere}
+.alt .nm i{font-style:normal;color:var(--soft);font-size:12px;display:block}
+.alt[aria-pressed=true]{background:var(--sel)}
+.alt[aria-pressed=true] time{color:var(--mag)}
+
+/* route list */
+.grp{padding:12px 20px 4px;font-size:13px;color:var(--soft);font-weight:600;display:flex;align-items:center;gap:8px}
+.grp i{width:12px;height:12px;border-radius:3px;flex:none}
+.rrow{display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);background:none;padding:10px 20px;font-size:14px;line-height:1.4}
+.rrow .rn{justify-self:start}
+.rrow small{display:block;color:var(--soft);font-size:12px}
+.rrow .fq{font-size:12px;color:var(--soft);white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+
+/* route page */
+.rhead{display:flex;gap:12px;align-items:flex-start}
+.rhead .rn{flex:none;font-size:18px;line-height:32px;padding:0 10px;border-radius:6px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin:14px 0 4px}
+.stats div{display:grid;gap:1px}
+.stats dt{font-size:12px;color:var(--soft)}
+.stats dd{margin:0;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums;line-height:1.2}
+.stats dd small{font-weight:400;font-size:12px;color:var(--soft)}
+.pattern{margin:10px 0 0;padding:10px 12px;background:var(--tint);border-radius:8px;font-size:13px;line-height:1.55}
+.pattern b{font-variant-numeric:tabular-nums}
+.strip{list-style:none;margin:0;padding:0 0 12px}
+.strip li button{display:grid;grid-template-columns:22px minmax(0,1fr) auto;column-gap:10px;width:100%;text-align:left;border:0;background:none;padding:0 20px;min-height:52px;align-items:center;position:relative}
+.strip .dot{position:relative;height:100%;align-self:stretch}
+.strip .dot::before{content:"";position:absolute;left:8px;top:0;bottom:0;width:6px;background:var(--rc)}
+.strip li:first-child .dot::before{top:50%}
+.strip li:last-child .dot::before{bottom:50%}
+.strip .dot::after{content:"";position:absolute;left:4px;top:calc(50% - 7px);width:14px;height:14px;border-radius:50%;background:var(--panel);box-shadow:inset 0 0 0 3px var(--rc)}
+.strip .end .dot::after{background:var(--rc)}
+.strip .nm{padding:8px 0;line-height:1.35;font-size:14px}
+.strip .nm small{display:block;color:var(--soft);font-size:12px}
+.strip .tm{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;font-size:15px;line-height:1.3}
+.strip .tm small{display:block;font-weight:400;font-size:12px;color:var(--soft)}
+.strip li[aria-current=true] button{background:var(--sel)}
+.strip li.na .tm{color:var(--soft);font-weight:400}
+
+/* stop table */
+.tbl{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{font-weight:600;color:var(--soft);text-align:left;padding:6px 6px 6px 0;border-bottom:1px solid var(--rule);white-space:nowrap}
+td{padding:8px 6px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top;line-height:1.45}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.foot{font-size:13px;color:var(--soft);line-height:1.7;margin:0}
+.foot+.foot{margin-top:8px}
+.hs{width:28px;height:16px;border-radius:3px;flex:none;display:inline-block}
+.hs.shop{background:repeating-linear-gradient(-45deg,var(--shop) 0 1.5px,transparent 1.5px 5px),color-mix(in oklch,var(--shop) 14%,transparent)}
+.hs.ind{background:repeating-linear-gradient(-45deg,var(--ind) 0 1.5px,transparent 1.5px 5px),repeating-linear-gradient(45deg,var(--ind) 0 1.5px,transparent 1.5px 5px)}
+
+/* map legend */
+.lg{background:var(--raise);color:var(--ink);border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.14),0 6px 20px rgba(0,0,0,.10);width:250px;max-width:calc(100vw - 32px);font:13px/1.45 var(--font)}
+.lg summary{list-style:none;cursor:pointer;min-height:40px;display:flex;align-items:center;padding:0 12px;font-weight:600}
+.lg summary::-webkit-details-marker{display:none}
+.lg summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:1.5px solid var(--soft);border-bottom:1.5px solid var(--soft);transform:rotate(-135deg) translateY(-2px)}
+.lg:not([open]) summary::after{transform:rotate(45deg) translateY(-3px)}
+.lg .b{padding:0 12px 12px}
+.lg .seg button{min-height:32px;font-size:13px}
+.lgt{margin:8px 0 4px;color:var(--soft)}
+.ramp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));column-gap:2px}
+.ramp i{height:8px}
+.ramp i:first-child{border-radius:4px 0 0 4px}
+.ramp i:nth-child(5){border-radius:0 4px 4px 0}
+.ramp span{font-size:12px;color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums;padding-top:2px}
+.keys{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.keys li{display:flex;align-items:center;gap:8px}
+.keys svg{flex:none}
+.keys .sw{width:22px;height:8px;border-radius:4px;flex:none}
+.lgs{margin:8px 0 0;padding-top:8px;border-top:1px solid var(--rule);color:var(--soft);font-size:12px}
+.lgs b{color:var(--ink);font-variant-numeric:tabular-nums}
+.zt{display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer}
+.zt input{width:16px;height:16px;margin:0;accent-color:var(--ink)}
+
+/* route tags on the map (AT style) */
+.tagw{background:none;border:0}
+.tags{display:inline-flex;flex-wrap:wrap;gap:2px;transform:translate(-50%,-50%);max-width:150px;padding:2px;background:var(--raise);border-radius:5px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.tags button{font:800 11px/18px var(--font);padding:0 5px;border:0;border-radius:3px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ttl{font:800 11px/1 var(--font)!important;background:var(--raise)!important;border:0!important;box-shadow:0 1px 2px rgba(0,0,0,.2)!important;padding:3px 5px!important;color:var(--ink)!important}
+.ttl::before{display:none}
+
+/* stop preview card */
+.leaflet-popup-content-wrapper{border-radius:12px;background:var(--raise);color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.16),0 10px 28px rgba(0,0,0,.14)}
+.leaflet-popup-tip{background:var(--raise)}
+.leaflet-popup-content{margin:12px 14px;font:13px/1.45 var(--font);width:260px!important}
+.pc h4{margin:0;font-size:15px;line-height:1.3}
+.pc .id{display:block;margin-bottom:6px}
+.pc .r{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;padding:6px 0;border-top:1px solid var(--rule)}
+.pc .r .big{font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
+.pc .r small{color:var(--soft);display:block;font-size:12px}
+.pc .acts{display:flex;gap:6px;margin-top:8px}
+.pc .acts button{flex:1;min-height:36px;border:0;border-radius:8px;background:var(--tint);font-size:13px;font-weight:600}
+.pc .acts button:first-child{background:var(--ink);color:var(--panel)}
+
+.pin{width:18px;height:18px;border-radius:50% 50% 50% 0;background:var(--mag);transform:rotate(-45deg);box-shadow:0 0 0 3px #fff,0 2px 6px rgba(0,0,0,.35)}
+.leaflet-container{background:var(--bg)}
+.leaflet-tooltip{font:13px/1.4 var(--font);border-radius:6px}
+.leaflet-tooltip.camp{background:var(--ink);color:var(--panel);border:0;font-weight:800;box-shadow:none}
+.leaflet-tooltip.camp::before{display:none}
+.leaflet-control-zoom a{color:var(--ink)!important;background:var(--raise)!important}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:2000;font-weight:600}
+#cv{position:absolute;width:0;height:0;overflow:hidden}
+@media(max-width:900px){
+  html,body{height:auto}
+  .app{display:flex;flex-direction:column;height:auto}
+  #map{order:-1;height:52svh;flex:none;position:sticky;top:0;z-index:1}
+  aside{border-right:0;border-top:1px solid var(--rule);position:relative;z-index:2;overflow:visible}
+  .sec,.pad,.entry,.rrow,.grp,.strip li button{padding-left:16px;padding-right:16px}
+  .top{padding-left:16px}
+  .sub{margin-left:16px;margin-right:16px}
+  .tbig{font-size:46px}
+  .lg{width:220px}
+}
+</style>
+</head>
+<body>
+<div id="load">正在载入路网与时刻表… Loading…</div>
+<div class="app">
+<aside>
+  <div class="top"><div id="topL" style="flex:1;display:flex"></div><button class="lang" id="lang" aria-label="切换语言 / Switch language">EN</button></div>
+  <div id="view"></div>
+  <form id="cond" hidden>
+    <div class="f"><label for="at" data-t="c_arr"></label><input type="time" id="at" value="09:00" step="300"></div>
+    <div class="f"><span class="l" data-t="c_day"></span><div class="seg" role="group" id="days"><button type="button" data-d="w"></button><button type="button" data-d="s"></button><button type="button" data-d="u"></button></div></div>
+    <div class="f"><label for="buf" data-t="c_buf"></label><input type="range" id="buf" min="0" max="15" step="1" value="3"><output id="bv" for="buf"></output></div>
+    <div class="f"><label for="t" data-t="c_walk"></label><input type="range" id="t" min="1" max="15" step="1" value="10"><output id="tv" for="t"></output></div>
+    <div class="f"><span class="l" data-t="c_speed"></span><div class="seg" role="group"><button type="button" data-v="70"></button><button type="button" data-v="80"></button><button type="button" data-v="95"></button></div></div>
+    <div class="f"><span class="l" data-t="c_modes"></span><div class="seg" role="group"><button type="button" data-m="all"></button><button type="button" data-m="bus"></button><button type="button" data-m="train"></button></div></div>
+  </form>
+</aside>
+<div id="map" role="application" aria-label="Map"></div>
+</div>
+<div id="cv"></div>
+<script type="application/json" id="data">/*DATA*/</script>
+<script type="application/json" id="base">/*BASE*/</script>
+<script type="application/json" id="zones">/*ZONES*/</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const B = JSON.parse(document.getElementById('data').textContent);
+const BASE = JSON.parse(document.getElementById('base').textContent);
+const ZONES = JSON.parse(document.getElementById('zones').textContent);
+const MAXW = B.keepWalk;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R = B.routes, S = B.stops, U = B.uoa;
+
+// ---------- graph decode
+const g = B.g, N = g.lat.length, M = g.eu.length;
+const nla = new Float64Array(N), nlo = new Float64Array(N);
+for (let i = 0, a = 0, b = 0; i < N; i++) { a += g.lat[i]; b += g.lon[i]; nla[i] = a / 1e5; nlo[i] = b / 1e5; }
+const mx = lo => (lo + 180) / 360 * 256;
+const my = la => { const s = Math.sin(la * Math.PI / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256; };
+const KX = 111320 * Math.cos(-36.85 * Math.PI / 180), KY = 110574;
+const eoff = new Int32Array(M + 1);
+let tot = 0; for (let e = 0; e < M; e++) { eoff[e] = tot; tot += 2 + g.eg[e].length / 2; } eoff[M] = tot;
+const pla = new Float64Array(tot), plo = new Float64Array(tot), px = new Float64Array(tot), py = new Float64Array(tot), pf = new Float32Array(tot);
+const EL = g.el, EU = g.eu, EV = g.ev;
+for (let e = 0; e < M; e++) {
+  let k = eoff[e], u = EU[e], a = Math.round(nla[u] * 1e5), b = Math.round(nlo[u] * 1e5);
+  pla[k] = nla[u]; plo[k] = nlo[u]; k++;
+  const G = g.eg[e];
+  for (let j = 0; j < G.length; j += 2) { a += G[j]; b += G[j + 1]; pla[k] = a / 1e5; plo[k] = b / 1e5; k++; }
+  pla[k] = nla[EV[e]]; plo[k] = nlo[EV[e]];
+  let c = 0; const s0 = eoff[e], s1 = eoff[e + 1];
+  pf[s0] = 0;
+  for (let j = s0 + 1; j < s1; j++) { c += Math.hypot((plo[j] - plo[j - 1]) * KX, (pla[j] - pla[j - 1]) * KY); pf[j] = c; }
+  for (let j = s0; j < s1; j++) pf[j] = c > 0 ? pf[j] / c : (j - s0) / (s1 - s0 - 1);
+}
+for (let k = 0; k < tot; k++) { px[k] = mx(plo[k]); py[k] = my(pla[k]); }
+const deg = new Int32Array(N + 1);
+for (let e = 0; e < M; e++) { deg[EU[e] + 1]++; deg[EV[e] + 1]++; }
+for (let i = 0; i < N; i++) deg[i + 1] += deg[i];
+const fill = deg.slice(0, N), nb = new Int32Array(2 * M), ne = new Int32Array(2 * M);
+for (let e = 0; e < M; e++) { nb[fill[EU[e]]] = EV[e]; ne[fill[EU[e]]++] = e; nb[fill[EV[e]]] = EU[e]; ne[fill[EV[e]]++] = e; }
+
+// ---------- timetable decode: S[i].E = [{ri, d:{w:{dep,ride,al}, s, u}}]
+for (const s of S) s.E = s.e.map(row => { const o = { ri: row[0], d: {} }; ['w', 's', 'u'].forEach((d, j) => { const [dd, rides, al] = row[j + 1]; let t = 0; o.d[d] = { dep: dd.map(x => t += x), ride: rides, al }; }); return o; });
+const alOf = (x, k) => Array.isArray(x.al) ? x.al[k] : x.al;
+
+// ---------- Dijkstra
+const dist = new Float64Array(N), stp = new Int32Array(N), prev = new Int32Array(N);
+let stamp = 0, hc = [], hn = [];
+function push(c, n) { let i = hc.length; hc.push(c); hn.push(n); while (i > 0) { const p = (i - 1) >> 1; if (hc[p] <= c) break; hc[i] = hc[p]; hn[i] = hn[p]; i = p; } hc[i] = c; hn[i] = n; }
+function pop() { const c = hc[0], n = hn[0], lc = hc.pop(), ln = hn.pop(); const L = hc.length; if (L) { let i = 0; for (;;) { let l = 2 * i + 1; if (l >= L) break; if (l + 1 < L && hc[l + 1] < hc[l]) l++; if (hc[l] >= lc) break; hc[i] = hc[l]; hn[i] = hn[l]; i = l; } hc[i] = lc; hn[i] = ln; } return [c, n]; }
+const D = n => stp[n] === stamp ? dist[n] : Infinity;
+function run(seeds, cut, visit) {
+  stamp++; hc = []; hn = [];
+  for (const [n, c] of seeds) if (c <= cut && c < D(n)) { stp[n] = stamp; dist[n] = c; prev[n] = -1; push(c, n); }
+  while (hc.length) {
+    const [c, n] = pop(); if (c > dist[n]) continue;
+    if (visit) visit(n, c);
+    for (let k = deg[n]; k < deg[n + 1]; k++) { const m = nb[k], nc = c + EL[ne[k]]; if (nc <= cut && nc < D(m)) { stp[m] = stamp; dist[m] = nc; prev[m] = ne[k]; push(nc, m); } }
+  }
+}
+const seedsOf = sn => { const [e, off, sd] = sn; return [[EU[e], sd + off], [EV[e], sd + EL[e] - off]]; };
+
+// ---------- snapping
+const CELL = 0.0015, grid = new Map(), segEdge = new Int32Array(tot);
+for (let e = 0; e < M; e++) for (let k = eoff[e]; k < eoff[e + 1]; k++) segEdge[k] = e;
+for (let e = 0; e < M; e++) for (let k = eoff[e]; k < eoff[e + 1] - 1; k++) {
+  const x0 = Math.floor(Math.min(plo[k], plo[k + 1]) / CELL), x1 = Math.floor(Math.max(plo[k], plo[k + 1]) / CELL);
+  const y0 = Math.floor(Math.min(pla[k], pla[k + 1]) / CELL), y1 = Math.floor(Math.max(pla[k], pla[k + 1]) / CELL);
+  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) { const key = x * 1e5 + y; let a = grid.get(key); if (!a) grid.set(key, a = []); a.push(k); }
+}
+function snap(la, lo, maxd = 300) {
+  const cx = Math.floor(lo / CELL), cy = Math.floor(la / CELL); let best = null;
+  for (let r = 1; r <= 3; r++) {
+    for (let x = cx - r; x <= cx + r; x++) for (let y = cy - r; y <= cy + r; y++) for (const k of grid.get(x * 1e5 + y) || []) {
+      const ax = (plo[k] - lo) * KX, ay = (pla[k] - la) * KY, bx = (plo[k + 1] - lo) * KX, by = (pla[k + 1] - la) * KY;
+      const dx = bx - ax, dy = by - ay, ll = dx * dx + dy * dy, t = ll ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / ll)) : 0, d = Math.hypot(ax + t * dx, ay + t * dy);
+      if (!best || d < best.sd) { const e = segEdge[k]; best = { e, sd: d, off: (pf[k] + t * (pf[k + 1] - pf[k])) * EL[e] }; }
+    }
+    if (best && best.sd < r * CELL * KY * .9) break;
+  }
+  return best && best.sd <= maxd ? best : null;
+}
+function slice(e, a, b) {
+  const L = EL[e] || 1, fa = a / L, fb = b / L, s0 = eoff[e], s1 = eoff[e + 1], out = [];
+  const at = f => { for (let k = s0; k < s1 - 1; k++) if (f <= pf[k + 1] || k === s1 - 2) { const t = (f - pf[k]) / ((pf[k + 1] - pf[k]) || 1); return [pla[k] + t * (pla[k + 1] - pla[k]), plo[k] + t * (plo[k + 1] - plo[k])]; } };
+  out.push(at(fa));
+  if (fa < fb) { for (let k = s0; k < s1; k++) if (pf[k] > fa && pf[k] < fb) out.push([pla[k], plo[k]]); }
+  else { for (let k = s1 - 1; k >= s0; k--) if (pf[k] < fa && pf[k] > fb) out.push([pla[k], plo[k]]); }
+  out.push(at(fb)); return out;
+}
+
+// ---------- state
+const st = { day: 'w', arr: 540, buf: 3, v: 80, T: 10, mode: 'lead', on: new Set(R.map((_, i) => i)), stop: null, pt: null, opt: 0, hl: null };
+try { const o = JSON.parse(localStorage.getItem('uoa2') || '{}'); for (const k of ['day', 'arr', 'buf', 'v', 'T', 'mode']) if (o[k] != null) st[k] = o[k]; } catch (e) {}
+const fmtT = m => { m = ((Math.floor(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+const target = () => st.arr - st.buf;
+const awMin = a => Math.ceil(U[a].w / st.v);
+// latest valid trip of one route row at a stop -> {k, dep, arr, campus, al} or null
+function latest(row) {
+  const x = row.d[st.day], T = target();
+  for (let k = x.dep.length - 1; k >= 0; k--) { const a = alOf(x, k), arr = x.dep[k] + x.ride[k], c = arr + awMin(a); if (c <= T) return { k, dep: x.dep[k], arr, campus: c, al: a }; }
+  return null;
+}
+function countHour(row) { const x = row.d[st.day], T = target(); let n = 0; for (let k = 0; k < x.dep.length; k++) { const c = x.dep[k] + x.ride[k] + awMin(alOf(x, k)); if (c <= T && c > T - 60) n++; } return n; }
+
+// ================= language =================
+const TRAIN_NAME = {
+  zh: { 'E-W': '东西线：Swanson ↔ Manukau，经 Waitematā', 'S-C': '南线：Pukekohe ↔ 市中心，经 Newmarket' },
+  en: { 'E-W': 'East–West Line: Swanson ↔ Manukau via Waitematā', 'S-C': 'Southern Line: Pukekohe ↔ city via Newmarket' } };
+const I = {
+zh: {
+  title: 'UoA 通勤地图', loading: '正在载入路网与时刻表…',
+  sub: (nb, nt) => `${nb} 条公交、${nt} 条火车线不用换乘就能到 City Campus。`,
+  search_ph: '搜地址、车站名或站号', search_btn: '搜索',
+  e_find: '找路', e_find_d: '从住的地方到学校：最晚几点出门、坐哪一班',
+  e_routes: '查线路', e_routes_d: '每条直达线路的首末班、发车间隔和沿线车站',
+  e_time: '按时间找', e_time_d: '先填到校时间，再生成一张“最晚几点出门”地图',
+  v_find: '找路', v_routes: '查线路', v_time: '按时间找', v_tmap: '最晚出门地图', v_route: '线路',
+  c_arr: '到校时间', c_day: '星期', c_buf: '提前量', c_walk: '步行到站', c_speed: '步速', c_modes: '交通方式',
+  d_w: '工作日', d_s: '周六', d_u: '周日',
+  sp70: '慢 70', sp80: '正常 80', sp95: '快 95', m_all: '全部', m_bus: '公交', m_train: '火车',
+  mins: n => `${n} 分`, metres: m => `${m} m`,
+  summary: (d, a, b, w) => `<b>${d}</b> · <b>${a}</b> 到校 · 提前 ${b}′ · 步行 ≤${w}′`,
+  edit: '修改', done: '收起', gen: '生成地图',
+  time_h: '几点要到学校？', time_d: '填好后生成地图，再在图上点你住的地方。',
+  find_h: '在地图上点你住的地方', find_d: '或在上面搜索地址。会算出最晚几点出门、走到哪个站、坐哪一班。',
+  tmap_h: '在地图上点你住的地方', tmap_d: '街道颜色就是要比到校时间提前几分钟出门。',
+  routes_h: '下面每条线都能直达 City Campus。点一条看详情。',
+  sec_train: '火车', sec_central: '中区', sec_north: '北岸', sec_east: '东区', sec_link: 'Link 环线',
+  freq: '高频', stops_n: n => `${n} 个站`, peak_short: h => `高峰 ${h}`,
+  legend: '图例', lg_lines: '线路颜色（参照 AT 官方地图）', lg_thick: '粗线：高频，15 分钟内一班', lg_zone: '显示商圈 / 工业区',
+  lead_t: a => `比 ${a} 提前几分钟出门`, walk_t: '走到最近车站要几分钟', mode_lead: '最晚出门', mode_walk: '步行到站',
+  k_transit: '坐车可达的街道', k_walk: '离校 1.5 km 内，直接走', k_zone: '商圈、工业区：无住处', k_path: '你选的步行路线',
+  k_route: '住在这些街道、坐这条线：最晚出门',
+  stat: (d, n, km) => `${d} · <b>${n}</b> 个站赶得上 · 住宅街道 <b>${km}</b> km`,
+  clear: '清除', example: '示例位置', arrive_kick: (d, a) => `${d} · ${a} 到校`,
+  leave_meta: c => `最晚出门 · <b>${c}</b> 到校`, out: '出门',
+  walkleg: (m, d, far) => `步行 ${m} 分 · ${d}${far ? ' · 超出你设的步行时间' : ''}`,
+  board: '上车', ride: (n, p) => `乘坐 ${n} 分${p ? ' · 前一班 ' + p : ' · 赶得上的最后一班'}`,
+  alight: '下车', walk2: n => `步行 ${n} 分`, arrive: b => `<b>到校</b> · 提前量 ${b} 分`,
+  also: '同站还能坐：', others: '其他车站（按最晚出门排序）',
+  alt_sub: (m, far, c) => `步行 ${m} 分${far ? ' · 超出设置' : ''} · ${c} 到校`,
+  walk_meta: '最晚出门，走路去', walk_leg: (m, d) => `步行 ${m} 分 · 沿街道 ${d}`,
+  walk_note: '离学校不到 1.5 km，只算走路，不考虑公交和火车。',
+  zone_h: k => k ? '这里是工业区' : '这里是商圈', zone_note: n => `${n ? n + '：' : ''}这类用地没有住处，不算出门时间。点旁边的住宅街区试试。`,
+  none_h: '这里赶不上', none_note: (m, d, a) => `走 ${m} 分钟以内，找不到能在${d} ${a} 前送你到校的直达班次。把到校时间调晚、换一天，或把交通方式改成“全部”。`,
+  st_first: '首班', st_last: '末班', st_peak: '早高峰 7–9 点', st_off: '平峰 9:30–15 点', st_eve: '晚间 19 点后', st_trips: '全天班次',
+  every: n => `每 ${n} 分`, about: n => `约每 ${n} 分`, nosvc: '无班次', once: '仅 1 班', trips: n => `${n} 班`,
+  p_clock: m => `平峰按固定时刻发车：每小时 <b>${m}</b>。记住这几个分钟数就行。`,
+  p_regular: h => `平峰大约每 <b>${h}</b> 分钟一班，间隔稳定，但不是每小时同一分钟。`,
+  p_irregular: '平峰发车时间不规律，出门前最好查一下实时到站。',
+  ref_note: (n, d) => `时刻按 ${n} 站、${d}计算，方向：开往 City Campus。`,
+  stops_h: n => `开往 City Campus 的 ${n} 个上车站`, ride_lbl: n => `乘车 ${n} 分`,
+  board_by: '最晚上车', too_late: '赶不上', campus_end: 'City Campus', campus_sub: (n, m) => `在 ${n} 下车，步行约 ${m} 分`,
+  route_hint: '点地图上的街区，只用这条线算出门时间；点站名看站点详情。',
+  kind_train: '火车站', kind_bus: '公交站',
+  th_line: '线路', th_by: '最晚上车', th_campus: '到校', th_fl: '首 / 末', th_peak: '高峰', th_off: 'Alight', th_get: '下车站',
+  catch_note: (v, T) => `洋红色街道：按 ${v} m/分 走 ${T} 分钟能到这个站。`,
+  pc_board: (b, c) => `最晚 <b class="big">${b}</b> 上车 → ${c} 到校`, pc_late: '赶不上这个时间', pc_meta: (f, l, p) => `首 ${f} · 末 ${l} · 高峰 ${p}`,
+  pc_walk: '步行范围', pc_line: '看这条线', more_lines: n => `还有 ${n} 条线`,
+  tip_alight: (n, m) => `${n}<br>下车站 · 步行 ${m} 分到校`, tip_board: b => `最晚 <b>${b}</b> 上车`,
+  z_shop: '商圈', z_ind: '工业区',
+  k_stop: '车站', k_station: '火车站', k_addr: '地址', searching: '正在查找地址…',
+  notfound: '没找到匹配的车站或地址。地名请用英文。', offline: '地址搜索需要联网。',
+  fallback: '简图 © OpenStreetMap（在线底图无法加载）',
+  foot: (a, b, k, w, sa, su) => `时刻取自 Auckland Transport 公开时刻表（有效期 ${a} 至 ${b}，${k} 更新）：工作日以 ${w} 为例，周六 ${sa}，周日 ${su}。步行沿 OpenStreetMap 真实街道计算。非官方工具，出行以 AT 信息为准。`,
+  rules: '直达：公交下车后步行 5 分钟内到校，火车出站后 9 分钟内。离学校沿街道 1.5 km 以内只算走路。商圈和工业区（市中心除外）不算出门时间。'
+},
+en: {
+  title: 'UoA Commute Map', loading: 'Loading street network and timetables…',
+  sub: (nb, nt) => `${nb} bus and ${nt} train lines reach City Campus with no transfer.`,
+  search_ph: 'Search an address, stop name or number', search_btn: 'Search',
+  e_find: 'Plan a trip', e_find_d: 'From home to campus: the latest time to leave and which trip to take',
+  e_routes: 'Browse lines', e_routes_d: 'First and last trips, frequency and stops for every direct line',
+  e_time: 'Search by time', e_time_d: 'Set your class time, then get a map of when to leave',
+  v_find: 'Plan a trip', v_routes: 'Lines', v_time: 'Search by time', v_tmap: 'Leave-by map', v_route: 'Line',
+  c_arr: 'Arrive by', c_day: 'Day', c_buf: 'Buffer', c_walk: 'Walk to stop', c_speed: 'Pace', c_modes: 'Modes',
+  d_w: 'Weekday', d_s: 'Saturday', d_u: 'Sunday',
+  sp70: 'Slow 70', sp80: 'Normal 80', sp95: 'Fast 95', m_all: 'All', m_bus: 'Bus', m_train: 'Train',
+  mins: n => `${n} min`, metres: m => `${m} m`,
+  summary: (d, a, b, w) => `<b>${d}</b> · arrive <b>${a}</b> · buffer ${b}′ · walk ≤${w}′`,
+  edit: 'Edit', done: 'Done', gen: 'Show the map',
+  time_h: 'When do you need to be on campus?', time_d: 'Fill these in and show the map, then tap where you live.',
+  find_h: 'Tap where you live on the map', find_d: 'Or search for an address above. You get the latest time to leave, the stop to walk to and the trip to catch.',
+  tmap_h: 'Tap where you live on the map', tmap_d: 'Street colour shows how many minutes before class you need to leave.',
+  routes_h: 'Every line below reaches City Campus directly. Tap one for details.',
+  sec_train: 'Trains', sec_central: 'Central', sec_north: 'North Shore', sec_east: 'East', sec_link: 'Link buses',
+  freq: 'Frequent', stops_n: n => `${n} stops`, peak_short: h => `peak ${h}`,
+  legend: 'Legend', lg_lines: 'Line colours (as on AT maps)', lg_thick: 'Thick line: frequent, every 15 min or better', lg_zone: 'Show shopping / industrial areas',
+  lead_t: a => `Minutes before ${a} you leave`, walk_t: 'Minutes to walk to the nearest stop', mode_lead: 'Leave by', mode_walk: 'Walk to stop',
+  k_transit: 'Streets served by transit', k_walk: 'Within 1.5 km: just walk', k_zone: 'Shops / industry: no homes', k_path: 'Your walking route',
+  k_route: 'Live here, take this line: leave by',
+  stat: (d, n, km) => `${d} · <b>${n}</b> stops make it · <b>${km}</b> km of residential streets`,
+  clear: 'Clear', example: 'example', arrive_kick: (d, a) => `${d} · arrive ${a}`,
+  leave_meta: c => `latest departure · on campus <b>${c}</b>`, out: 'Leave home',
+  walkleg: (m, d, far) => `Walk ${m} min · ${d}${far ? ' · beyond your walking limit' : ''}`,
+  board: 'board', ride: (n, p) => `Ride ${n} min${p ? ' · previous trip ' + p : ' · last one that makes it'}`,
+  alight: 'get off', walk2: n => `Walk ${n} min`, arrive: b => `<b>On campus</b> · ${b} min buffer`,
+  also: 'Also from this stop: ', others: 'Other stops (latest departure first)',
+  alt_sub: (m, far, c) => `Walk ${m} min${far ? ' · over limit' : ''} · on campus ${c}`,
+  walk_meta: 'latest departure, on foot', walk_leg: (m, d) => `Walk ${m} min · ${d} along streets`,
+  walk_note: 'Less than 1.5 km from campus, so only walking is shown.',
+  zone_h: k => k ? 'Industrial area' : 'Shopping / commercial area', zone_note: n => `${n ? n + ': ' : ''}No homes here, so no departure time. Try a nearby residential street.`,
+  none_h: "Can't make it from here", none_note: (m, d, a) => `No direct trip within a ${m}-minute walk gets you to campus by ${a} on a ${d}. Try a later time, another day, or all modes.`,
+  st_first: 'First trip', st_last: 'Last trip', st_peak: 'Peak 7–9am', st_off: 'Daytime 9:30–3pm', st_eve: 'After 7pm', st_trips: 'Trips per day',
+  every: n => `every ${n} min`, about: n => `about every ${n} min`, nosvc: 'no service', once: '1 trip', trips: n => `${n}`,
+  p_clock: m => `Clock-face daytime timetable: leaves at <b>${m}</b> past every hour.`,
+  p_regular: h => `Steady daytime frequency, about every <b>${h}</b> min, though not at the same minutes each hour.`,
+  p_irregular: 'Daytime departures are irregular. Check live times before you leave.',
+  ref_note: (n, d) => `Times at ${n} on a ${d}, heading to City Campus.`,
+  stops_h: n => `${n} stops towards City Campus`, ride_lbl: n => `${n} min ride`,
+  board_by: 'board by', too_late: 'too late', campus_end: 'City Campus', campus_sub: (n, m) => `get off at ${n}, about ${m} min walk`,
+  route_hint: 'Tap a street to plan with this line only. Tap a stop for its details.',
+  kind_train: 'Train station', kind_bus: 'Bus stop',
+  th_line: 'Line', th_by: 'Board by', th_campus: 'On campus', th_fl: 'First / last', th_peak: 'Peak', th_get: 'Get off at',
+  catch_note: (v, T) => `Magenta streets: within a ${T}-minute walk of this stop at ${v} m/min.`,
+  pc_board: (b, c) => `Board by <b class="big">${b}</b> → on campus ${c}`, pc_late: 'Too late for your time', pc_meta: (f, l, p) => `first ${f} · last ${l} · peak ${p}`,
+  pc_walk: 'Walk area', pc_line: 'Open line', more_lines: n => `${n} more lines`,
+  tip_alight: (n, m) => `${n}<br>Drop-off stop · ${m} min walk to campus`, tip_board: b => `board by <b>${b}</b>`,
+  z_shop: 'Shopping', z_ind: 'Industrial',
+  k_stop: 'Stop', k_station: 'Station', k_addr: 'Address', searching: 'Looking up addresses…',
+  notfound: 'No matching stop or address.', offline: 'Address search needs an internet connection.',
+  fallback: 'Simplified map © OpenStreetMap (online basemap unavailable)',
+  foot: (a, b, k, w, sa, su) => `Times from Auckland Transport open timetable data (valid ${a} to ${b}, updated ${k}): weekday based on ${w}, Saturday ${sa}, Sunday ${su}. Walking follows real streets from OpenStreetMap. Unofficial tool: check AT before you travel.`,
+  rules: 'Direct means: off the bus within a 5-minute walk of campus, or out of the station within 9 minutes. Within 1.5 km of campus only walking is shown. Shopping and industrial areas (outside the city centre) get no departure time.'
+} };
+let lang = (() => { try { const l = localStorage.getItem('uoaLang'); if (l === 'zh' || l === 'en') return l; } catch (e) {} return /^zh/i.test(navigator.language || '') ? 'zh' : 'en'; })();
+const t = (k, ...a) => { const v = I[lang][k] !== undefined ? I[lang][k] : I.zh[k]; return typeof v === 'function' ? v(...a) : v; };
+const dayN = d => t('d_' + d);
+const ymd = x => x && x.length === 8 ? `${x.slice(0, 4)}-${x.slice(4, 6)}-${x.slice(6)}` : (x || '');
+
+// ================= lines: AT sector colours =================
+const NORTH = new Set(['82', '802', '923', '924', '931', '933', '939', '866', '966', 'MEX', 'NX2']), EAST = new Set(['70', '70H', '72X']);
+const LINKC = { CTY: '#E30613', INN: '#56AF31', OUT: '#F39200' };
+const SECTC = { central: '#2AA9E0', north: '#1F5FB4', east: '#F5B301', link: '#56AF31', train: '#D52923' };
+const SECORD = ['train', 'central', 'north', 'east', 'link'];
+R.forEach(r => {
+  r.sec = r.m === 'train' ? 'train' : LINKC[r.n] ? 'link' : NORTH.has(r.n) ? 'north' : EAST.has(r.n) ? 'east' : 'central';
+  r.col = r.m === 'train' ? (r.c || '#D52923') : LINKC[r.n] || (r.n === 'NX2' ? '#14A8C8' : r.n === 'MEX' ? '#2b2b2b' : SECTC[r.sec]);
+  r.fq = r.m === 'train' || /^\d{2}[A-Z]?$/.test(r.n) || ['CTY', 'INN', 'OUT', 'NX2'].includes(r.n);
+});
+const lum = h => { const n = parseInt(h.slice(1), 16); return (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; };
+const txtOn = h => lum(h) > .55 ? '#14202b' : '#fff';
+const badge = (ri, tag) => `<${tag || 'span'} class="rn"${tag ? ` data-ri="${ri}" type="button"` : ''} style="background:${R[ri].col};color:${txtOn(R[ri].col)}">${esc(R[ri].n)}</${tag || 'span'}>`;
+const disp = r => r.m === 'train' ? (TRAIN_NAME[lang][r.n] || r.head[0].replace(/ \d+\b/g, '')) : r.head.find(h => /\bTo (the )?(City|Auckland Univ|Univ|Britomart|Civic|Mayoral|Wynyard|Parnell|Newmarket|Waitemata|Te Waihorotiu|St Lukes)/i.test(h)) || r.head.find(h => /Link|Clockwise/i.test(h)) || r.head[0] || '';
+
+// per-route stops and timetable statistics
+const RS = R.map(() => []);
+S.forEach((s, si) => s.E.forEach(row => RS[row.ri].push(si)));
+const rowOf = (si, ri) => S[si].E.find(r => r.ri === ri);
+const medRide = (row, d) => { const x = row.d[d]; if (!x.ride.length) return null; const a = [...x.ride].sort((p, q) => p - q); return a[a.length >> 1]; };
+const ORD = R.map((_, ri) => RS[ri].map(si => { const row = rowOf(si, ri); return [si, medRide(row, 'w') ?? medRide(row, 's') ?? medRide(row, 'u') ?? 0]; }).sort((a, b) => b[1] - a[1]));
+function headway(deps, a, b) {
+  const ds = deps.filter(d => d >= a && d < b); if (ds.length < 2) return { n: ds.length };
+  const g = []; for (let i = 1; i < ds.length; i++) g.push(ds[i] - ds[i - 1]); g.sort((p, q) => p - q);
+  return { n: ds.length, med: g[g.length >> 1], lo: g[0], hi: g[g.length - 1] };
+}
+function clockFace(deps) {
+  const by = {}; deps.filter(d => d >= 600 && d < 900).forEach(d => { (by[Math.floor(d / 60)] = by[Math.floor(d / 60)] || []).push(d % 60); });
+  const hs = Object.keys(by).map(Number); if (hs.length < 3) return null;
+  const ref = by[hs[0]].slice().sort((a, b) => a - b); if (ref.length > 6) return null;
+  for (const h of hs.slice(1)) { const m = by[h].slice().sort((a, b) => a - b); if (m.length !== ref.length || m.some((v, i) => Math.abs(v - ref[i]) > 1)) return null; }
+  return ref;
+}
+const depStats = deps => !deps.length ? null : { first: deps[0], last: deps[deps.length - 1], n: deps.length, peak: headway(deps, 420, 540), off: headway(deps, 570, 900), eve: headway(deps, 1140, 1560), clock: clockFace(deps) };
+function routeStats(ri, d) {
+  let best = null;
+  for (const si of RS[ri]) { const row = rowOf(si, ri), n = row.d[d].dep.length, mr = medRide(row, d) || 0; if (!best || n > best.n || (n === best.n && mr > best.mr)) best = { si, n, mr }; }
+  return best && best.n ? { ref: best.si, s: depStats(rowOf(best.si, ri).d[d].dep) } : { ref: best ? best.si : null, s: null };
+}
+const hwTxt = h => !h || h.n === 0 ? t('nosvc') : h.n === 1 ? t('once') : (h.hi - h.lo <= 2 ? t('every', h.med) : t('about', h.med));
+
+// ================= state additions =================
+st.view = 'home'; st.route = null; st.modes = 'all'; st.condOpen = false; st.zones = true;
+try { const o = JSON.parse(localStorage.getItem('uoa3') || '{}'); if (o.modes) st.modes = o.modes; if (o.zones === false) st.zones = false; } catch (e) {}
+const applyModes = () => { st.on = new Set(R.map((_, i) => i).filter(i => st.modes === 'all' || (st.modes === 'train') === (R[i].m === 'train'))); };
+applyModes();
+const activeSet = () => st.view === 'route' ? new Set([st.route]) : st.on;
+const stopL = new Float64Array(S.length);
+function stopTimes() { const A = activeSet(); S.forEach((s, i) => { let b = -Infinity; for (const row of s.E) if (A.has(row.ri)) { const l = latest(row); if (l && l.dep > b) b = l.dep; } stopL[i] = b; }); }
+
+const MODE = () => st.view === 'route' ? 'lead' : st.mode;
+// ---------- colours (canvas needs resolved values)
+const cv = $('cv'); let C = {};
+function colours() {
+  const o = {};
+  for (const k of ['r0','r1','r2','r3','r4','mag','ink','soft','bg','raise','sea','road','street','shop','ind','walkk']) { cv.style.color = `var(--${k})`; o[k] = getComputedStyle(cv).color; }
+  C = o; C.ramp = [o.r0, o.r1, o.r2, o.r3, o.r4];
+}
+colours();
+const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+
+// ---------- coverage
+const covW = new Float32Array(N), covT = new Float32Array(N);
+let stopSegs = [];
+const LB = [20, 30, 45, 60];
+function compute() {
+  const Tm = st.T * st.v; covW.fill(Infinity); covT.fill(Infinity); stopSegs = [];
+  const act = []; S.forEach((s, i) => { if (s.sn[0] >= 0 && stopL[i] > -Infinity) act.push(i); });
+  if (MODE() === 'walk') run(act.flatMap(i => seedsOf(S[i].sn)), Tm, (n, c) => { covW[n] = c; });
+  else for (const i of act) { const base = st.arr - stopL[i]; run(seedsOf(S[i].sn), Tm, (n, c) => { if (c < covW[n]) covW[n] = c; const t = base + c / st.v; if (t < covT[n]) covT[n] = t; }); }
+  for (const i of act) { const s = S[i], rem = Tm - s.sn[2]; if (rem > 0) stopSegs.push([s.sn[0], Math.max(0, s.sn[1] - rem), Math.min(EL[s.sn[0]], s.sn[1] + rem), st.arr - stopL[i] + s.sn[2] / st.v]); }
+  return act.length;
+}
+function band(v) { if (MODE() === 'walk') return Math.min(4, Math.floor(v / (st.T * st.v) * 5)); let i = 0; while (i < 4 && v >= LB[i]) i++; return i; }
+function pieces(arrW, arrT, Tm, walkOnly) {
+  const out = [[], [], [], [], []]; let km = 0;
+  const val = (n, w) => walkOnly || MODE() === 'walk' ? arrW[n] + w : arrT[n] + w / st.v;
+  const bd = x => walkOnly ? 0 : band(x);
+  for (let e = 0; e < M; e++) {
+    if (exE[e] || (!walkOnly && wzE[e])) continue;
+    const u = EU[e], v = EV[e], du = arrW[u], dv = arrW[v]; if (du >= Tm && dv >= Tm) continue;
+    const L = EL[e], a = Math.max(0, Math.min(L, Tm - du)), b = Math.max(0, Math.min(L, Tm - dv));
+    if (a + b >= L) { out[bd(du <= dv ? val(u, L / 2) : val(v, L / 2))].push(e, 0, L); km += L; }
+    else { if (a > 0) { out[bd(val(u, a / 2))].push(e, 0, a); km += a; } if (b > 0) { out[bd(val(v, b / 2))].push(e, L - b, L); km += b; } }
+  }
+  return { out, km };
+}
+
+// ---------- map
+const map = L.map('map', { preferCanvas: true, minZoom: 9, maxZoom: 18, zoomControl: false }).setView([-36.872, 174.77], innerWidth <= 900 ? 12 : 13);
+L.control.zoom({ position: 'topright' }).addTo(map);
+let tilesOK = false, tileErr = 0, fallback = false;
+const esri = n => `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${n}/MapServer/tile/{z}/{y}/{x}`;
+const tileURL = () => esri(dark() ? 'World_Dark_Gray_Base' : 'World_Light_Gray_Base');
+const refURL = () => esri(dark() ? 'World_Dark_Gray_Reference' : 'World_Light_Gray_Reference');
+const tiles = L.tileLayer(tileURL(), { maxNativeZoom: 16, maxZoom: 19, attribution: '© Esri · © OSM · © AT' }).addTo(map);
+map.createPane('labels').style.zIndex = 395; map.getPane('labels').style.pointerEvents = 'none';
+const refs = L.tileLayer(refURL(), { maxNativeZoom: 16, maxZoom: 19, pane: 'labels' }).addTo(map);
+tiles.on('tileload', () => { tilesOK = true; });
+tiles.on('tileerror', () => { if (!tilesOK && ++tileErr >= 4) goFallback(); });
+setTimeout(() => { if (!tilesOK) goFallback(); }, 7000);
+
+const CanvasLayer = L.Layer.extend({
+  initialize(draw, pane) { this._draw = draw; this._pane = pane; },
+  onAdd(m) { this._c = L.DomUtil.create('canvas', 'leaflet-zoom-hide'); m.getPane(this._pane).appendChild(this._c); m.on('moveend zoomend resize', this.redraw, this); this.redraw(); },
+  onRemove(m) { this._c.remove(); m.off('moveend zoomend resize', this.redraw, this); },
+  redraw() {
+    if (!this._map) return; const m = this._map, sz = m.getSize(), dpr = window.devicePixelRatio || 1, c = this._c;
+    const tl = m.containerPointToLayerPoint([0, 0]); L.DomUtil.setPosition(c, tl);
+    c.width = sz.x * dpr; c.height = sz.y * dpr; c.style.width = sz.x + 'px'; c.style.height = sz.y + 'px';
+    const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const z = m.getZoom(), po = m.getPixelOrigin();
+    this._draw(ctx, { sc: Math.pow(2, z), ox: po.x + tl.x, oy: po.y + tl.y, w: sz.x, h: sz.y, z });
+  }
+});
+map.createPane('base').style.zIndex = 250; map.createPane('zones').style.zIndex = 300; map.createPane('cov').style.zIndex = 390;
+map.getPane('cov').style.pointerEvents = 'none'; map.getPane('base').style.pointerEvents = 'none';
+function edgePath(ctx, e, a, b, V) {
+  const L = EL[e] || 1, fa = a / L, fb = b / L, s0 = eoff[e], s1 = eoff[e + 1];
+  let k0 = s0; while (k0 < s1 - 2 && pf[k0 + 1] < fa) k0++;
+  const pt = (k, f) => { const t = (f - pf[k]) / ((pf[k + 1] - pf[k]) || 1); return [(px[k] + t * (px[k + 1] - px[k])) * V.sc - V.ox, (py[k] + t * (py[k + 1] - py[k])) * V.sc - V.oy]; };
+  let p = pt(k0, fa); ctx.moveTo(p[0], p[1]);
+  for (let k = k0 + 1; k < s1 && pf[k] < fb; k++) ctx.lineTo(px[k] * V.sc - V.ox, py[k] * V.sc - V.oy);
+  let k1 = k0; while (k1 < s1 - 2 && pf[k1 + 1] < fb) k1++;
+  p = pt(k1, fb); ctx.lineTo(p[0], p[1]);
+}
+function vis(e, V) { const k = eoff[e]; const x = px[k] * V.sc - V.ox, y = py[k] * V.sc - V.oy; return x > -400 && y > -400 && x < V.w + 400 && y < V.h + 400; }
+let P = null, SP = null, WZ = null;
+const covLayer = new CanvasLayer((ctx, V) => {
+  const lw = V.z <= 11 ? 1 : V.z <= 12 ? 1.6 : V.z <= 13 ? 2.3 : V.z <= 14 ? 3.2 : 4.2, fade = (SP ? .3 : 1) * (st.view === 'route' ? .7 : 1);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // walk zone: dotted streets (you walk here)
+  if (WZ) {
+    ctx.setLineDash([0.01, lw * 1.7]); ctx.lineWidth = lw * 1.25;
+    WZ.forEach((arr, bi) => { if (!arr.length) return; ctx.globalAlpha = fade * (MODE() === 'walk' ? .55 : 1); ctx.strokeStyle = MODE() === 'walk' ? C.walkk : C.ramp[bi]; ctx.beginPath(); for (const e of arr) if (vis(e, V)) edgePath(ctx, e, 0, EL[e], V); ctx.stroke(); });
+    ctx.setLineDash([]);
+  }
+  // transit catchment: solid streets
+  if (P) {
+    ctx.globalAlpha = fade; ctx.lineWidth = lw;
+    P.out.forEach((arr, bi) => { ctx.strokeStyle = C.ramp[bi]; ctx.beginPath(); for (let i = 0; i < arr.length; i += 3) if (vis(arr[i], V)) edgePath(ctx, arr[i], arr[i + 1], arr[i + 2], V); ctx.stroke(); });
+    for (const [e, a, b, c] of stopSegs) { if (exE[e] || wzE[e]) continue; ctx.strokeStyle = C.ramp[MODE() === 'walk' ? 0 : band(c)]; ctx.beginPath(); edgePath(ctx, e, a, b, V); ctx.stroke(); }
+  }
+  // selected stop: its own walking catchment
+  if (SP) { ctx.globalAlpha = 1; ctx.lineWidth = lw + .6; ctx.strokeStyle = C.mag; ctx.beginPath(); for (const arr of SP.out) for (let i = 0; i < arr.length; i += 3) edgePath(ctx, arr[i], arr[i + 1], arr[i + 2], V); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}, 'cov').addTo(map);
+function decodeLine(a) { const o = []; let x = 0, y = 0; for (let i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; o.push([x / 1e5, y / 1e5]); } return o; }
+let baseLines = null;
+const baseLayer = new CanvasLayer((ctx, V) => {
+  if (!baseLines) baseLines = { coast: BASE.coast.map(l => decodeLine(l).map(p => [mx(p[1]), my(p[0])])), roads: BASE.roads.map(r => r.map(l => decodeLine(l).map(p => [mx(p[1]), my(p[0])]))) };
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, V.w, V.h); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const draw = (lines, col, w) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); for (const l of lines) { ctx.moveTo(l[0][0] * V.sc - V.ox, l[0][1] * V.sc - V.oy); for (const p of l) ctx.lineTo(p[0] * V.sc - V.ox, p[1] * V.sc - V.oy); } ctx.stroke(); };
+  if (V.z >= 13) { ctx.strokeStyle = C.street; ctx.lineWidth = 1; ctx.beginPath(); for (let e = 0; e < M; e++) if (vis(e, V)) edgePath(ctx, e, 0, EL[e], V); ctx.stroke(); }
+  draw(baseLines.coast, C.sea, V.z >= 13 ? 8 : 4);
+  draw(baseLines.roads[2], C.road, V.z >= 13 ? 2.5 : 1); draw(baseLines.roads[1], C.road, V.z >= 13 ? 4 : 1.6); draw(baseLines.roads[0], C.road, V.z >= 13 ? 6 : 2.5);
+}, 'base');
+function goFallback() { if (fallback || tilesOK) return; fallback = true; map.removeLayer(tiles); map.removeLayer(refs); baseLayer.addTo(map); map.attributionControl.addAttribution(t('fallback')); }
+
+// ---------- zones: hatched = no homes here (display; exclusion rules below)
+function hatch(col, cross) {
+  const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d');
+  x.globalAlpha = .14; x.fillStyle = col; x.fillRect(0, 0, 8, 8); x.globalAlpha = .75; x.strokeStyle = col; x.lineWidth = 1.1; x.beginPath();
+  x.moveTo(0, 8); x.lineTo(8, 0); x.moveTo(-2, 2); x.lineTo(2, -2); x.moveTo(6, 10); x.lineTo(10, 6);
+  if (cross) { x.moveTo(0, 0); x.lineTo(8, 8); x.moveTo(-2, 6); x.lineTo(2, 10); x.moveTo(6, -2); x.lineTo(10, 2); }
+  x.stroke(); return x.createPattern(c, 'repeat');
+}
+const zr = L.canvas({ pane: 'zones' });
+const zoneLayers = [L.layerGroup(), L.layerGroup()], zonePolys = [];
+function zoneStyle(k) { return { color: k ? C.ind : C.shop, weight: 1, opacity: .6, fillColor: hatch(k ? C.ind : C.shop, k === 1), fillOpacity: 1 }; }
+const zst = [zoneStyle(0), zoneStyle(1)];
+for (const [k, name, area, enc] of ZONES) {
+  const poly = L.polygon(decodeLine(enc), { renderer: zr, ...zst[k] })
+    .bindTooltip(() => `${name ? esc(name) + ' · ' : ''}${k ? t('z_ind') : t('z_shop')} · ${area >= 1e5 ? (area / 1e6).toFixed(2) + ' km²' : Math.round(area / 100) * 100 + ' m²'}`, { sticky: true }).addTo(zoneLayers[k]);
+  zonePolys.push([k, poly]);
+}
+const ZP = [], zgrid = new Map(), ZC = 0.005;
+ZONES.forEach(([k, name, area, enc]) => {
+  const pts = decodeLine(enc); let a = 90, b = -90, c = 180, d = -180;
+  for (const [la, lo] of pts) { a = Math.min(a, la); b = Math.max(b, la); c = Math.min(c, lo); d = Math.max(d, lo); }
+  const zi = ZP.push({ k, name, pts, bb: [a, b, c, d] }) - 1;
+  for (let x = Math.floor(c / ZC); x <= Math.floor(d / ZC); x++) for (let y = Math.floor(a / ZC); y <= Math.floor(b / ZC); y++) { const key = x * 1e5 + y; let l = zgrid.get(key); if (!l) zgrid.set(key, l = []); l.push(zi); }
+});
+function zoneAt(la, lo) {
+  for (const zi of zgrid.get(Math.floor(lo / ZC) * 1e5 + Math.floor(la / ZC)) || []) {
+    const z = ZP[zi], [a, b, c, d] = z.bb; if (la < a || la > b || lo < c || lo > d) continue;
+    let ins = false; const r = z.pts;
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][0] > la) !== (r[j][0] > la) && lo < (r[j][1] - r[i][1]) * (la - r[i][0]) / (r[j][0] - r[i][0]) + r[i][1]) ins = !ins;
+    if (ins) return z;
+  }
+  return null;
+}
+const inCBD = (la, lo) => la > -36.862 && la < -36.838 && lo > 174.750 && lo < 174.786;   // city centre: apartments live among the shops
+const exE = new Uint8Array(M);
+// a street is out if its middle is inside a zone, or zones line both sides of it (20 m out)
+for (let e = 0; e < M; e++) {
+  const s0 = eoff[e], s1 = eoff[e + 1] - 1; let k = s0; while (k < s1 - 1 && pf[k + 1] < .5) k++;
+  const la = (pla[k] + pla[k + 1]) / 2, lo = (plo[k] + plo[k + 1]) / 2;
+  if (inCBD(la, lo)) continue;
+  if (zoneAt(la, lo)) { exE[e] = 1; continue; }
+  const dx = (plo[k + 1] - plo[k]) * KX, dy = (pla[k + 1] - pla[k]) * KY, l = Math.hypot(dx, dy) || 1, nx = -dy / l * 20, ny = dx / l * 20;
+  if (zoneAt(la + ny / KY, lo + nx / KX) && zoneAt(la - ny / KY, lo - nx / KX)) exE[e] = 1;
+}
+
+// ---------- walking distance from every street to campus; within WALKZ you just walk
+const WALKZ = 1500, campW = new Float64Array(N).fill(Infinity), campPrev = new Int32Array(N).fill(-1);
+{
+  const pip = (la, lo, r) => { let ins = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][0] > la) !== (r[j][0] > la) && lo < (r[j][1] - r[i][1]) * (la - r[i][0]) / (r[j][0] - r[i][0]) + r[i][1]) ins = !ins; return ins; };
+  const seeds = [];
+  for (let i = 0; i < N; i++) if (nla[i] > -36.858 && nla[i] < -36.847 && nlo[i] > 174.764 && nlo[i] < 174.776 && B.campus.some(r => pip(nla[i], nlo[i], r))) seeds.push([i, 0]);
+  for (const r of B.campus) for (const q of r) { const sn = snap(q[0], q[1], 60); if (sn) seeds.push([EU[sn.e], sn.off], [EV[sn.e], EL[sn.e] - sn.off]); }
+  run(seeds, WALKZ + 300, (n, c) => { campW[n] = c; campPrev[n] = prev[n]; });
+}
+const wzE = new Uint8Array(M), wzList = [];
+for (let e = 0; e < M; e++) if (!exE[e] && Math.min(campW[EU[e]], campW[EV[e]]) + EL[e] / 2 <= WALKZ) { wzE[e] = 1; wzList.push(e); }
+function walkBands() { // lead time for walkers = buffer + walk to campus
+  const out = [[], [], [], [], []];
+  for (const e of wzList) { const m = (Math.min(campW[EU[e]], campW[EV[e]]) + EL[e] / 2) / st.v + st.buf; out[MODE() === 'walk' ? 0 : band(m)].push(e); }
+  return out;
+}
+function placePoint(la, lo, quiet) {
+  const ex = quiet && st.pt ? st.pt.ex : false, prevSi = quiet && st.pt && st.pt.opts[st.opt] ? st.pt.opts[st.opt].si : null;
+  st.stop = null; SP = null;
+  const sn = snap(la, lo);
+  let zn = inCBD(la, lo) ? null : zoneAt(la, lo);
+  if (!zn && sn && exE[sn.e]) for (const [a, b] of [[25, 0], [-25, 0], [0, 25], [0, -25], [50, 0], [-50, 0], [0, 50], [0, -50]]) if ((zn = zoneAt(la + a / KY, lo + b / KX))) break;
+  if (zn) { st.pt = { la, lo, opts: [], zone: zn, ex }; drawPt(); return; }
+  if (sn) {
+    const e = sn.e, a = campW[EU[e]] + sn.off, b = campW[EV[e]] + EL[e] - sn.off, cw = Math.min(a, b) + sn.sd;
+    if (cw <= WALKZ) {
+      const via = a <= b ? EU[e] : EV[e], pts = [[la, lo], ...slice(e, sn.off, via === EU[e] ? 0 : EL[e])];
+      let cur = via, guard = 0;
+      while (campPrev[cur] !== -1 && guard++ < 6000) { const pe = campPrev[cur], fw = EU[pe] === cur; pts.push(...slice(pe, fw ? 0 : EL[pe], fw ? EL[pe] : 0)); cur = fw ? EV[pe] : EU[pe]; }
+      st.pt = { la, lo, opts: [], walk: { m: cw, pts }, ex }; drawPt(); return;
+    }
+  }
+  if (!sn) { st.pt = { la, lo, opts: [], none: true, ex }; drawPt(); return; }
+  run([[EU[sn.e], sn.sd + sn.off], [EV[sn.e], sn.sd + EL[sn.e] - sn.off]], MAXW);
+  const opts = [];
+  S.forEach((s, si) => {
+    if (s.sn[0] < 0 || stopL[si] === -Infinity) return;
+    const [e, off, sd] = s.sn; let w = Infinity, via = -1;
+    const a = D(EU[e]) + off, b = D(EV[e]) + EL[e] - off;
+    if (a < w) { w = a; via = EU[e]; } if (b < w) { w = b; via = EV[e]; }
+    if (e === sn.e && Math.abs(off - sn.off) + sn.sd < w) { w = Math.abs(off - sn.off) + sn.sd; via = -2; }
+    w += sd; if (w > MAXW) return;
+    const wm = Math.ceil(w / st.v);
+    const rs = s.E.filter(r => activeSet().has(r.ri)).map(r => { const l = latest(r); return l && { ri: r.ri, row: r, ...l, leave: l.dep - wm }; }).filter(Boolean).sort((x, y) => y.leave - x.leave);
+    if (!rs.length) return;
+    let pts = [s.p];
+    if (via === -2) pts.push(...slice(e, off, sn.off));
+    else {
+      pts.push(...slice(e, off, via === EU[e] ? 0 : EL[e]));
+      let cur = via, guard = 0;
+      while (prev[cur] !== -1 && guard++ < 6000) { const pe = prev[cur], fw = EU[pe] === cur; pts.push(...slice(pe, fw ? 0 : EL[pe], fw ? EL[pe] : 0)); cur = fw ? EV[pe] : EU[pe]; }
+      pts.push(...slice(sn.e, cur === EU[sn.e] ? 0 : EL[sn.e], sn.off));
+    }
+    pts.push([la, lo]);
+    opts.push({ si, w, wm, best: rs[0], rs, pts: pts.reverse() });
+  });
+  const Tm = st.T * st.v, inT = opts.filter(o => o.w <= Tm).sort((a, b) => b.best.leave - a.best.leave), outT = opts.filter(o => o.w > Tm).sort((a, b) => a.w - b.w);
+  const list = inT.slice(0, 6).concat(inT.length < 3 ? outT.slice(0, 3 - inT.length) : []).sort((a, b) => b.best.leave - a.best.leave);
+  st.pt = { la, lo, opts: list, ex }; st.opt = Math.max(0, list.findIndex(o => o.si === prevSi));
+  drawPt();
+}
+function drawPt() {
+  if (pin) map.removeLayer(pin); if (path) { map.removeLayer(path); path = null; }
+  pin = L.marker([st.pt.la, st.pt.lo], { icon: L.divIcon({ className: '', html: '<div class="pin"></div>', iconSize: [18, 18], iconAnchor: [9, 22] }), interactive: false }).addTo(map);
+  const o = st.pt.walk || st.pt.opts[st.opt];
+  if (o) path = L.polyline(o.pts, { color: C.mag, weight: 5, opacity: .95, dashArray: '0.1 9', lineCap: 'round', interactive: false }).addTo(map);
+}
+function prevTrip(r) { const x = r.row.d[st.day]; for (let k = r.k - 1; k >= 0; k--) { const c = x.dep[k] + x.ride[k] + awMin(alOf(x, k)); if (c <= target()) return x.dep[k]; } return null; }
+
+// ================= map layers =================
+const campus = L.polygon(B.campus.map(r => [r]), { color: C.ink, weight: 1, fillColor: C.ink, fillOpacity: .78, interactive: false }).addTo(map);
+L.tooltip({ permanent: true, direction: 'center', className: 'camp' }).setLatLng([-36.8515, 174.7700]).setContent('UoA').addTo(map);
+const uLayer = L.layerGroup(U.map(u => L.circleMarker(u.p, { radius: 2.5, color: C.ink, weight: 1, fillColor: C.ink, fillOpacity: 1, bubblingMouseEvents: false }).bindTooltip(() => t('tip_alight', esc(u.n), Math.ceil(u.w / st.v))))).addTo(map);
+const isTrain = i => R[i].m === 'train';
+const casing = R.map(r => L.polyline(r.lines, { color: '#fff', weight: 9, opacity: 0, interactive: false }).addTo(map));
+const rLayers = R.map(r => L.polyline(r.lines, { color: r.col, weight: 3, opacity: .9, interactive: false, lineCap: 'round' }).addTo(map));
+const sLayers = S.map((s, i) => L.circleMarker(s.p, { radius: 3, color: C.ink, weight: 1.5, fillColor: '#fff', fillOpacity: 1, bubblingMouseEvents: false })
+  .bindTooltip(() => `${s.t ? t('kind_train') + ' · ' : ''}${esc(s.n)} <span style="opacity:.6">#${esc(s.id)}</span><br>${stopL[i] > -Infinity ? t('tip_board', fmtT(stopL[i])) : t('too_late')}`, { sticky: true })
+  .on('click', () => openStop(i)).addTo(map));
+let pin = null, path = null;
+
+// AT-style route tags, bundled where lines share a stretch of road
+const tagLayer = L.layerGroup().addTo(map);
+{
+  const near = (a, b) => Math.hypot((a[0] - b[0]) * KY, (a[1] - b[1]) * KX) < 700, cl = [];
+  R.forEach((r, ri) => { const o = ORD[ri]; if (!o.length) return; const p = S[o[Math.floor(o.length * .35)][0]].p; const c = cl.find(c => near(c.p, p)); c ? c.ris.push(ri) : cl.push({ p, ris: [ri] }); });
+  for (const c of cl) {
+    c.ris.sort((a, b) => SECORD.indexOf(R[a].sec) - SECORD.indexOf(R[b].sec) || R[a].n.localeCompare(R[b].n, 'en', { numeric: true }));
+    const html = `<div class="tags">${c.ris.map(ri => `<button type="button" data-ri="${ri}" style="background:${R[ri].col};color:${txtOn(R[ri].col)}" aria-label="${esc(R[ri].n)}">${esc(R[ri].n)}</button>`).join('')}</div>`;
+    const m = L.marker(c.p, { icon: L.divIcon({ className: 'tagw', html, iconSize: null }), keyboard: false, zIndexOffset: 800 }).addTo(tagLayer);
+    m.on('click', e => { const b = e.originalEvent.target.closest('[data-ri]'); if (b) go('route', +b.dataset.ri); });
+    m.on('add', () => { const el = m.getElement(); if (!el) return; el.addEventListener('mouseover', e => { const b = e.target.closest('[data-ri]'); if (b) { st.hl = +b.dataset.ri; styleMap(); } }); el.addEventListener('mouseout', () => { st.hl = null; styleMap(); }); });
+    m.fire('add');
+  }
+}
+
+function styleMap() {
+  const v = st.view, A = activeSet(), focus = new Set(), z = map.getZoom();
+  if (v === 'route') focus.add(st.route);
+  const o = st.pt && st.pt.opts && st.pt.opts[st.opt]; if (o) focus.add(o.best.ri);
+  if (st.stop != null && v !== 'route') S[st.stop].E.forEach(r => { if (A.has(r.ri)) focus.add(r.ri); });
+  const fo = focus.size > 0;
+  rLayers.forEach((l, i) => {
+    const r = R[i], on = st.on.has(i) || v === 'route';
+    let w = r.m === 'train' ? 5 : r.fq ? 4 : 2.2, op;
+    if (fo) { op = focus.has(i) ? 1 : 0; if (focus.has(i)) w += 1.5; }
+    else if (v === 'tmap') { op = on ? .4 : 0; w = r.m === 'train' ? 3 : 1.6; }
+    else op = on ? .92 : .1;
+    if (st.hl === i) { op = 1; w += 2; }
+    l.setStyle({ color: r.col, weight: w, opacity: op });
+    casing[i].setStyle({ opacity: (r.m === 'train' && op > .3) || (focus.has(i) && op > .3) || st.hl === i ? .95 : 0, weight: w + 4 });
+    if (focus.has(i) || st.hl === i) { if (casing[i]) casing[i].bringToFront(); l.bringToFront(); }
+  });
+  const showTags = !fo && v !== 'tmap' && z >= 12;
+  if (showTags && !map.hasLayer(tagLayer)) tagLayer.addTo(map); if (!showTags && map.hasLayer(tagLayer)) tagLayer.remove();
+  const showZones = st.zones && (v === 'find' || v === 'tmap' || v === 'route');
+  [0, 1].forEach(k => { if (showZones && !map.hasLayer(zoneLayers[k])) zoneLayers[k].addTo(map); if (!showZones && map.hasLayer(zoneLayers[k])) zoneLayers[k].remove(); });
+  const rad = z <= 11 ? 2 : z <= 13 ? 3 : z <= 15 ? 4.5 : 6, rset = v === 'route' ? new Set(RS[st.route]) : null;
+  sLayers.forEach((l, i) => {
+    const s = S[i], sel = i === st.stop || (o && o.si === i);
+    let vis = stopL[i] > -Infinity;
+    if (v === 'home' || v === 'routes') vis = vis && z >= 14;
+    if (rset) vis = rset.has(i);
+    else if (fo) vis = vis && (sel || s.E.some(r => focus.has(r.ri)));
+    const ring = rset ? R[st.route].col : C.ink;
+    l.setRadius(vis ? (s.t ? rad + 2 : rad) + (sel ? 3 : 0) + (rset ? 1 : 0) : 0);
+    l.setStyle({ opacity: vis ? 1 : 0, fillOpacity: vis ? 1 : 0, fillColor: sel ? C.mag : s.t && !rset ? C.ink : '#fff', color: s.t && !rset ? '#fff' : ring, weight: rset ? 3 : 1.5 });
+    if (sel) l.bringToFront();
+  });
+}
+map.on('zoomend', styleMap);
+
+// ================= legend =================
+const Legend = L.Control.extend({ options: { position: innerWidth <= 900 ? 'topleft' : 'bottomleft' }, onAdd() {
+  const d = L.DomUtil.create('details', 'lg'); d.id = 'lgd'; d.innerHTML = '<summary id="lgs"></summary><div class="b" id="lgb"></div>';
+  L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d); return d; } });
+new Legend().addTo(map);
+if (innerWidth > 900) $('lgd').open = true;
+let lastStat = '';
+function legendUI() {
+  const v = st.view, b = $('lgb'); $('lgs').textContent = t('legend');
+  const zoneBox = `<label class="zt"><input type="checkbox" id="zt"${st.zones ? ' checked' : ''}>${t('lg_zone')}</label>`;
+  const dots = (c, gap) => `<svg width="22" height="8" aria-hidden="true"><line x1="3" y1="4" x2="20" y2="4" stroke="${c}" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.01 ${gap}"/></svg>`;
+  if (v === 'tmap' || v === 'route') {
+    const lab = st.mode === 'walk' && v === 'tmap' ? Array.from({ length: 5 }, (_, i) => `${Math.round(st.T * (i + 1) / 5)}′`) : ['20′', '30′', '45′', '60′', '60′+'];
+    b.innerHTML = (v === 'tmap' ? `<div class="seg" role="group"><button type="button" id="ml" aria-pressed="${st.mode === 'lead'}">${t('mode_lead')}</button><button type="button" id="mw" aria-pressed="${st.mode === 'walk'}">${t('mode_walk')}</button></div>` : '') +
+      `<p class="lgt">${v === 'route' ? t('k_route') : st.mode === 'walk' ? t('walk_t') : t('lead_t', fmtT(st.arr))}</p><div class="ramp">${C.ramp.map((_, i) => `<i style="background:var(--r${i})"></i>`).join('')}${lab.map(l => `<span>${l}</span>`).join('')}</div>
+      <ul class="keys">${v === 'tmap' ? `<li><span class="sw" style="background:var(--r1)"></span>${t('k_transit')}</li><li>${dots('var(--r0)', 7)}${t('k_walk')}</li>` : ''}
+      <li><span class="hs shop" style="width:11px;height:12px"></span><span class="hs ind" style="width:11px;height:12px;margin-left:-6px"></span>${t('k_zone')}</li><li>${dots('var(--mag)', 6)}${t('k_path')}</li></ul>${zoneBox}` +
+      (v === 'tmap' ? `<p class="lgs">${lastStat}</p>` : '');
+  } else {
+    b.innerHTML = `<p class="lgt">${t('lg_lines')}</p><ul class="keys">${SECORD.map(k => `<li><span class="sw" style="background:${k === 'link' ? 'linear-gradient(90deg,#E30613 33%,#56AF31 33% 66%,#F39200 66%)' : k === 'train' ? 'linear-gradient(90deg,#97C93D 50%,#D52923 50%)' : SECTC[k]}"></span>${t('sec_' + k)}</li>`).join('')}
+      <li><svg width="22" height="8" aria-hidden="true"><line x1="2" y1="4" x2="20" y2="4" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/></svg>${t('lg_thick')}</li></ul>` + (v === 'find' ? zoneBox : '');
+  }
+  const zt = $('zt'); if (zt) zt.onchange = () => { st.zones = zt.checked; save(); styleMap(); };
+  if ($('ml')) { $('ml').onclick = () => { st.mode = 'lead'; refresh(); }; $('mw').onclick = () => { st.mode = 'walk'; refresh(); }; }
+}
+
+// ================= views =================
+const km = m => m >= 1000 ? (m / 1000).toFixed(2) + ' km' : Math.round(m / 10) * 10 + ' m';
+const ICON = {
+  find: '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="8" fill="var(--tint)"/><path d="M20 9c-4.4 0-8 3.4-8 7.8 0 5.6 8 14.2 8 14.2s8-8.6 8-14.2C28 12.4 24.4 9 20 9z" fill="var(--mag)"/><circle cx="20" cy="17" r="3" fill="#fff"/></svg>',
+  routes: '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="8" fill="var(--tint)"/><path d="M9 29c6 0 6-18 12-18s5 12 10 12" fill="none" stroke="#2AA9E0" stroke-width="4" stroke-linecap="round"/><circle cx="9" cy="29" r="3.5" fill="#fff" stroke="var(--ink)" stroke-width="2"/><circle cx="21" cy="11" r="3.5" fill="#fff" stroke="var(--ink)" stroke-width="2"/><circle cx="31" cy="23" r="3.5" fill="#fff" stroke="var(--ink)" stroke-width="2"/></svg>',
+  time: '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="8" fill="var(--tint)"/><circle cx="20" cy="20" r="11" fill="none" stroke="var(--ink)" stroke-width="2.5"/><path d="M20 13v7l5 3" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/></svg>' };
+const searchHTML = () => `<form class="srch" id="sf" role="search"><input id="q" type="search" placeholder="${esc(t('search_ph'))}" autocomplete="off" aria-label="${esc(t('search_ph'))}"><button type="submit">${t('search_btn')}</button></form><div id="res"></div>`;
+const sumHTML = () => `<button type="button" class="sum" id="sumBtn" aria-expanded="${st.condOpen}"><span>${t('summary', dayN(st.day), fmtT(st.arr), st.buf, st.T)}</span><i>${st.condOpen ? t('done') : t('edit')}</i></button><div id="condSlot"></div>`;
+
+function stopTableHTML(si) {
+  const s = S[si], rows = s.E.filter(r => activeSet().has(r.ri)).map(r => [r, latest(r), depStats(r.d[st.day].dep)]).sort((a, b) => (b[1] ? b[1].dep : -1e9) - (a[1] ? a[1].dep : -1e9));
+  return `<div class="rh"><p class="kick">${s.t ? t('kind_train') : t('kind_bus')} · ${t('arrive_kick', dayN(st.day), fmtT(st.arr))}</p><button type="button" class="lnk" id="clr">${t('clear')}</button></div>
+    <h2>${esc(s.n)} <span class="id">#${esc(s.id)}</span></h2><p class="note">${t('catch_note', st.v, st.T)}</p>
+    <div class="tbl"><table><thead><tr><th>${t('th_line')}</th><th class="n">${t('th_by')}</th><th class="n">${t('th_campus')}</th><th class="n">${t('th_fl')}</th><th class="n">${t('th_peak')}</th></tr></thead><tbody>` +
+    rows.map(([r, l, ds]) => `<tr><td>${badge(r.ri, 'button')}</td>` + (l ? `<td class="n"><b>${fmtT(l.dep)}</b></td><td class="n">${fmtT(l.campus)}</td>` : `<td class="n" colspan="2">${t('too_late')}</td>`) +
+      `<td class="n">${ds ? fmtT(ds.first) + '<br>' + fmtT(ds.last) : '–'}</td><td class="n">${ds ? hwTxt(ds.peak) : '–'}</td></tr>`).join('') + `</tbody></table></div>`;
+}
+function resultHTML() {
+  const T = target();
+  if (st.stop != null) return stopTableHTML(st.stop);
+  const p = st.pt;
+  if (!p) return null;
+  const head = `<div class="rh"><p class="kick">${t('arrive_kick', dayN(st.day), fmtT(st.arr))}${p.ex ? ' · ' + t('example') : ''}</p><button type="button" class="lnk" id="clr">${t('clear')}</button></div>`;
+  if (p.walk) {
+    const wm = Math.ceil(p.walk.m / st.v), out = st.arr - st.buf - wm;
+    return head + `<div class="board"><span class="tbig">${fmtT(out)}</span><span class="meta">${t('walk_meta')}</span></div>
+      <ol class="tl"><li class="ev"><time>${fmtT(out)}</time><span class="mk"></span><div>${t('out')}</div></li>
+      <li class="leg walk"><span></span><span class="mk"></span><div>${t('walk_leg', wm, km(p.walk.m))}</div></li>
+      <li class="ev end"><time>${fmtT(out + wm)}</time><span class="mk"></span><div>${t('arrive', st.buf)}</div></li></ol><p class="note">${t('walk_note')}</p>`;
+  }
+  if (p.zone) return head + `<h2>${t('zone_h', p.zone.k)}</h2><p class="note">${t('zone_note', p.zone.name ? esc(p.zone.name) : '')}</p>`;
+  if (p.none || !p.opts.length) return head + `<h2>${t('none_h')}</h2><p class="note">${t('none_note', Math.round(MAXW / st.v), dayN(st.day), fmtT(T))}</p>`;
+  const o = p.opts[st.opt], s = S[o.si], b = o.best, pv = prevTrip(b);
+  return head + `<div class="board"><span class="tbig">${fmtT(b.leave)}</span><span class="meta">${t('leave_meta', fmtT(b.campus))}</span></div>
+    <ol class="tl">
+      <li class="ev"><time>${fmtT(b.leave)}</time><span class="mk"></span><div>${t('out')}</div></li>
+      <li class="leg walk"><span></span><span class="mk"></span><div>${t('walkleg', o.wm, km(o.w), o.w > st.T * st.v)}</div></li>
+      <li class="ev"><time>${fmtT(b.dep)}</time><span class="mk"></span><div>${s.t ? t('kind_train') + ' ' : ''}<b>${esc(s.n)}</b> <span class="id">#${esc(s.id)}</span> <span class="nw">${t('board')} ${badge(b.ri, 'button')}</span></div></li>
+      <li class="leg ride" style="--rc:${R[b.ri].col}"><span></span><span class="mk"></span><div>${t('ride', b.arr - b.dep, pv != null ? fmtT(pv) : null)}</div></li>
+      <li class="ev"><time>${fmtT(b.arr)}</time><span class="mk"></span><div>${esc(U[b.al].n)} <span class="nw">${t('alight')}</span></div></li>
+      <li class="leg walk"><span></span><span class="mk"></span><div>${t('walk2', awMin(b.al))}</div></li>
+      <li class="ev end"><time>${fmtT(b.campus)}</time><span class="mk"></span><div>${t('arrive', st.buf)}</div></li>
+    </ol>` +
+    (o.rs.length > 1 ? `<p class="note">${t('also')}${o.rs.slice(1, 4).map(r => `${badge(r.ri, 'button')} ${fmtT(r.dep)}`).join('　')}</p>` : '') +
+    (p.opts.length > 1 ? `<div class="alts"><h3>${t('others')}</h3>` + p.opts.map((q, i) => `<button type="button" class="alt" data-i="${i}" aria-pressed="${i === st.opt}"><time>${fmtT(q.best.leave)}</time>${badge(q.best.ri)}<span class="nm">${esc(S[q.si].n)}<i>${t('alt_sub', q.wm, q.w > st.T * st.v, fmtT(q.best.campus))}</i></span></button>`).join('') + '</div>' : '');
+}
+function routeHTML(ri) {
+  const r = R[ri], { ref, s } = routeStats(ri, st.day), ord = ORD[ri];
+  const stats = s ? `<dl class="stats"><div><dt>${t('st_first')}</dt><dd>${fmtT(s.first)}</dd></div><div><dt>${t('st_last')}</dt><dd>${fmtT(s.last)}</dd></div>
+      <div><dt>${t('st_peak')}</dt><dd>${hwTxt(s.peak)}</dd></div><div><dt>${t('st_off')}</dt><dd>${hwTxt(s.off)}</dd></div>
+      <div><dt>${t('st_eve')}</dt><dd>${hwTxt(s.eve)}</dd></div><div><dt>${t('st_trips')}</dt><dd>${t('trips', s.n)}</dd></div></dl>
+      <p class="pattern">${s.clock ? t('p_clock', s.clock.map(m => ':' + String(m).padStart(2, '0')).join(' ')) : s.off.n >= 3 && s.off.hi - s.off.lo <= 4 ? t('p_regular', s.off.med) : s.off.n >= 3 ? t('p_irregular') : ''}</p>
+      <p class="note">${t('ref_note', esc(S[ref].n), dayN(st.day))}</p>` : `<p class="note">${t('nosvc')} · ${dayN(st.day)}</p>`;
+  const alightIdx = (() => { const c = {}; for (const [si] of ord) { const l = latest(rowOf(si, ri)); if (l) c[l.al] = (c[l.al] || 0) + 1; } const k = Object.keys(c).sort((a, b) => c[b] - c[a])[0]; return k != null ? +k : null; })();
+  const items = ord.map(([si, mr]) => { const l = latest(rowOf(si, ri)), s2 = S[si];
+    return `<li class="${l ? '' : 'na'}"${st.stop === si ? ' aria-current="true"' : ''}><button type="button" data-si="${si}"><span class="dot"></span><span class="nm">${esc(s2.n)}<small>#${esc(s2.id)} · ${t('ride_lbl', mr)}</small></span><span class="tm">${l ? fmtT(l.dep) : t('too_late')}<small>${l ? t('board_by') : ''}</small></span></button></li>`; }).join('');
+  const end = alightIdx != null ? `<li class="end"><button type="button" data-end="1"><span class="dot"></span><span class="nm"><b>${t('campus_end')}</b><small>${t('campus_sub', esc(U[alightIdx].n), awMin(alightIdx))}</small></span><span class="tm"></span></button></li>` : '';
+  const res = resultHTML();
+  return `<div class="sec"><div class="rhead">${badge(ri)}<div><h2 style="margin:0">${esc(disp(r))}</h2><p class="kick">${t('sec_' + r.sec)}${r.fq ? ' · ' + t('freq') : ''} · ${t('stops_n', ord.length)}</p></div></div>${stats}<div style="margin-top:12px">${sumHTML()}</div></div>
+    <section class="pad" id="info" aria-live="polite" style="border-bottom:1px solid var(--rule)">${res || `<p class="note" style="margin:0">${t('route_hint')}</p>`}</section>
+    <p class="h3" style="padding:14px 20px 4px">${t('stops_h', ord.length)}</p><ol class="strip" style="--rc:${r.col}">${items}${end}</ol>`;
+}
+function routesHTML() {
+  return `<p class="sub">${t('routes_h')}</p>` + SECORD.map(sec => {
+    const list = R.map((r, i) => [r, i]).filter(([r]) => r.sec === sec); if (!list.length) return '';
+    list.sort((a, b) => a[0].n.localeCompare(b[0].n, 'en', { numeric: true }));
+    return `<div class="grp"><i style="background:${sec === 'link' ? '#56AF31' : sec === 'train' ? '#D52923' : SECTC[sec]}"></i>${t('sec_' + sec)}</div>` + list.map(([r, i]) => { const rs = routeStats(i, 'w');
+      return `<button type="button" class="rrow" data-ri="${i}">${badge(i)}<span>${esc(disp(r))}<small>${r.fq ? t('freq') + ' · ' : ''}${t('stops_n', RS[i].length)}</small></span><span class="fq">${rs.s ? t('peak_short', hwTxt(rs.s.peak)) : ''}</span></button>`; }).join('');
+  }).join('');
+}
+function viewHTML() {
+  const v = st.view, nT = R.filter(r => r.m === 'train').length;
+  if (v === 'home') return `<p class="sub">${t('sub', R.length - nT, nT)}</p><div class="pad" style="padding-top:0">${searchHTML()}</div>
+    <div class="entries">${['find', 'routes', 'time'].map(k => `<button type="button" class="entry" data-go="${k}">${ICON[k]}<div><b>${t('e_' + k)}</b><span>${t('e_' + k + '_d')}</span></div></button>`).join('')}</div>
+    <div class="pad"><p class="foot">${t('foot', ymd(B.feed && B.feed.start), ymd(B.feed && B.feed.end), (B.feed && B.feed.built) || '', B.days.w, B.days.s, B.days.u)}</p><p class="foot">${t('rules')}</p></div>`;
+  if (v === 'find') return `<div class="sec">${searchHTML()}<div style="margin-top:10px">${sumHTML()}</div></div><section class="pad" id="info" aria-live="polite">${resultHTML() || `<h2>${t('find_h')}</h2><p class="note">${t('find_d')}</p>`}</section>`;
+  if (v === 'routes') return routesHTML();
+  if (v === 'route') return routeHTML(st.route);
+  if (v === 'time') return `<div class="pad"><h2>${t('time_h')}</h2><p class="note" style="margin-bottom:10px">${t('time_d')}</p><div id="condSlot"></div><button type="button" class="cta" data-go="tmap">${t('gen')}</button></div>`;
+  return `<div class="sec">${sumHTML()}</div><section class="pad" id="info" aria-live="polite">${resultHTML() || `<h2>${t('tmap_h')}</h2><p class="note">${t('tmap_d')}</p>`}</section>`;
+}
+function condUI() {
+  document.querySelectorAll('#cond [data-t]').forEach(el => el.textContent = t(el.dataset.t));
+  document.querySelectorAll('[data-d]').forEach(b => { b.textContent = t('d_' + b.dataset.d); b.setAttribute('aria-pressed', b.dataset.d === st.day); });
+  document.querySelectorAll('[data-v]').forEach(b => { b.textContent = t('sp' + b.dataset.v); b.setAttribute('aria-pressed', +b.dataset.v === st.v); });
+  document.querySelectorAll('[data-m]').forEach(b => { b.textContent = t('m_' + b.dataset.m); b.setAttribute('aria-pressed', b.dataset.m === st.modes); });
+  $('tv').innerHTML = `${t('mins', st.T)} <small>${st.T * st.v} m</small>`; $('bv').textContent = t('mins', st.buf);
+  $('t').value = st.T; $('buf').value = st.buf; $('at').value = fmtT(st.arr);
+}
+function render() {
+  const v = st.view, cond = $('cond');
+  document.querySelector('aside').appendChild(cond);
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'; document.title = t('title');
+  $('lang').textContent = lang === 'zh' ? 'EN' : '中';
+  $('topL').innerHTML = v === 'home' ? `<h1>${t('title')}</h1>` : `<button type="button" class="back" id="back">${v === 'route' ? t('v_route') + ' ' + esc(R[st.route].n) : t('v_' + v)}</button>`;
+  $('view').innerHTML = viewHTML();
+  const slot = $('condSlot');
+  if (slot && (v === 'time' || st.condOpen)) { slot.appendChild(cond); cond.hidden = false; cond.classList.toggle('boxed', v !== 'time'); } else cond.hidden = true;
+  condUI(); bind();
+}
+function bind() {
+  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+  document.querySelectorAll('.rrow').forEach(b => { b.onclick = () => go('route', +b.dataset.ri); b.onmouseenter = () => { st.hl = +b.dataset.ri; styleMap(); }; b.onmouseleave = () => { st.hl = null; styleMap(); }; });
+  document.querySelectorAll('#view button.rn[data-ri]').forEach(b => b.onclick = () => go('route', +b.dataset.ri));
+  document.querySelectorAll('.alt').forEach(b => b.onclick = () => { st.opt = +b.dataset.i; drawPt(); styleMap(); render(); });
+  document.querySelectorAll('.strip [data-si]').forEach(b => b.onclick = () => { const si = +b.dataset.si; map.setView(S[si].p, Math.max(map.getZoom(), 15), { animate: false }); openStop(si); if (innerWidth <= 900) requestAnimationFrame(() => scrollTo(0, 0)); });
+  document.querySelectorAll('.strip [data-end]').forEach(b => b.onclick = () => map.setView([-36.852, 174.769], 15));
+  const sb = $('sumBtn'); if (sb) sb.onclick = () => { st.condOpen = !st.condOpen; render(); };
+  const c = $('clr'); if (c) c.onclick = () => { clearSel(); map.closePopup(); covLayer.redraw(); styleMap(); render(); };
+  const bk = $('back'); if (bk) bk.onclick = goBack;
+  const sf = $('sf'); if (sf) sf.onsubmit = doSearch;
+}
+
+// ================= stops: preview card on the map =================
+function openStop(si) {
+  const s = S[si], A = activeSet();
+  const rows = s.E.filter(r => A.has(r.ri)).map(r => [r, latest(r), depStats(r.d[st.day].dep)]).sort((a, b) => (b[1] ? b[1].dep : -1e9) - (a[1] ? a[1].dep : -1e9));
+  const shown = rows.slice(0, 3);
+  const html = `<div class="pc"><h4>${esc(s.n)}</h4><span class="id">${s.t ? t('kind_train') : t('kind_bus')} · #${esc(s.id)} · ${dayN(st.day)}</span>` +
+    shown.map(([r, l, ds]) => `<div class="r">${badge(r.ri, 'button')}<div>${l ? t('pc_board', fmtT(l.dep), fmtT(l.campus)) : t('pc_late')}<small>${ds ? t('pc_meta', fmtT(ds.first), fmtT(ds.last), hwTxt(ds.peak)) : ''}</small></div></div>`).join('') +
+    (rows.length > 3 ? `<p class="id" style="margin:4px 0 0">${t('more_lines', rows.length - 3)}</p>` : '') +
+    `<div class="acts"><button type="button" data-act="walk">${t('pc_walk')}</button>${st.view !== 'route' && rows.length ? `<button type="button" data-act="line" data-ri="${rows[0][0].ri}">${t('pc_line')}</button>` : ''}</div></div>`;
+  const pop = L.popup({ maxWidth: 300, autoPanPaddingTopLeft: [16, 60], autoPanPaddingBottomRight: [16, 16], offset: [0, -4] }).setLatLng(s.p).setContent(html).openOn(map);
+  const el = pop.getElement();
+  el.querySelectorAll('button.rn[data-ri]').forEach(b => b.onclick = () => { map.closePopup(); go('route', +b.dataset.ri); });
+  const w = el.querySelector('[data-act=walk]'); if (w) w.onclick = () => { map.closePopup(); selectStop(si); };
+  const ln = el.querySelector('[data-act=line]'); if (ln) ln.onclick = () => { map.closePopup(); go('route', +ln.dataset.ri); };
+  if (st.view === 'route') { st.stop = si; stopIso(); covLayer.redraw(); styleMap(); render(); }
+}
+function selectStop(si) {
+  clearSel(); st.stop = si;
+  if (st.view === 'home' || st.view === 'routes' || st.view === 'time') { go('find', null, true); return; }
+  stopIso(); covLayer.redraw(); styleMap(); render(); scrollInfo();
+}
+function stopIso() {
+  const s = S[st.stop], Tm = st.T * st.v, w = new Float32Array(N).fill(Infinity);
+  run(seedsOf(s.sn), Tm, (n, c) => { w[n] = c; });
+  SP = pieces(w, w, Tm, true); const rem = Tm - s.sn[2];
+  if (rem > 0 && !exE[s.sn[0]]) SP.out[0].push(s.sn[0], Math.max(0, s.sn[1] - rem), Math.min(EL[s.sn[0]], s.sn[1] + rem));
+}
+function clearSel() { st.stop = null; st.pt = null; SP = null; if (pin) map.removeLayer(pin); if (path) map.removeLayer(path); pin = path = null; }
+const scrollInfo = () => { if (innerWidth <= 900 && $('info')) $('info').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+
+// ================= routing between views =================
+let nav = 0, skipHash = false;
+const hashOf = () => st.view === 'home' ? '' : st.view === 'route' ? 'route-' + R[st.route].n : st.view === 'tmap' ? 'time-map' : st.view;
+function parseHash() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h.startsWith('route-')) { const i = R.findIndex(r => r.n === h.slice(6)); if (i >= 0) { st.view = 'route'; st.route = i; return; } }
+  st.view = { find: 'find', routes: 'routes', time: 'time', 'time-map': 'tmap' }[h] || 'home';
+}
+function fitRoute() { const pts = RS[st.route].map(si => S[si].p).concat([[-36.852, 174.769]]); map.fitBounds(pts, { padding: [30, 30], maxZoom: 15 }); }
+function go(v, ri, keep) {
+  if (!keep) clearSel(); map.closePopup();
+  st.view = v; if (v === 'route') st.route = ri; st.condOpen = false;
+  const h = hashOf(); if (location.hash.slice(1) !== h) { skipHash = true; nav++; location.hash = h; }
+  refresh(); if (v === 'route') fitRoute();
+  document.querySelector('aside').scrollTop = 0; if (innerWidth <= 900 && !keep) scrollTo(0, 0);
+  if (keep) scrollInfo();
+}
+function goBack() { if (nav > 0) { nav--; history.back(); } else go('home'); }
+addEventListener('hashchange', () => { if (skipHash) { skipHash = false; return; } parseHash(); clearSel(); map.closePopup(); refresh(); if (st.view === 'route') fitRoute(); });
+
+// ================= recompute + redraw =================
+function save() { try { localStorage.setItem('uoa2', JSON.stringify({ day: st.day, arr: st.arr, buf: st.buf, v: st.v, T: st.T, mode: st.mode })); localStorage.setItem('uoa3', JSON.stringify({ modes: st.modes, zones: st.zones })); } catch (e) {} }
+function refresh() {
+  stopTimes();
+  if (st.view === 'tmap' || st.view === 'route') { const n = compute(); P = pieces(covW, covT, st.T * st.v); WZ = st.view === 'tmap' ? walkBands() : null; lastStat = t('stat', dayN(st.day), n, Math.round(P.km / 1000)); }
+  else { P = null; WZ = null; stopSegs = []; }
+  if (st.stop != null) stopIso(); else SP = null;
+  if (st.pt) placePoint(st.pt.la, st.pt.lo, true);
+  render(); covLayer.redraw(); styleMap(); legendUI(); save();
+}
+map.on('click', e => {
+  const v = st.view; map.closePopup();
+  if (v === 'home' || v === 'routes' || v === 'time') { clearSel(); go('find'); }
+  else { st.stop = null; SP = null; }
+  placePoint(e.latlng.lat, e.latlng.lng); covLayer.redraw(); styleMap(); render(); scrollInfo();
+});
+
+// ================= controls =================
+let tmr = 0; const later = ms => { clearTimeout(tmr); tmr = setTimeout(refresh, ms); };
+$('t').oninput = e => { st.T = +e.target.value; $('tv').innerHTML = `${t('mins', st.T)} <small>${st.T * st.v} m</small>`; later(150); };
+$('buf').oninput = e => { st.buf = +e.target.value; $('bv').textContent = t('mins', st.buf); later(150); };
+$('at').onchange = e => { const m = /^(\d{1,2}):(\d{2})/.exec(e.target.value); if (m) { st.arr = +m[1] * 60 + +m[2]; refresh(); } };
+document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { st.day = b.dataset.d; refresh(); });
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { st.v = +b.dataset.v; refresh(); });
+document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { st.modes = b.dataset.m; applyModes(); refresh(); });
+$('cond').onsubmit = e => e.preventDefault();
+$('lang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; try { localStorage.setItem('uoaLang', lang); } catch (e) {} refresh(); };
+
+// ================= search =================
+async function doSearch(ev) {
+  ev.preventDefault(); const raw = $('q').value.trim(), q = raw.toLowerCase(), res = $('res'); if (!q) { res.innerHTML = ''; return; }
+  const hits = S.map((s, i) => [s, i]).filter(([s]) => s.n.toLowerCase().includes(q) || s.id === q).slice(0, 6);
+  const show = (items, note) => { res.innerHTML = items.map((it, k) => `<button type="button" data-k="${k}"><span class="k">${it.k}</span>${esc(it.label)}</button>`).join('') + (note ? `<p>${esc(note)}</p>` : ''); res.querySelectorAll('button').forEach(b => b.onclick = () => items[+b.dataset.k].go()); };
+  const items = hits.map(([s, i]) => ({ k: s.t ? t('k_station') : t('k_stop'), label: `${s.n} #${s.id}`, go: () => { map.setView(s.p, 16); if (st.view !== 'find') go('find'); selectStop(i); openStop(i); } }));
+  show(items, t('searching'));
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=nz&viewbox=174.4,-36.4,175.1,-37.2&bounded=1&q=${encodeURIComponent(raw)}`);
+    const js = await r.json();
+    show(items.concat(js.map(a => ({ k: t('k_addr'), label: a.display_name.replace(/, New Zealand$/, ''), go: () => { const la = +a.lat, lo = +a.lon; map.setView([la, lo], 16); if (st.view !== 'find') go('find'); placePoint(la, lo); covLayer.redraw(); styleMap(); render(); scrollInfo(); } }))), items.length || js.length ? '' : t('notfound'));
+  } catch (e) { show(items, (items.length ? '' : t('notfound') + ' ') + t('offline')); }
+}
+
+// ================= theme =================
+function applyTheme() { colours(); if (!fallback) { tiles.setUrl(tileURL()); refs.setUrl(refURL()); } campus.setStyle({ color: C.ink, fillColor: C.ink }); zst[0] = zoneStyle(0); zst[1] = zoneStyle(1); zonePolys.forEach(([k, p]) => p.setStyle(zst[k])); baseLayer.redraw(); covLayer.redraw(); styleMap(); legendUI(); if (path) drawPt(); }
+new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
+// ================= boot =================
+parseHash(); refresh(); if (st.view === 'route') fitRoute();
+$('load').remove();
+}
+</script>
+</body>
+</html>

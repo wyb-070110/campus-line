@@ -1,0 +1,203 @@
+"""v2 bundle: per-trip timetables (weekday/Sat/Sun), buses + trains, for arrive-by planning.
+Usage: python build2.py <data_dir> <out_json>
+Reuses the graph + campus part of build.py."""
+import sys, os
+_here = os.path.dirname(os.path.abspath(__file__))
+_src = open(os.path.join(_here, "build.py")).read().split("# ---------------------------------------------------------------- GTFS")[0]
+exec(compile(_src, "build.py", "exec"))
+
+UOA_WALK_BUS, UOA_WALK_TRAIN = 400, 700
+from datetime import date, timedelta
+
+G = f"{D}/gtfs"
+_geo = f"{D}/bus.geojson"
+gj = json.load(open(_geo)) if os.path.exists(_geo) else {"features": []}   # optional: shapes only
+stops = {r["stop_id"]: r for r in csv.DictReader(open(f"{G}/stops.txt", encoding="utf-8-sig")) if r["location_type"] in ("", "0")}
+routes = {}
+for r in csv.DictReader(open(f"{G}/routes.txt", encoding="utf-8-sig")):
+    if r["route_type"] in ("2", "3"):
+        routes[r["route_id"]] = (r["route_short_name"], "train" if r["route_type"] == "2" else "bus", r["route_color"])
+cal = list(csv.DictReader(open(f"{G}/calendar.txt", encoding="utf-8-sig")))
+cdates = list(csv.DictReader(open(f"{G}/calendar_dates.txt", encoding="utf-8-sig")))
+WDN = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+pd = lambda x: date(int(x[:4]), int(x[4:6]), int(x[6:]))
+
+
+def active(d):
+    ds, wd = d.strftime("%Y%m%d"), WDN[d.weekday()]
+    a = {r["service_id"] for r in cal if r[wd] == "1" and r["start_date"] <= ds <= r["end_date"]}
+    for r in cdates:
+        if r["date"] == ds:
+            (a.add if r["exception_type"] == "1" else a.discard)(r["service_id"])
+    return a
+
+
+alltrips, svc_n = [], Counter()
+for r in csv.DictReader(open(f"{G}/trips.txt", encoding="utf-8-sig")):
+    if r["route_id"] in routes:
+        alltrips.append((r["trip_id"], r["route_id"], r["service_id"], r["trip_headsign"], r["shape_id"]))
+        svc_n[r["service_id"]] += 1
+# sample days: the busiest Tuesday still ahead in the feed (a normal term week, not a holiday
+# timetable), plus the Saturday and Sunday nearest to it. UOA_DAYS=YYYYMMDD,YYYYMMDD,YYYYMMDD overrides.
+d0 = min(pd(r["start_date"]) for r in cal); d1 = max(pd(r["end_date"]) for r in cal)
+for r in cdates:
+    d0, d1 = min(d0, pd(r["date"])), max(d1, pd(r["date"]))
+lo = max(d0, date.today()) if date.today() <= d1 else d0
+span = [lo + timedelta(i) for i in range((d1 - lo).days + 1)]
+n_on = lambda d: sum(svc_n[s] for s in active(d))
+if os.environ.get("UOA_DAYS"):
+    w_, s_, u_ = [pd(x) for x in os.environ["UOA_DAYS"].split(",")]
+else:
+    w_ = max([d for d in span if d.weekday() == 1], key=lambda d: (n_on(d), -d.toordinal()))
+    near = lambda k: min([d for d in span if d.weekday() == k] or [w_], key=lambda d: (abs((d - w_).days), d))
+    s_, u_ = near(5), near(6)
+DAYS = {"w": w_, "s": s_, "u": u_}
+print("sample days", {k: v.isoformat() for k, v in DAYS.items()})
+act = {k: active(v) for k, v in DAYS.items()}
+trips = {}
+for tid, rid, sid, hs, shp in alltrips:
+    days = [k for k in DAYS if sid in act[k]]
+    if days:
+        trips[tid] = (routes[rid], hs, shp, days)
+print("trips", len(trips))
+
+# alighting stops near campus
+uoa = {}
+for sid, s in stops.items():
+    p = (float(s["stop_lat"]), float(s["stop_lon"]))
+    if dist(p, (-36.852, 174.769)) < 1500:
+        sn = snap(p)
+        if sn:
+            w = dist_at(dcamp, sn)
+            if w <= UOA_WALK_TRAIN:
+                uoa[sid] = w
+uoa_ids = sorted(uoa)
+uidx = {s: i for i, s in enumerate(uoa_ids)}
+
+
+def secs(t):
+    h, m, s = t.split(":"); return int(h) * 3600 + int(m) * 60 + int(s)
+
+
+tt = defaultdict(list)
+for r in csv.DictReader(open(f"{G}/stop_times.txt", encoding="utf-8-sig")):
+    if r["trip_id"] in trips:
+        tt[r["trip_id"]].append((int(r["stop_sequence"]), r["stop_id"], secs(r["arrival_time"]), secs(r["departure_time"]), r["pickup_type"], r["drop_off_type"]))
+
+# events[stop][route][day] -> list of (dep_min, arr_min, alight_idx)
+events = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+heads = defaultdict(Counter); shapes = defaultdict(Counter); used_alight = set()
+for tid, seq in tt.items():
+    seq.sort(); (rn, mode, col), hs, shp, days = trips[tid]
+    lim = UOA_WALK_TRAIN if mode == "train" else UOA_WALK_BUS
+    best = None; out = []
+    for _, sid, arr, dep, pu, do in reversed(seq):
+        if sid in uoa and uoa[sid] <= lim:
+            if do != "1":
+                c = (arr + uoa[sid] / WALK_SPEED * 60, arr, sid)
+                if best is None or c[0] < best[0]:
+                    best = c
+            continue
+        if best and pu != "1":
+            out.append((sid, dep, best))
+    for sid, dep, (_, arr, al) in out:
+        for d in days:
+            events[sid][(rn, mode, col)][d].append((dep // 60, arr // 60, uidx[al]))
+        used_alight.add(al)
+    if out:
+        heads[rn][hs] += 1; shapes[rn][shp] += len(out)
+
+rkeys = sorted({k for s in events.values() for k in s},
+               key=lambda k: (k[1] == "bus", not k[0][0].isdigit(), int("".join(c for c in k[0] if c.isdigit()) or 0), k[0]))
+ridx = {k: i for i, k in enumerate(rkeys)}
+print("routes", [k[0] for k in rkeys])
+
+STOPS = []
+nev = 0
+for sid, rr in events.items():
+    s = stops[sid]; p = (float(s["stop_lat"]), float(s["stop_lon"]))
+    sn = snap(p)
+    if not sn:
+        continue
+    ev = []
+    for k, byday in rr.items():
+        row = [ridx[k]]
+        for d in "wsu":
+            lst = sorted(set(byday.get(d, [])))
+            deps, rides, al = [], [], []
+            prev = 0
+            for dep, arr, a in lst:
+                deps.append(dep - prev); prev = dep; rides.append(arr - dep); al.append(a)
+            nev += len(lst)
+            row.append([deps, rides, al[0] if al and len(set(al)) == 1 else al])
+        ev.append(row)
+    STOPS.append({"id": s["stop_code"], "n": s["stop_name"], "p": [round(p[0], 5), round(p[1], 5)],
+                  "sn": [sn[0], round(sn[1], 1), round(sn[2], 1)], "t": int(any(k[1] == "train" for k in rr)), "e": ev})
+print("stops", len(STOPS), "events", nev)
+
+dstop = dijkstra([x for st in STOPS for x in seeds_of(st["sn"])], KEEP_WALK)
+keep_e = [ei for ei, (u, v, L, _) in enumerate(EDGES) if comp[u] in good and min(dstop.get(u, 1e18), dstop.get(v, 1e18)) <= KEEP_WALK]
+keep_n = sorted({n for ei in keep_e for n in EDGES[ei][:2]})
+nmap = {n: i for i, n in enumerate(keep_n)}; emap = {ei: i for i, ei in enumerate(keep_e)}
+
+
+def dp(pts, tol=2.0):
+    if len(pts) < 3:
+        return pts
+    a, b = xy(pts[0]), xy(pts[-1]); dx, dy = b[0] - a[0], b[1] - a[1]; ll = math.hypot(dx, dy) or 1e-9
+    md, mi = -1, 0
+    for i in range(1, len(pts) - 1):
+        q = xy(pts[i]); d = abs(dy * (q[0] - a[0]) - dx * (q[1] - a[1])) / ll
+        if d > md:
+            md, mi = d, i
+    if md <= tol:
+        return [pts[0], pts[-1]]
+    return dp(pts[:mi + 1], tol)[:-1] + dp(pts[mi:], tol)
+
+
+Q = 1e5
+nlat, nlon = [], []; pl = pn = 0
+for n in keep_n:
+    a, b = round(NODES[n][0] * Q), round(NODES[n][1] * Q); nlat.append(a - pl); nlon.append(b - pn); pl, pn = a, b
+eu, ev_, el, eg = [], [], [], []
+for ei in keep_e:
+    u, v, L, mid = EDGES[ei]
+    eu.append(nmap[u]); ev_.append(nmap[v]); el.append(round(L, 1))
+    flat = []; pa, pb = round(NODES[u][0] * Q), round(NODES[u][1] * Q)
+    for q in dp([NODES[u]] + mid + [NODES[v]])[1:-1]:
+        a, b = round(q[0] * Q), round(q[1] * Q); flat += [a - pa, b - pb]; pa, pb = a, b
+    eg.append(flat)
+for st in STOPS:
+    st["sn"][0] = emap.get(st["sn"][0], -1)
+
+# route geometry: buses from the user's GeoJSON, trains from GTFS shapes actually used
+RL = defaultdict(list)
+for f in gj["features"]:
+    rn = f["properties"]["ROUTENUMBER"]
+    g_ = f["geometry"]; lines = [g_["coordinates"]] if g_["type"] == "LineString" else g_["coordinates"]
+    for l in lines:
+        RL[rn].append([[round(p[0], 5), round(p[1], 5)] for p in dp([(c[1], c[0]) for c in l], 6)])
+need_shapes = {s for k in rkeys if k[1] == "train" or not RL.get(k[0]) for s, _ in shapes[k[0]].most_common(6)}
+shp = defaultdict(list)
+for r in csv.DictReader(open(f"{G}/shapes.txt", encoding="utf-8-sig")):
+    if r["shape_id"] in need_shapes:
+        shp[r["shape_id"]].append((int(r["shape_pt_sequence"]), float(r["shape_pt_lat"]), float(r["shape_pt_lon"])))
+ROUTES = []
+for k in rkeys:
+    rn, mode, col = k
+    if mode == "train" or not RL.get(rn):
+        lines = [[[round(p[0], 5), round(p[1], 5)] for p in dp([(a, b) for _, a, b in sorted(shp[s])], 6)] for s, _ in shapes[rn].most_common(6) if s in shp]
+    else:
+        lines = RL[rn]
+    ROUTES.append({"n": rn, "m": mode, "c": ("#" + col) if col and mode == "train" else "", "head": [h for h, _ in heads[rn].most_common(4)], "lines": lines})
+
+feed = next(csv.DictReader(open(f"{G}/feed_info.txt", encoding="utf-8-sig")), {}) if os.path.exists(f"{G}/feed_info.txt") else {}
+bundle = {"days": {k: v.isoformat() for k, v in DAYS.items()}, "keepWalk": KEEP_WALK,
+          "feed": {"version": feed.get("feed_version", ""), "start": feed.get("feed_start_date", ""), "end": feed.get("feed_end_date", ""), "built": date.today().isoformat()},
+          "campus": [[[round(p[0], 5), round(p[1], 5)] for p in c["ring"]] for c in city],
+          "uoa": [{"n": stops[s]["stop_name"], "id": stops[s]["stop_code"], "p": [float(stops[s]["stop_lat"]), float(stops[s]["stop_lon"])], "w": round(uoa[s])} for s in uoa_ids],
+          "routes": ROUTES, "stops": STOPS,
+          "g": {"lat": nlat, "lon": nlon, "eu": eu, "ev": ev_, "el": el, "eg": eg}}
+s = json.dumps(bundle, separators=(",", ":"))
+open(OUT, "w").write(s)
+print("kept nodes", len(keep_n), "edges", len(keep_e), "bundle bytes", len(s))
