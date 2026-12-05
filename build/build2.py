@@ -137,7 +137,55 @@ for sid, rr in events.items():
                   "sn": [sn[0], round(sn[1], 1), round(sn[2], 1)], "t": int(any(k[1] == "train" for k in rr)), "e": ev})
 print("stops", len(STOPS), "events", nev)
 
-dstop = dijkstra([x for st in STOPS for x in seeds_of(st["sn"])], KEEP_WALK)
+# home_events[stop][route][day] -> list of (dep_min_from_campus, arr_min_at_stop, board_uoa_idx)
+home_events = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+for tid, seq in tt.items():
+    k, hs, shp, days = trips[tid]
+    if k not in ridx:
+        continue
+    _, mode, _ = k
+    lim = UOA_WALK_TRAIN if mode == "train" else UOA_WALK_BUS
+    board = None
+    for _, sid, arr, dep, pu, do in seq:
+        if sid in uoa and uoa[sid] <= lim:
+            if pu != "1":
+                if board is None or dep >= board[0]:
+                    board = (dep, sid)
+            continue
+        if board and do != "1":
+            dep_min = board[0] // 60
+            if dep_min >= 900:
+                arr_min = arr // 60
+                for d in days:
+                    home_events[sid][k][d].append((dep_min, arr_min, uidx[board[1]]))
+
+HOME = []
+hnev = 0
+best_27w = 0
+for sid, rr in home_events.items():
+    s = stops[sid]; p = (float(s["stop_lat"]), float(s["stop_lon"]))
+    sn = snap(p)
+    if not sn:
+        continue
+    ev = []
+    for k, byday in rr.items():
+        row = [ridx[k]]
+        for d in "wsu":
+            lst = sorted(set(byday.get(d, [])))
+            deps, rides, al = [], [], []
+            prev = 0
+            for dep, arr, a in lst:
+                deps.append(dep - prev); prev = dep; rides.append(arr - dep); al.append(a)
+            hnev += len(lst)
+            if k[0] == "27W" and d == "w" and lst:
+                best_27w = max(best_27w, lst[-1][0])
+            row.append([deps, rides, al[0] if al and len(set(al)) == 1 else al])
+        ev.append(row)
+    HOME.append({"id": s["stop_code"], "n": s["stop_name"], "p": [round(p[0], 5), round(p[1], 5)],
+                 "sn": [sn[0], round(sn[1], 1), round(sn[2], 1)], "t": int(any(k[1] == "train" for k in rr)), "e": ev})
+print("home stops", len(HOME), "events", hnev, "27W latest weekday dep", f"{best_27w // 60:02d}:{best_27w % 60:02d}")
+
+dstop = dijkstra([x for st in STOPS + HOME for x in seeds_of(st["sn"])], KEEP_WALK)
 keep_e = [ei for ei, (u, v, L, _) in enumerate(EDGES) if comp[u] in good and min(dstop.get(u, 1e18), dstop.get(v, 1e18)) <= KEEP_WALK]
 keep_n = sorted({n for ei in keep_e for n in EDGES[ei][:2]})
 nmap = {n: i for i, n in enumerate(keep_n)}; emap = {ei: i for i, ei in enumerate(keep_e)}
@@ -169,7 +217,7 @@ for ei in keep_e:
     for q in dp([NODES[u]] + mid + [NODES[v]])[1:-1]:
         a, b = round(q[0] * Q), round(q[1] * Q); flat += [a - pa, b - pb]; pa, pb = a, b
     eg.append(flat)
-for st in STOPS:
+for st in STOPS + HOME:
     st["sn"][0] = emap.get(st["sn"][0], -1)
 
 # route geometry: buses from the user's GeoJSON, trains from GTFS shapes actually used
@@ -198,7 +246,7 @@ bundle = {"days": {k: v.isoformat() for k, v in DAYS.items()}, "keepWalk": KEEP_
           "feed": {"version": feed.get("feed_version", ""), "start": feed.get("feed_start_date", ""), "end": feed.get("feed_end_date", ""), "built": TODAY.isoformat()},
           "campus": [[[round(p[0], 5), round(p[1], 5)] for p in c["ring"]] for c in city],
           "uoa": [{"n": stops[s]["stop_name"], "id": stops[s]["stop_code"], "p": [float(stops[s]["stop_lat"]), float(stops[s]["stop_lon"])], "w": round(uoa[s])} for s in uoa_ids],
-          "routes": ROUTES, "stops": STOPS,
+          "routes": ROUTES, "stops": STOPS, "home": HOME,
           "g": {"lat": nlat, "lon": nlon, "eu": eu, "ev": ev_, "el": el, "eg": eg}}
 s = json.dumps(bundle, separators=(",", ":"))
 open(OUT, "w").write(s)
