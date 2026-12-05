@@ -202,15 +202,12 @@ for v in areas.values():
             nb = [x for x in nb if x[1] <= 2.5]
             if len(nb) < 3:
                 continue
-            wt = lambda x: x[0][3] / (0.4 + x[1]) ** 2      # leases, weighted towards the closest areas
+            # inverse-distance weighting (more leases count a little more), averaged on a log scale,
+            # so neighbouring gaps get their own blended value instead of copying one neighbour
+            wt = lambda x: math.sqrt(x[0][3]) / (0.3 + x[1]) ** 2
             tot = sum(wt(x) for x in nb)
-            def wm(i):
-                xs = sorted((x[0][i], wt(x)) for x in nb); acc = 0
-                for val, w in xs:
-                    acc += w
-                    if acc >= tot / 2:
-                        return val
-            v["r"][k] = [wm(0), wm(1), wm(2), len(nb), 3]   # flag 3: estimated from nearby areas (count in slot 3)
+            idw = lambda i: round(math.exp(sum(wt(x) * math.log(x[0][i]) for x in nb) / tot))
+            v["r"][k] = [idw(0), idw(1), idw(2), len(nb), 3]   # flag 3: estimated from nearby areas (count in slot 3)
             filled += 1
 print("filled from nearby areas:", filled)
 for v in areas.values():

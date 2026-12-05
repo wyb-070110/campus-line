@@ -1161,7 +1161,7 @@ function rentScore() {
   AS = RA.map((a, i) => {
     const ns = areaNodes[i]; if (!ns.length) return { lead: Infinity, share: 0, rent: rentOf(i), ok: false };
     const ls = ns.map(n => [leadAt(n), n]).sort((p, q) => p[0] - q[0]);
-    const cov = ls.filter(x => x[0] < Infinity).length, lead = ls[Math.floor(ls.length / 2)][0], rent = rentOf(i);
+    const cov = ls.filter(x => x[0] < Infinity).length, lead = Math.round(ls[Math.floor(ls.length / 2)][0]), rent = rentOf(i);   // whole minutes: filter and labels agree
     const ok = !!rent && rent[0] <= st.budget && lead <= st.maxLead;
     const near = !ok && !!rent && rent[0] <= st.budget * 1.1 && lead <= st.maxLead + 10;
     return { lead, best: ls[0][0], bestNode: ls[0][1], share: cov / ls.length, rent, ok, near, score: rent ? rent[0] / st.budget + (lead < Infinity ? lead / st.maxLead : 9) : 99 };
