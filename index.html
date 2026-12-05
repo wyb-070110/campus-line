@@ -1166,7 +1166,7 @@ function rentStyle() {
   if (!on) { if (map.hasLayer(rentLayer)) rentLayer.remove(); return; }
   if (!rentPolys) {
     rentColours();
-    rentPolys = RA.map((a, i) => L.polygon(a.rings, { renderer: rr, weight: .6 }).bindTooltip(() => { const r = rentOf(i), s2 = AS[i]; return `<b>${esc(a.n)}</b><br>${r ? t('wk', r[0]) + (r[4] >= 2 ? ' ' + t('est') : '') : t('nodata')}${s2 && s2.lead < Infinity ? ' · ' + t('lead_out', Math.round(s2.lead)) : s2 ? ' · ' + t('cant_most') : ''}`; }, { sticky: true }).addTo(rentLayer));
+    rentPolys = RA.map((a, i) => L.polygon(a.rings, { renderer: rr, weight: .6 }).bindTooltip(() => { const r = rentOf(i), s2 = AS[i]; return `<b>${esc(a.n)}</b><br>${r ? t('wk', r[0]) + (r[4] >= 2 ? ' ' + t('est') : '') : t('nodata')}${s2 && s2.lead < Infinity ? ' · ' + t('lead_out', Math.max(1, Math.round(s2.lead))) : s2 ? ' · ' + t('cant_most') : ''}`; }, { sticky: true }).addTo(rentLayer));
   }
   if (!map.hasLayer(rentLayer)) rentLayer.addTo(map);
   const br = rentBreaks();
@@ -1198,17 +1198,17 @@ function rentHTML() {
     const a = RA[st.area], r = rentOf(st.area), s2 = AS[st.area] || {};
     info = `<div class="rh"><p class="kick">${t('a_kick')} · ${t('beds', st.hh)}</p><button type="button" class="lnk" id="aclr">${t('clear')}</button></div><h2>${esc(a.n)}</h2>` +
       (r ? `<dl class="kpi"><div><dt>${t('a_rent')}</dt><dd>${t('wk', r[0])}${r[4] >= 2 ? `<span class="est">${t('est')}</span>` : ''}<small>${t('a_range', r[1], r[2])}${st.hh > 1 ? ' · ' + t('pp', Math.round(r[0] / st.hh)) : ''}</small></dd></div>` : `<p class="note">${t('a_none')}</p><dl class="kpi">`) +
-      `<div><dt>${t('a_lead')}</dt><dd>${s2.lead < Infinity ? t('lead_out', Math.round(s2.lead)) : t('cant_most')}<small>${s2.best < Infinity ? t('a_lead_sub', Math.round(s2.best), Math.round(s2.share * 100)) : ''}</small></dd></div></dl>` +
+      `<div><dt>${t('a_lead')}</dt><dd>${s2.lead < Infinity ? t('lead_out', Math.max(1, Math.round(s2.lead))) : t('cant_most')}<small>${s2.best < Infinity ? t('a_lead_sub', Math.round(s2.best), Math.round(s2.share * 100)) : ''}</small></dd></div></dl>` +
       (r ? `<p class="note">${r[4] === 3 ? t('a_near', r[3]) : t('a_bonds', r[3], r[4] === 2)}</p>` : '') +
       (s2.best < Infinity ? `<button type="button" class="cta" id="ago">${t('a_go')}</button>` : '');
   } else {
     info = `<h2>${t('match_h', ranked.length)}</h2><p class="note">${ranked.length ? t('match_d', st.budget, st.maxLead) : t('match_none')}</p>` +
       (ranked.length ? `<div class="alts"><h3>${t('top')}</h3>` + ranked.slice(0, 12).map(([s2, i]) => { const r = s2.rent;
-        return `<button type="button" class="arow" data-a="${i}"><span>${esc(RA[i].n)}<small>${t('lead_out', Math.round(s2.lead))}</small></span><span class="n2">${t('wk', r[0])}${r[4] >= 2 ? `<span class="est">${t('est')}</span>` : ''}<small>${st.hh > 1 ? t('pp', Math.round(r[0] / st.hh)) : '&nbsp;'}</small></span><i style="background:var(--q${rentCls(r[0], rentBreaks())})"></i></button>`; }).join('') + '</div>' : '') +
+        return `<button type="button" class="arow" data-a="${i}"><span>${esc(RA[i].n)}<small>${t('lead_out', Math.max(1, Math.round(s2.lead)))}</small></span><span class="n2">${t('wk', r[0])}${r[4] >= 2 ? `<span class="est">${t('est')}</span>` : ''}<small>${st.hh > 1 ? t('pp', Math.round(r[0] / st.hh)) : '&nbsp;'}</small></span><i style="background:var(--q${rentCls(r[0], rentBreaks())})"></i></button>`; }).join('') + '</div>' : '') +
       (() => { const near = AS.map((s2, i) => [s2, i]).filter(([s2]) => s2.near).sort((a, b) => a[0].score - b[0].score).slice(0, 6); if (!near.length) return '';
         return `<div class="alts"><h3>${t('near_h')}</h3>` + near.map(([s2, i]) => { const r = s2.rent, over = [];
           if (r[0] > st.budget) over.push(t('over_rent', r[0] - st.budget)); if (s2.lead > st.maxLead) over.push(t('over_time', Math.round(s2.lead - st.maxLead)));
-          return `<button type="button" class="arow" data-a="${i}"><span>${esc(RA[i].n)}<small>${over.join(' · ')}</small></span><span class="n2">${t('wk', r[0])}<small>${t('lead_out', Math.round(s2.lead))}</small></span><i style="background:var(--q${rentCls(r[0], rentBreaks())});opacity:.5"></i></button>`; }).join('') + '</div>'; })() +
+          return `<button type="button" class="arow" data-a="${i}"><span>${esc(RA[i].n)}<small>${over.join(' · ')}</small></span><span class="n2">${t('wk', r[0])}<small>${t('lead_out', Math.max(1, Math.round(s2.lead)))}</small></span><i style="background:var(--q${rentCls(r[0], rentBreaks())});opacity:.5"></i></button>`; }).join('') + '</div>'; })() +
       `<p class="note" style="margin-top:12px">${t('a_hint')}</p>`;
   }
   return ctl + `<section class="pad" id="info" aria-live="polite">${info}</section><div class="pad" style="padding-top:0"><p class="foot">${t('rent_note', RENT.from || '', RENT.period || '', (RENT.beds1 || []).length ? RENT.beds1[0] + ' – ' + RENT.beds1[RENT.beds1.length - 1] : '')}</p></div>`;
