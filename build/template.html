@@ -34,6 +34,7 @@
 --sea:light-dark(oklch(.88 .04 220),oklch(.30 .04 230));
 --road:light-dark(oklch(.87 .01 95),oklch(.33 .015 250));
 --street:light-dark(oklch(.93 .006 95),oklch(.26 .012 250));
+--q0:light-dark(oklch(.93 .06 90),oklch(.86 .08 90));--q1:light-dark(oklch(.84 .11 75),oklch(.78 .12 72));--q2:light-dark(oklch(.72 .15 55),oklch(.70 .15 52));--q3:light-dark(oklch(.58 .17 35),oklch(.60 .17 33));--q4:light-dark(oklch(.42 .14 25),oklch(.50 .15 22));
 --font:Overpass,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
@@ -175,6 +176,21 @@ td{padding:8px 6px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top;
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 .foot{font-size:13px;color:var(--soft);line-height:1.7;margin:0}
+.rent{display:grid;gap:2px}
+.rent .bed{font-size:12px;color:var(--soft);margin:2px 0 6px}
+.money{font-weight:800;font-variant-numeric:tabular-nums}
+.arow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-top:1px solid var(--rule);background:none;padding:10px 4px;font-size:14px;line-height:1.35}
+.arow small{display:block;color:var(--soft);font-size:12px}
+.arow .n2{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.arow .n2 small{font-weight:400}
+.arow i{width:12px;height:12px;border-radius:3px;flex:none;align-self:center}
+.arow[aria-pressed=true]{background:var(--sel)}
+.est{display:inline-block;font-size:11px;line-height:16px;padding:0 5px;border-radius:4px;background:var(--tint);color:var(--soft);margin-left:4px;font-weight:600}
+.kpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin:12px 0 4px}
+.kpi dt{font-size:12px;color:var(--soft)}
+.kpi dd{margin:0;font-weight:800;font-size:22px;font-variant-numeric:tabular-nums;line-height:1.2}
+.kpi dd small{display:block;font-weight:400;font-size:12px;color:var(--soft)}
+@media(hover:hover){.arow:hover{background:var(--tint)}.arow[aria-pressed=true]:hover{background:var(--sel)}}
 .foot+.foot{margin-top:8px}
 .hs{width:28px;height:16px;border-radius:3px;flex:none;display:inline-block}
 .hs.shop{background:repeating-linear-gradient(-45deg,var(--shop) 0 1.5px,transparent 1.5px 5px),color-mix(in oklch,var(--shop) 14%,transparent)}
@@ -265,12 +281,14 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <script type="application/json" id="data">/*DATA*/</script>
 <script type="application/json" id="base">/*BASE*/</script>
 <script type="application/json" id="zones">/*ZONES*/</script>
+<script type="application/json" id="rent">/*RENT*/</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
 const B = JSON.parse(document.getElementById('data').textContent);
 const BASE = JSON.parse(document.getElementById('base').textContent);
 const ZONES = JSON.parse(document.getElementById('zones').textContent);
+const RENT = (() => { try { return JSON.parse(document.getElementById('rent').textContent); } catch (e) { return { areas: [] }; } })();
 const MAXW = B.keepWalk;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -381,6 +399,19 @@ zh: {
   e_find: '找路', e_find_d: '从住的地方到学校：最晚几点出门、坐哪一班',
   e_routes: '查线路', e_routes_d: '每条直达线路的首末班、发车间隔和沿线车站',
   e_time: '按时间找', e_time_d: '先填到校时间，再生成一张“最晚几点出门”地图',
+  e_rent: '租房地图', e_rent_d: '按人数和预算，找房租和通勤都合适的街区', v_rent: '租房地图',
+  hh_lbl: '住几个人', hh1: '1 人', hh2: '2 人', hh3: '3 人', hh4: '4 人', hh5: '5 人+',
+  beds: n => n === 1 ? '整套 Studio 或 1 卧（情侣也选这项）' : n === 5 ? '整套 5 卧及以上' : `整套 ${n} 卧`,
+  budget: '周租预算', maxlead: '最多提前', rtype: '房型', rt_A: '全部', rt_P: '公寓', rt_H: '独立屋',
+  wk: v => `$${v}/周`, pp: v => `每人 $${v}`, lead_out: m => `提前 ${m} 分出门`,
+  match_h: n => n ? `${n} 个街区符合` : '没有符合的街区', match_d: (b, m) => `整套周租不超过 $${b}，最晚出门不早于到校前 ${m} 分钟。按房租和通勤综合排序。`,
+  match_none: '放宽预算或出门时间，或换一种房型试试。', top: '最合适的街区',
+  est: '估算', nodata: '数据不足', cant_most: '大部分街道赶不上',
+  a_kick: '街区', a_rent: '整套周租中位数', a_range: (l, u) => `一半在 $${l}–$${u} 之间`, a_bonds: (n, est) => est ? `据 ${n} 份 1 卧租约估算` : `近一年 ${n} 份租约`,
+  a_lead: '多数街道最晚', a_lead_sub: (b, c) => `最快 ${b} 分 · ${c}% 的街道赶得上`, a_go: '看具体通勤方案', a_none: '这个街区没有这种户型的足够租约数据。',
+  a_hint: '点地图上的街区看租金和通勤；或在左边列表里选。',
+  lg_rent: n => `整套周租中位数 · ${n}`, lg_out: '超预算或通勤太久', lg_nd: '数据不足', lg_sel: '选中的街区',
+  rent_note: (f, p, b) => `租金：Tenancy Services 押金登记数据（${f} 至 ${p} 季度），按 Stats NZ 的 SA2 街区统计中位数，成交少于 5 份的街区官方不公布。1 卧的近一年数据因登记系统迁移而失真，改用 ${b} 的数据并按街区整体租金变化换算，标为“估算”。`,
   v_find: '找路', v_routes: '查线路', v_time: '按时间找', v_tmap: '最晚出门地图', v_route: '线路',
   c_arr: '到校时间', c_day: '星期', c_buf: '提前量', c_walk: '步行到站', c_speed: '步速', c_modes: '交通方式',
   d_w: '工作日', d_s: '周六', d_u: '周日',
@@ -439,6 +470,19 @@ en: {
   e_find: 'Plan a trip', e_find_d: 'From home to campus: the latest time to leave and which trip to take',
   e_routes: 'Browse lines', e_routes_d: 'First and last trips, frequency and stops for every direct line',
   e_time: 'Search by time', e_time_d: 'Set your class time, then get a map of when to leave',
+  e_rent: 'Rent map', e_rent_d: 'Find areas where both rent and the commute work for your household', v_rent: 'Rent map',
+  hh_lbl: 'People living together', hh1: '1', hh2: '2', hh3: '3', hh4: '4', hh5: '5+',
+  beds: n => n === 1 ? 'Whole studio or 1-bedroom (couples too)' : n === 5 ? 'Whole 5+ bedroom' : `Whole ${n}-bedroom`,
+  budget: 'Weekly budget', maxlead: 'Leave at most', rtype: 'Type', rt_A: 'All', rt_P: 'Apartment', rt_H: 'House',
+  wk: v => `$${v}/wk`, pp: v => `$${v} each`, lead_out: m => `leave ${m} min before`,
+  match_h: n => n ? `${n} areas fit` : 'No area fits', match_d: (b, m) => `Whole-unit rent up to $${b}/wk, leaving no more than ${m} min before class. Sorted by rent and commute together.`,
+  match_none: 'Raise the budget or the leave time, or try another type.', top: 'Best areas',
+  est: 'est.', nodata: 'no data', cant_most: 'most streets too late',
+  a_kick: 'Area', a_rent: 'Median weekly rent', a_range: (l, u) => `half between $${l} and $${u}`, a_bonds: (n, est) => est ? `estimated from ${n} one-bedroom leases` : `${n} leases in the last year`,
+  a_lead: 'Most streets leave', a_lead_sub: (b, c) => `fastest ${b} min · ${c}% of streets make it`, a_go: 'See the commute', a_none: 'Not enough leases of this size here to show a rent.',
+  a_hint: 'Tap an area on the map for its rent and commute, or pick one from the list.',
+  lg_rent: n => `Median weekly rent · ${n}`, lg_out: 'Over budget or commute too long', lg_nd: 'Not enough data', lg_sel: 'Selected area',
+  rent_note: (f, p, b) => `Rents: Tenancy Services bond data (quarters ${f} to ${p}), medians by Stats NZ SA2 area; areas with fewer than 5 bonds are withheld. One-bedroom data for the last year is distorted by the bond system migration, so it uses ${b} scaled by each area's overall rent change, marked "est.".`,
   v_find: 'Plan a trip', v_routes: 'Lines', v_time: 'Search by time', v_tmap: 'Leave-by map', v_route: 'Line',
   c_arr: 'Arrive by', c_day: 'Day', c_buf: 'Buffer', c_walk: 'Walk to stop', c_speed: 'Pace', c_modes: 'Modes',
   d_w: 'Weekday', d_s: 'Saturday', d_u: 'Sunday',
@@ -545,7 +589,7 @@ const activeSet = () => st.view === 'route' ? new Set([st.route]) : st.on;
 const stopL = new Float64Array(S.length);
 function stopTimes() { const A = activeSet(); S.forEach((s, i) => { let b = -Infinity; for (const row of s.E) if (A.has(row.ri)) { const l = latest(row); if (l && l.dep > b) b = l.dep; } stopL[i] = b; }); }
 
-const MODE = () => st.view === 'route' ? 'lead' : st.mode;
+const MODE = () => st.view === 'route' || st.view === 'rent' ? 'lead' : st.mode;
 // ---------- colours (canvas needs resolved values)
 const cv = $('cv'); let C = {};
 function colours() {
@@ -805,14 +849,14 @@ function styleMap() {
     const r = R[i], on = st.on.has(i) || v === 'route';
     let w = r.m === 'train' ? 5 : r.fq ? 4 : 2.2, op;
     if (fo) { op = focus.has(i) ? 1 : 0; if (focus.has(i)) w += 1.5; }
-    else if (v === 'tmap') { op = on ? .4 : 0; w = r.m === 'train' ? 3 : 1.6; }
+    else if (v === 'tmap' || v === 'rent') { op = on ? (v === 'rent' ? .3 : .4) : 0; w = r.m === 'train' ? 3 : 1.6; }
     else op = on ? .92 : .1;
     if (st.hl === i) { op = 1; w += 2; }
     l.setStyle({ color: r.col, weight: w, opacity: op });
     casing[i].setStyle({ opacity: (r.m === 'train' && op > .3) || (focus.has(i) && op > .3) || st.hl === i ? .95 : 0, weight: w + 4 });
     if (focus.has(i) || st.hl === i) { if (casing[i]) casing[i].bringToFront(); l.bringToFront(); }
   });
-  const showTags = !fo && v !== 'tmap' && z >= 12;
+  const showTags = !fo && v !== 'tmap' && v !== 'rent' && z >= 12;
   if (showTags && !map.hasLayer(tagLayer)) tagLayer.addTo(map); if (!showTags && map.hasLayer(tagLayer)) tagLayer.remove();
   const showZones = st.zones && (v === 'find' || v === 'tmap' || v === 'route');
   [0, 1].forEach(k => { if (showZones && !map.hasLayer(zoneLayers[k])) zoneLayers[k].addTo(map); if (!showZones && map.hasLayer(zoneLayers[k])) zoneLayers[k].remove(); });
@@ -821,6 +865,7 @@ function styleMap() {
     const s = S[i], sel = i === st.stop || (o && o.si === i);
     let vis = stopL[i] > -Infinity;
     if (v === 'home' || v === 'routes') vis = vis && z >= 14;
+    if (v === 'rent') vis = false;
     if (rset) vis = rset.has(i);
     else if (fo) vis = vis && (sel || s.E.some(r => focus.has(r.ri)));
     const ring = rset ? R[st.route].col : C.ink;
@@ -842,7 +887,8 @@ function legendUI() {
   const v = st.view, b = $('lgb'); $('lgs').textContent = t('legend');
   const zoneBox = `<label class="zt"><input type="checkbox" id="zt"${st.zones ? ' checked' : ''}>${t('lg_zone')}</label>`;
   const dots = (c, gap) => `<svg width="22" height="8" aria-hidden="true"><line x1="3" y1="4" x2="20" y2="4" stroke="${c}" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.01 ${gap}"/></svg>`;
-  if (v === 'tmap' || v === 'route') {
+  if (v === 'rent') { b.innerHTML = rentLegend(); }
+  else if (v === 'tmap' || v === 'route') {
     const lab = st.mode === 'walk' && v === 'tmap' ? Array.from({ length: 5 }, (_, i) => `${Math.round(st.T * (i + 1) / 5)}′`) : ['20′', '30′', '45′', '60′', '60′+'];
     b.innerHTML = (v === 'tmap' ? `<div class="seg" role="group"><button type="button" id="ml" aria-pressed="${st.mode === 'lead'}">${t('mode_lead')}</button><button type="button" id="mw" aria-pressed="${st.mode === 'walk'}">${t('mode_walk')}</button></div>` : '') +
       `<p class="lgt">${v === 'route' ? t('k_route') : st.mode === 'walk' ? t('walk_t') : t('lead_t', fmtT(st.arr))}</p><div class="ramp">${C.ramp.map((_, i) => `<i style="background:var(--r${i})"></i>`).join('')}${lab.map(l => `<span>${l}</span>`).join('')}</div>
@@ -862,6 +908,7 @@ const km = m => m >= 1000 ? (m / 1000).toFixed(2) + ' km' : Math.round(m / 10) *
 const ICON = {
   find: '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="8" fill="var(--tint)"/><path d="M20 9c-4.4 0-8 3.4-8 7.8 0 5.6 8 14.2 8 14.2s8-8.6 8-14.2C28 12.4 24.4 9 20 9z" fill="var(--mag)"/><circle cx="20" cy="17" r="3" fill="#fff"/></svg>',
   routes: '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="8" fill="var(--tint)"/><path d="M9 29c6 0 6-18 12-18s5 12 10 12" fill="none" stroke="#2AA9E0" stroke-width="4" stroke-linecap="round"/><circle cx="9" cy="29" r="3.5" fill="#fff" stroke="var(--ink)" stroke-width="2"/><circle cx="21" cy="11" r="3.5" fill="#fff" stroke="var(--ink)" stroke-width="2"/><circle cx="31" cy="23" r="3.5" fill="#fff" stroke="var(--ink)" stroke-width="2"/></svg>',
+  rent: '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="8" fill="var(--tint)"/><path d="M9 20l11-9 11 9v10H9z" fill="var(--q2)"/><rect x="17" y="23" width="6" height="7" fill="var(--panel)"/></svg>',
   time: '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="8" fill="var(--tint)"/><circle cx="20" cy="20" r="11" fill="none" stroke="var(--ink)" stroke-width="2.5"/><path d="M20 13v7l5 3" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/></svg>' };
 const searchHTML = () => `<form class="srch" id="sf" role="search"><input id="q" type="search" placeholder="${esc(t('search_ph'))}" autocomplete="off" aria-label="${esc(t('search_ph'))}"><button type="submit">${t('search_btn')}</button></form><div id="res"></div>`;
 const sumHTML = () => `<button type="button" class="sum" id="sumBtn" aria-expanded="${st.condOpen}"><span>${t('summary', dayN(st.day), fmtT(st.arr), st.buf, st.T)}</span><i>${st.condOpen ? t('done') : t('edit')}</i></button><div id="condSlot"></div>`;
@@ -930,10 +977,11 @@ function routesHTML() {
 function viewHTML() {
   const v = st.view, nT = R.filter(r => r.m === 'train').length;
   if (v === 'home') return `<p class="sub">${t('sub', R.length - nT, nT)}</p><div class="pad" style="padding-top:0">${searchHTML()}</div>
-    <div class="entries">${['find', 'routes', 'time'].map(k => `<button type="button" class="entry" data-go="${k}">${ICON[k]}<div><b>${t('e_' + k)}</b><span>${t('e_' + k + '_d')}</span></div></button>`).join('')}</div>
+    <div class="entries">${['find', 'routes', 'time', 'rent'].map(k => `<button type="button" class="entry" data-go="${k}">${ICON[k]}<div><b>${t('e_' + k)}</b><span>${t('e_' + k + '_d')}</span></div></button>`).join('')}</div>
     <div class="pad"><p class="foot">${t('foot', ymd(B.feed && B.feed.start), ymd(B.feed && B.feed.end), (B.feed && B.feed.built) || '', B.days.w, B.days.s, B.days.u)}</p><p class="foot">${t('rules')}</p></div>`;
   if (v === 'find') return `<div class="sec">${searchHTML()}<div style="margin-top:10px">${sumHTML()}</div></div><section class="pad" id="info" aria-live="polite">${resultHTML() || `<h2>${t('find_h')}</h2><p class="note">${t('find_d')}</p>`}</section>`;
   if (v === 'routes') return routesHTML();
+  if (v === 'rent') return rentHTML();
   if (v === 'route') return routeHTML(st.route);
   if (v === 'time') return `<div class="pad"><h2>${t('time_h')}</h2><p class="note" style="margin-bottom:10px">${t('time_d')}</p><div id="condSlot"></div><button type="button" class="cta" data-go="tmap">${t('gen')}</button></div>`;
   return `<div class="sec">${sumHTML()}</div><section class="pad" id="info" aria-live="polite">${resultHTML() || `<h2>${t('tmap_h')}</h2><p class="note">${t('tmap_d')}</p>`}</section>`;
@@ -968,6 +1016,7 @@ function bind() {
   const c = $('clr'); if (c) c.onclick = () => { clearSel(); map.closePopup(); covLayer.redraw(); styleMap(); render(); };
   const bk = $('back'); if (bk) bk.onclick = goBack;
   const sf = $('sf'); if (sf) sf.onsubmit = doSearch;
+  bindRent();
 }
 
 // ================= stops: preview card on the map =================
@@ -1006,14 +1055,14 @@ const hashOf = () => st.view === 'home' ? '' : st.view === 'route' ? 'route-' + 
 function parseHash() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (h.startsWith('route-')) { const i = R.findIndex(r => r.n === h.slice(6)); if (i >= 0) { st.view = 'route'; st.route = i; return; } }
-  st.view = { find: 'find', routes: 'routes', time: 'time', 'time-map': 'tmap' }[h] || 'home';
+  st.view = { find: 'find', routes: 'routes', time: 'time', 'time-map': 'tmap', rent: 'rent' }[h] || 'home';
 }
 function fitRoute() { const pts = RS[st.route].map(si => S[si].p).concat([[-36.852, 174.769]]); map.fitBounds(pts, { padding: [30, 30], maxZoom: 15 }); }
 function go(v, ri, keep) {
   if (!keep) clearSel(); map.closePopup();
   st.view = v; if (v === 'route') st.route = ri; st.condOpen = false;
   const h = hashOf(); if (location.hash.slice(1) !== h) { skipHash = true; nav++; location.hash = h; }
-  refresh(); if (v === 'route') fitRoute();
+  refresh(); if (v === 'route') fitRoute(); if (v === 'rent' && st.area == null) map.setView([-36.88, 174.76], innerWidth <= 900 ? 11 : 12);
   document.querySelector('aside').scrollTop = 0; if (innerWidth <= 900 && !keep) scrollTo(0, 0);
   if (keep) scrollInfo();
 }
@@ -1024,14 +1073,16 @@ addEventListener('hashchange', () => { if (skipHash) { skipHash = false; return;
 function save() { try { localStorage.setItem('uoa2', JSON.stringify({ day: st.day, arr: st.arr, buf: st.buf, v: st.v, T: st.T, mode: st.mode })); localStorage.setItem('uoa3', JSON.stringify({ modes: st.modes, zones: st.zones })); } catch (e) {} }
 function refresh() {
   stopTimes();
-  if (st.view === 'tmap' || st.view === 'route') { const n = compute(); P = pieces(covW, covT, st.T * st.v); WZ = st.view === 'tmap' ? walkBands() : null; lastStat = t('stat', dayN(st.day), n, Math.round(P.km / 1000)); }
+  if (st.view === 'rent') { compute(); rentScore(); P = null; WZ = null; stopSegs = []; }
+  else if (st.view === 'tmap' || st.view === 'route') { const n = compute(); P = pieces(covW, covT, st.T * st.v); WZ = st.view === 'tmap' ? walkBands() : null; lastStat = t('stat', dayN(st.day), n, Math.round(P.km / 1000)); }
   else { P = null; WZ = null; stopSegs = []; }
   if (st.stop != null) stopIso(); else SP = null;
   if (st.pt) placePoint(st.pt.la, st.pt.lo, true);
-  render(); covLayer.redraw(); styleMap(); legendUI(); save();
+  render(); covLayer.redraw(); styleMap(); rentStyle(); legendUI(); save();
 }
 map.on('click', e => {
   const v = st.view; map.closePopup();
+  if (v === 'rent') { const a = areaAt(e.latlng.lat, e.latlng.lng); st.area = a; rentStyle(); render(); scrollInfo(); return; }
   if (v === 'home' || v === 'routes' || v === 'time') { clearSel(); go('find'); }
   else { st.stop = null; SP = null; }
   placePoint(e.latlng.lat, e.latlng.lng); covLayer.redraw(); styleMap(); render(); scrollInfo();
@@ -1063,9 +1114,107 @@ async function doSearch(ev) {
 }
 
 // ================= theme =================
-function applyTheme() { colours(); if (!fallback) { tiles.setUrl(tileURL()); refs.setUrl(refURL()); } campus.setStyle({ color: C.ink, fillColor: C.ink }); zst[0] = zoneStyle(0); zst[1] = zoneStyle(1); zonePolys.forEach(([k, p]) => p.setStyle(zst[k])); baseLayer.redraw(); covLayer.redraw(); styleMap(); legendUI(); if (path) drawPt(); }
+function applyTheme() { colours(); if (rentPolys) rentColours(); rentStyle(); if (!fallback) { tiles.setUrl(tileURL()); refs.setUrl(refURL()); } campus.setStyle({ color: C.ink, fillColor: C.ink }); zst[0] = zoneStyle(0); zst[1] = zoneStyle(1); zonePolys.forEach(([k, p]) => p.setStyle(zst[k])); baseLayer.redraw(); covLayer.redraw(); styleMap(); legendUI(); if (path) drawPt(); }
 new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
+
+// ================= rent map =================
+Object.assign(st, { hh: 1, budget: 550, maxLead: 45, rtype: 'A', area: null });
+try { const o = JSON.parse(localStorage.getItem('uoaRent') || '{}'); for (const k of ['hh', 'budget', 'maxLead', 'rtype']) if (o[k] != null) st[k] = o[k]; } catch (e) {}
+const BUDGET0 = { 1: 550, 2: 700, 3: 850, 4: 1000, 5: 1200 };
+const RA = RENT.areas.map(a => { const rings = a.rings.map(decodeLine); let s = 90, n = -90, w = 180, e = -180; for (const r of rings) for (const [la, lo] of r) { s = Math.min(s, la); n = Math.max(n, la); w = Math.min(w, lo); e = Math.max(e, lo); } return { ...a, rings, bb: [s, n, w, e] }; });
+const AG = new Map(), AC = 0.01;
+RA.forEach((a, i) => { const [s, n, w, e] = a.bb; for (let x = Math.floor(w / AC); x <= Math.floor(e / AC); x++) for (let y = Math.floor(s / AC); y <= Math.floor(n / AC); y++) { const k = x * 1e5 + y; let l = AG.get(k); if (!l) AG.set(k, l = []); l.push(i); } });
+const inRing = (la, lo, r) => { let ins = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][0] > la) !== (r[j][0] > la) && lo < (r[j][1] - r[i][1]) * (la - r[i][0]) / (r[j][0] - r[i][0]) + r[i][1]) ins = !ins; return ins; };
+function areaAt(la, lo) { for (const i of AG.get(Math.floor(lo / AC) * 1e5 + Math.floor(la / AC)) || []) { const a = RA[i], [s, n, w, e] = a.bb; if (la < s || la > n || lo < w || lo > e) continue; if (a.rings.some(r => inRing(la, lo, r))) return i; } return null; }
+let nodeArea = null, areaNodes = null;
+function ensureNodeAreas() {
+  if (nodeArea) return;
+  nodeArea = new Int16Array(N).fill(-1); areaNodes = RA.map(() => []);
+  const live = new Uint8Array(N); for (let e = 0; e < M; e++) if (!exE[e]) { live[EU[e]] = 1; live[EV[e]] = 1; }
+  for (let n = 0; n < N; n++) { if (!live[n]) continue; const a = areaAt(nla[n], nlo[n]); if (a != null) { nodeArea[n] = a; areaNodes[a].push(n); } }
+}
+const rentKey = () => `${st.hh}${st.rtype}`;
+const rentOf = i => RA[i].r[rentKey()] || null;
+let AS = [];   // per area: {lead, best, bestNode, share, rent, ok, score}
+function rentScore() {
+  ensureNodeAreas();
+  const leadAt = n => campW[n] <= WALKZ ? st.buf + campW[n] / st.v : covT[n];
+  AS = RA.map((a, i) => {
+    const ns = areaNodes[i]; if (!ns.length) return { lead: Infinity, share: 0, rent: rentOf(i), ok: false };
+    const ls = ns.map(n => [leadAt(n), n]).sort((p, q) => p[0] - q[0]);
+    const cov = ls.filter(x => x[0] < Infinity).length, lead = ls[Math.floor(ls.length / 2)][0], rent = rentOf(i);
+    const ok = !!rent && rent[0] <= st.budget && lead <= st.maxLead;
+    return { lead, best: ls[0][0], bestNode: ls[0][1], share: cov / ls.length, rent, ok, score: rent ? rent[0] / st.budget + (lead < Infinity ? lead / st.maxLead : 9) : 99 };
+  });
+  try { localStorage.setItem('uoaRent', JSON.stringify({ hh: st.hh, budget: st.budget, maxLead: st.maxLead, rtype: st.rtype })); } catch (e) {}
+}
+// class breaks: quintiles of the current household's rents
+function rentBreaks() { const v = RA.map((_, i) => rentOf(i)).filter(Boolean).map(r => r[0]).sort((a, b) => a - b); if (!v.length) return [0, 0, 0, 0]; return [.2, .4, .6, .8].map(q => Math.round(v[Math.floor(q * (v.length - 1))] / 10) * 10); }
+const rentCls = (x, br) => { let i = 0; while (i < 4 && x > br[i]) i++; return i; };
+map.createPane('rent').style.zIndex = 320;
+const rr = L.canvas({ pane: 'rent' }), rentLayer = L.layerGroup();
+let rentPolys = null, RC = {};
+function rentColours() { for (const k of ['q0', 'q1', 'q2', 'q3', 'q4']) { cv.style.color = `var(--${k})`; RC[k] = getComputedStyle(cv).color; } RC.nd = hatch(C.soft, false); }
+function rentStyle() {
+  const on = st.view === 'rent';
+  if (!on) { if (map.hasLayer(rentLayer)) rentLayer.remove(); return; }
+  if (!rentPolys) {
+    rentColours();
+    rentPolys = RA.map((a, i) => L.polygon(a.rings, { renderer: rr, weight: .6 }).bindTooltip(() => { const r = rentOf(i), s2 = AS[i]; return `<b>${esc(a.n)}</b><br>${r ? t('wk', r[0]) + (r[4] === 2 ? ' ' + t('est') : '') : t('nodata')}${s2 && s2.lead < Infinity ? ' · ' + t('lead_out', Math.round(s2.lead)) : s2 ? ' · ' + t('cant_most') : ''}`; }, { sticky: true }).addTo(rentLayer));
+  }
+  if (!map.hasLayer(rentLayer)) rentLayer.addTo(map);
+  const br = rentBreaks();
+  rentPolys.forEach((p, i) => {
+    const r = rentOf(i), s2 = AS[i] || {}, sel = st.area === i;
+    if (!r) p.setStyle({ fillColor: RC.nd, fillOpacity: .22, color: C.soft, opacity: .2, weight: sel ? 3 : .5 });
+    else p.setStyle({ fillColor: RC['q' + rentCls(r[0], br)], fillOpacity: s2.ok ? .72 : .12, color: sel ? C.mag : s2.ok ? C.ink : C.soft, opacity: sel ? 1 : s2.ok ? .55 : .25, weight: sel ? 3 : s2.ok ? 1 : .6 });
+    if (sel) p.bringToFront();
+  });
+}
+function rentLegend() {
+  const br = rentBreaks(), lab = [`<$${br[0]}`, `$${br[1]}`, `$${br[2]}`, `$${br[3]}`, `>$${br[3]}`];
+  return `<p class="lgt">${t('lg_rent', t('beds', st.hh))}</p><div class="ramp">${[0, 1, 2, 3, 4].map(i => `<i style="background:var(--q${i})"></i>`).join('')}${lab.map(l => `<span>${l}</span>`).join('')}</div>
+    <ul class="keys"><li><span class="sw" style="background:var(--q2);opacity:.18;height:12px"></span>${t('lg_out')}</li><li><span class="hs ind" style="width:22px;height:12px;opacity:.6"></span>${t('lg_nd')}</li>
+    <li><span class="sw" style="height:12px;background:none;box-shadow:inset 0 0 0 2px var(--mag)"></span>${t('lg_sel')}</li></ul>`;
+}
+function rentHTML() {
+  const ranked = AS.map((s2, i) => [s2, i]).filter(([s2]) => s2.ok).sort((a, b) => a[0].score - b[0].score);
+  const pp = Math.round(st.budget / Math.max(1, st.hh === 1 ? 1 : st.hh));
+  const ctl = `<div class="sec rent">
+    <p class="kick" style="margin:0 0 6px">${t('hh_lbl')}</p><div class="seg" role="group" aria-label="${esc(t('hh_lbl'))}">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-hh="${n}" aria-pressed="${st.hh === n}">${t('hh' + n)}</button>`).join('')}</div>
+    <p class="bed">${t('beds', st.hh)}</p>
+    <div class="f"><label for="bud">${t('budget')}</label><input type="range" id="bud" min="250" max="1800" step="10" value="${st.budget}"><output id="budv">${t('wk', st.budget)}${st.hh > 1 ? `<small> ${t('pp', pp)}</small>` : ''}</output></div>
+    <div class="f"><label for="mlead">${t('maxlead')}</label><input type="range" id="mlead" min="15" max="90" step="5" value="${st.maxLead}"><output id="mleadv">${t('mins', st.maxLead)}</output></div>
+    <div class="f"><span class="l">${t('rtype')}</span><div class="seg" role="group">${['A', 'P', 'H'].map(k => `<button type="button" data-rt="${k}" aria-pressed="${st.rtype === k}">${t('rt_' + k)}</button>`).join('')}</div></div>
+    <div style="margin-top:8px">${sumHTML()}</div></div>`;
+  let info;
+  if (st.area != null) {
+    const a = RA[st.area], r = rentOf(st.area), s2 = AS[st.area] || {};
+    info = `<div class="rh"><p class="kick">${t('a_kick')} · ${t('beds', st.hh)}</p><button type="button" class="lnk" id="aclr">${t('clear')}</button></div><h2>${esc(a.n)}</h2>` +
+      (r ? `<dl class="kpi"><div><dt>${t('a_rent')}</dt><dd>${t('wk', r[0])}${r[4] === 2 ? `<span class="est">${t('est')}</span>` : ''}<small>${t('a_range', r[1], r[2])}${st.hh > 1 ? ' · ' + t('pp', Math.round(r[0] / st.hh)) : ''}</small></dd></div>` : `<p class="note">${t('a_none')}</p><dl class="kpi">`) +
+      `<div><dt>${t('a_lead')}</dt><dd>${s2.lead < Infinity ? t('lead_out', Math.round(s2.lead)) : t('cant_most')}<small>${s2.best < Infinity ? t('a_lead_sub', Math.round(s2.best), Math.round(s2.share * 100)) : ''}</small></dd></div></dl>` +
+      (r ? `<p class="note">${t('a_bonds', r[3], r[4] === 2)}</p>` : '') +
+      (s2.best < Infinity ? `<button type="button" class="cta" id="ago">${t('a_go')}</button>` : '');
+  } else {
+    info = `<h2>${t('match_h', ranked.length)}</h2><p class="note">${ranked.length ? t('match_d', st.budget, st.maxLead) : t('match_none')}</p>` +
+      (ranked.length ? `<div class="alts"><h3>${t('top')}</h3>` + ranked.slice(0, 12).map(([s2, i]) => { const r = s2.rent;
+        return `<button type="button" class="arow" data-a="${i}"><span>${esc(RA[i].n)}<small>${t('lead_out', Math.round(s2.lead))}</small></span><span class="n2">${t('wk', r[0])}${r[4] === 2 ? `<span class="est">${t('est')}</span>` : ''}<small>${st.hh > 1 ? t('pp', Math.round(r[0] / st.hh)) : '&nbsp;'}</small></span><i style="background:var(--q${rentCls(r[0], rentBreaks())})"></i></button>`; }).join('') + '</div>' : '') +
+      `<p class="note" style="margin-top:12px">${t('a_hint')}</p>`;
+  }
+  return ctl + `<section class="pad" id="info" aria-live="polite">${info}</section><div class="pad" style="padding-top:0"><p class="foot">${t('rent_note', RENT.from || '', RENT.period || '', (RENT.beds1 || []).length ? RENT.beds1[0] + ' – ' + RENT.beds1[RENT.beds1.length - 1] : '')}</p></div>`;
+}
+function bindRent() {
+  document.querySelectorAll('[data-hh]').forEach(b => b.onclick = () => { st.hh = +b.dataset.hh; st.budget = BUDGET0[st.hh]; refresh(); });
+  document.querySelectorAll('[data-rt]').forEach(b => b.onclick = () => { st.rtype = b.dataset.rt; refresh(); });
+  const bud = $('bud'); if (bud) bud.oninput = e => { st.budget = +e.target.value; $('budv').innerHTML = `${t('wk', st.budget)}${st.hh > 1 ? `<small> ${t('pp', Math.round(st.budget / st.hh))}</small>` : ''}`; later(120); };
+  const ml = $('mlead'); if (ml) ml.oninput = e => { st.maxLead = +e.target.value; $('mleadv').textContent = t('mins', st.maxLead); later(120); };
+  document.querySelectorAll('.arow[data-a]').forEach(b => { b.onclick = () => selectArea(+b.dataset.a); b.onmouseenter = () => { if (rentPolys) rentPolys[+b.dataset.a].setStyle({ weight: 3, color: C.mag, opacity: 1 }); }; b.onmouseleave = () => rentStyle(); });
+  const ac = $('aclr'); if (ac) ac.onclick = () => { st.area = null; rentStyle(); render(); };
+  const ag = $('ago'); if (ag) ag.onclick = () => { const n = AS[st.area].bestNode; go('find'); placePoint(nla[n], nlo[n]); map.setView([nla[n], nlo[n]], 15); covLayer.redraw(); styleMap(); render(); scrollInfo(); };
+}
+function selectArea(i) { st.area = i; const [s, n, w, e] = RA[i].bb; map.fitBounds([[s, w], [n, e]], { padding: [40, 40], maxZoom: 15 }); rentStyle(); render(); if (innerWidth <= 900) requestAnimationFrame(() => scrollTo(0, 0)); }
 
 // ================= boot =================
 parseHash(); refresh(); if (st.view === 'route') fitRoute();

@@ -47,6 +47,7 @@ jobs:
             .cache/campus.json
             .cache/base.json
             .cache/zones.json
+            .cache/sa2.json
           key: osm-${{ steps.month.outputs.m }}
 
       - name: Build

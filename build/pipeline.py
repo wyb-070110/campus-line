@@ -7,7 +7,7 @@ Usage:  python build/pipeline.py [--force]
    (state kept in build/state.json), unless --force.
 3. Make sure the OpenStreetMap extracts exist in .cache/ (streets, campus, coastline,
    land use). If not, download the New Zealand extract and rebuild them (needs pyosmium).
-4. Build the data bundle and write index.html.
+4. Fetch rents by area (rent.py), build the data bundle and write index.html.
 
 Sets `changed=true|false` in $GITHUB_OUTPUT when run inside GitHub Actions.
 """
@@ -55,7 +55,10 @@ def main():
     sha = hashlib.sha256(open(z, "rb").read()).hexdigest()
     state = json.load(open(STATE)) if os.path.exists(STATE) else {}
     fresh = state.get("weekday", "") >= today().isoformat()
-    if sha == state.get("sha256") and fresh and not force:
+    rent = os.path.join(CACHE, "rent.json")
+    run(os.path.join(HERE, "rent.py"), CACHE, rent)      # rents are published monthly
+    rsha = hashlib.sha256(open(rent, "rb").read()).hexdigest()
+    if sha == state.get("sha256") and rsha == state.get("rent_sha256") and fresh and not force:
         print("timetable unchanged, nothing to do")
         output("changed", "false")
         return
@@ -74,11 +77,11 @@ def main():
     shutil.copy(os.path.join(HERE, "bus.geojson"), os.path.join(CACHE, "bus.geojson"))
     bundle = os.path.join(CACHE, "bundle.json")
     run(os.path.join(HERE, "build2.py"), CACHE, bundle)
-    run(os.path.join(HERE, "assemble2.py"), os.path.join(HERE, "template.html"), bundle,
-        os.path.join(CACHE, "base.json"), os.path.join(CACHE, "zones.json"), os.path.join(ROOT, "index.html"))
+    run(os.path.join(HERE, "assemble2.py"), os.path.join(HERE, "template.html"), os.path.join(ROOT, "index.html"),
+        "DATA=" + bundle, "BASE=" + os.path.join(CACHE, "base.json"), "ZONES=" + os.path.join(CACHE, "zones.json"), "RENT=" + rent)
 
     days = json.load(open(bundle))["days"]
-    json.dump({"sha256": sha, "weekday": days["w"], "days": days, "built": today().isoformat()},
+    json.dump({"sha256": sha, "rent_sha256": rsha, "weekday": days["w"], "days": days, "built": today().isoformat()},
               open(STATE, "w"), indent=2)
     print("index.html rebuilt for", days)
     output("changed", "true")

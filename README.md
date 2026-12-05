@@ -12,6 +12,7 @@ An unofficial interactive map of the Auckland bus and train lines that reach the
 - Line pages: first and last trips, peak and daytime frequency, clock-face pattern, every stop with the latest trip you can take
 - Plan a trip: tap where you live (or search an address) to get the latest time to leave and the walking route
 - Search by time: set your class time and get a map of how early each street needs to leave
+- Rent map: pick how many people live together, a weekly budget and how early you are willing to leave; areas that fit both are highlighted and ranked
 - 中文 / English
 
 ## How it updates / 自动更新
@@ -34,6 +35,7 @@ python build/pipeline.py --force
 - Timetables: Auckland Transport GTFS (published 2026-12-03), CC BY 4.0
 - Bus route shapes: Auckland Transport open data (BusService)
 - Streets, land use and campus outline: © OpenStreetMap contributors, ODbL
+- Rents: Tenancy Services rental bond data (MBIE), median weekly rent by Stats NZ SA2 area over the last four quarters; SA2 boundaries © Stats NZ, CC BY 4.0. One-bedroom figures for the last year are distorted by the bond system migration, so they are estimated from the last clean year (see `build/rent.py`).
 - Basemap: Esri
 
 Times are scheduled, not real-time. Check Auckland Transport before you travel.
