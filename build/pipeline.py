@@ -77,8 +77,10 @@ def main():
     shutil.copy(os.path.join(HERE, "bus.geojson"), os.path.join(CACHE, "bus.geojson"))
     bundle = os.path.join(CACHE, "bundle.json")
     run(os.path.join(HERE, "build2.py"), CACHE, bundle)
+    fares = os.path.join(CACHE, "fares.json")
+    run(os.path.join(HERE, "fares.py"), CACHE, bundle, fares)
     run(os.path.join(HERE, "assemble2.py"), os.path.join(HERE, "template.html"), os.path.join(ROOT, "index.html"),
-        "DATA=" + bundle, "BASE=" + os.path.join(CACHE, "base.json"), "ZONES=" + os.path.join(CACHE, "zones.json"), "RENT=" + rent)
+        "DATA=" + bundle, "BASE=" + os.path.join(CACHE, "base.json"), "ZONES=" + os.path.join(CACHE, "zones.json"), "RENT=" + rent, "FARES=" + fares)
 
     days = json.load(open(bundle))["days"]
     json.dump({"sha256": sha, "rent_sha256": rsha, "weekday": days["w"], "days": days, "built": today().isoformat()},

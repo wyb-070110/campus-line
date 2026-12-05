@@ -298,12 +298,14 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <script type="application/json" id="base">/*BASE*/</script>
 <script type="application/json" id="zones">/*ZONES*/</script>
 <script type="application/json" id="rent">/*RENT*/</script>
+<script type="application/json" id="fares">/*FARES*/</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
 const B = JSON.parse(document.getElementById('data').textContent);
 const BASE = JSON.parse(document.getElementById('base').textContent);
 const ZONES = JSON.parse(document.getElementById('zones').textContent);
+const FARES = (() => { try { return JSON.parse(document.getElementById('fares').textContent); } catch (e) { return null; } })();
 const RENT = (() => { try { return JSON.parse(document.getElementById('rent').textContent); } catch (e) { return { areas: [] }; } })();
 const MAXW = B.keepWalk;
 const $ = id => document.getElementById(id);
