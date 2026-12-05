@@ -400,24 +400,25 @@ zh: {
   e_routes: '查线路', e_routes_d: '每条直达线路的首末班、发车间隔和沿线车站',
   e_time: '按时间找', e_time_d: '先填到校时间，再生成一张“最晚几点出门”地图',
   e_rent: '租房地图', e_rent_d: '按人数和预算，找房租和通勤都合适的街区', v_rent: '租房地图',
-  hh_lbl: '住几个人', hh1: '1 人', hh2: '2 人', hh3: '3 人', hh4: '4 人', hh5: '5 人+',
-  beds: n => n === 1 ? '整套 Studio 或 1 卧（情侣也选这项）' : n === 5 ? '整套 5 卧及以上' : `整套 ${n} 卧`,
-  budget: '周租预算', maxlead: '最多提前', rtype: '房型', rt_A: '全部', rt_P: '公寓', rt_H: '独立屋',
-  wk: v => `$${v}/周`, pp: v => `每人 $${v}`, lead_out: m => `提前 ${m} 分出门`,
-  match_h: n => n ? `${n} 个街区符合` : '没有符合的街区', match_d: (b, m) => `整套周租不超过 $${b}，最晚出门不早于到校前 ${m} 分钟。按房租和通勤综合排序。`,
-  match_none: '放宽预算或出门时间，或换一种房型试试。', top: '最合适的街区',
-  est: '估算', nodata: '数据不足', cant_most: '大部分街道赶不上',
-  a_kick: '街区', a_rent: '整套周租中位数', a_range: (l, u) => `一半在 $${l}–$${u} 之间`, a_bonds: (n, est) => est ? `据 ${n} 份 1 卧租约估算` : `近一年 ${n} 份租约`,
-  a_lead: '多数街道最晚', a_lead_sub: (b, c) => `最快 ${b} 分 · ${c}% 的街道赶得上`, a_go: '看具体通勤方案', a_none: '这个街区没有这种户型的足够租约数据。',
-  a_hint: '点地图上的街区看租金和通勤；或在左边列表里选。',
-  lg_rent: n => `整套周租中位数 · ${n}`, lg_out: '超预算或通勤太久', lg_nd: '数据不足', lg_sel: '选中的街区',
+  hh_lbl: '几个人一起住', hh1: '1 人', hh2: '2 人', hh3: '3 人', hh4: '4 人', hh5: '5 人+',
+  beds: n => n === 1 ? '租一整套 Studio 或一室（情侣也选这个）' : n === 5 ? '租一整套五室或更大的房子' : `租一整套${'两三四'[n - 2]}室的房子`,
+  budget: '每周房租最多', maxlead: '单程通勤最多', rtype: '房子类型', rt_A: '不限', rt_P: '公寓', rt_H: '独立屋',
+  wk: v => `$${v}/周`, pp: v => `每人 $${v}`, lead_out: m => `通勤约 ${m} 分钟`,
+  match_h: n => n ? `有 ${n} 个区域合适` : '暂时没有完全合适的区域', match_d: (b, m) => `每周房租不超过 $${b}，从家门口到学校不超过 ${m} 分钟（走路加坐车）。房租越低、路上越快的排越前。`,
+  match_none: '把预算或通勤时间放宽一点试试，下面有差一点就合适的区域。', top: '最推荐',
+  near_h: '差一点就合适', over_rent: v => `贵了 $${v}`, over_time: m => `多 ${m} 分钟`,
+  est: '估算', nodata: '没有足够数据', cant_most: '大部分地方坐车赶不上',
+  a_kick: '区域', a_rent: '一般每周房租', a_range: (l, u) => `大多数在 $${l}–$${u}`, a_bonds: (n, est) => est ? `根据 ${n} 份一室租约估算` : `根据近一年 ${n} 份租约`,
+  a_lead: '从这里去学校', a_lead_sub: (b, c) => `近的地方 ${b} 分钟 · ${c}% 的地方能坐车准时到`, a_go: '看具体怎么走', a_none: '这里这种大小的房子租约太少，没有可靠的房租数据。',
+  a_hint: '点地图上任何一块区域，看房租和通勤；也可以直接点上面的列表。',
+  lg_rent: n => `一般每周房租（${n}）`, lg_out: '太贵或太远（虚线：差一点）', lg_nd: '没有足够数据', lg_sel: '你选中的区域',
   rent_note: (f, p, b) => `租金：Tenancy Services 押金登记数据（${f} 至 ${p} 季度），按 Stats NZ 的 SA2 街区统计中位数，成交少于 5 份的街区官方不公布。1 卧的近一年数据因登记系统迁移而失真，改用 ${b} 的数据并按街区整体租金变化换算，标为“估算”。`,
   v_find: '找路', v_routes: '查线路', v_time: '按时间找', v_tmap: '最晚出门地图', v_route: '线路',
-  c_arr: '到校时间', c_day: '星期', c_buf: '提前量', c_walk: '步行到站', c_speed: '步速', c_modes: '交通方式',
+  c_arr: '几点要到', c_day: '哪天', c_buf: '想早到', c_walk: '最多走到车站', c_speed: '走路速度', c_modes: '坐什么车',
   d_w: '工作日', d_s: '周六', d_u: '周日',
-  sp70: '慢 70', sp80: '正常 80', sp95: '快 95', m_all: '全部', m_bus: '公交', m_train: '火车',
+  sp70: '慢一点', sp80: '正常', sp95: '快一点', m_all: '都行', m_bus: '只坐公交', m_train: '只坐火车',
   mins: n => `${n} 分`, metres: m => `${m} m`,
-  summary: (d, a, b, w) => `<b>${d}</b> · <b>${a}</b> 到校 · 提前 ${b}′ · 步行 ≤${w}′`,
+  summary: (d, a, b, w) => `<b>${d}</b> <b>${a}</b> 前到学校 · 早到 ${b} 分钟 · 走到车站不超过 ${w} 分钟`,
   edit: '修改', done: '收起', gen: '生成地图',
   time_h: '几点要到学校？', time_d: '填好后生成地图，再在图上点你住的地方。',
   find_h: '在地图上点你住的地方', find_d: '或在上面搜索地址。会算出最晚几点出门、走到哪个站、坐哪一班。',
@@ -473,22 +474,23 @@ en: {
   e_rent: 'Rent map', e_rent_d: 'Find areas where both rent and the commute work for your household', v_rent: 'Rent map',
   hh_lbl: 'People living together', hh1: '1', hh2: '2', hh3: '3', hh4: '4', hh5: '5+',
   beds: n => n === 1 ? 'Whole studio or 1-bedroom (couples too)' : n === 5 ? 'Whole 5+ bedroom' : `Whole ${n}-bedroom`,
-  budget: 'Weekly budget', maxlead: 'Leave at most', rtype: 'Type', rt_A: 'All', rt_P: 'Apartment', rt_H: 'House',
-  wk: v => `$${v}/wk`, pp: v => `$${v} each`, lead_out: m => `leave ${m} min before`,
-  match_h: n => n ? `${n} areas fit` : 'No area fits', match_d: (b, m) => `Whole-unit rent up to $${b}/wk, leaving no more than ${m} min before class. Sorted by rent and commute together.`,
-  match_none: 'Raise the budget or the leave time, or try another type.', top: 'Best areas',
+  budget: 'Rent up to', maxlead: 'Commute up to', rtype: 'Type', rt_A: 'All', rt_P: 'Apartment', rt_H: 'House',
+  wk: v => `$${v}/wk`, pp: v => `$${v} each`, lead_out: m => `about ${m} min to campus`,
+  match_h: n => n ? `${n} areas fit` : 'No area fits', match_d: (b, m) => `Rent up to $${b} a week and no more than ${m} min from door to campus (walking plus the ride). Cheaper and quicker comes first.`,
+  match_none: 'Loosen the budget or the commute a little; the near misses below are close.', top: 'Best picks',
+  near_h: 'Almost fits', over_rent: v => `$${v} over`, over_time: m => `${m} min longer`,
   est: 'est.', nodata: 'no data', cant_most: 'most streets too late',
   a_kick: 'Area', a_rent: 'Median weekly rent', a_range: (l, u) => `half between $${l} and $${u}`, a_bonds: (n, est) => est ? `estimated from ${n} one-bedroom leases` : `${n} leases in the last year`,
-  a_lead: 'Most streets leave', a_lead_sub: (b, c) => `fastest ${b} min · ${c}% of streets make it`, a_go: 'See the commute', a_none: 'Not enough leases of this size here to show a rent.',
+  a_lead: 'Getting to campus', a_lead_sub: (b, c) => `${b} min from the closest streets · ${c}% of streets can get there on time`, a_go: 'See the commute', a_none: 'Not enough leases of this size here to show a rent.',
   a_hint: 'Tap an area on the map for its rent and commute, or pick one from the list.',
-  lg_rent: n => `Median weekly rent · ${n}`, lg_out: 'Over budget or commute too long', lg_nd: 'Not enough data', lg_sel: 'Selected area',
+  lg_rent: n => `Median weekly rent · ${n}`, lg_out: 'Too dear or too far (dashed: almost)', lg_nd: 'Not enough data', lg_sel: 'Selected area',
   rent_note: (f, p, b) => `Rents: Tenancy Services bond data (quarters ${f} to ${p}), medians by Stats NZ SA2 area; areas with fewer than 5 bonds are withheld. One-bedroom data for the last year is distorted by the bond system migration, so it uses ${b} scaled by each area's overall rent change, marked "est.".`,
   v_find: 'Plan a trip', v_routes: 'Lines', v_time: 'Search by time', v_tmap: 'Leave-by map', v_route: 'Line',
-  c_arr: 'Arrive by', c_day: 'Day', c_buf: 'Buffer', c_walk: 'Walk to stop', c_speed: 'Pace', c_modes: 'Modes',
+  c_arr: 'Arrive by', c_day: 'Day', c_buf: 'Arrive early by', c_walk: 'Walk to stop', c_speed: 'Walking pace', c_modes: 'Travel by',
   d_w: 'Weekday', d_s: 'Saturday', d_u: 'Sunday',
-  sp70: 'Slow 70', sp80: 'Normal 80', sp95: 'Fast 95', m_all: 'All', m_bus: 'Bus', m_train: 'Train',
+  sp70: 'Slower', sp80: 'Normal', sp95: 'Faster', m_all: 'Anything', m_bus: 'Bus only', m_train: 'Train only',
   mins: n => `${n} min`, metres: m => `${m} m`,
-  summary: (d, a, b, w) => `<b>${d}</b> · arrive <b>${a}</b> · buffer ${b}′ · walk ≤${w}′`,
+  summary: (d, a, b, w) => `<b>${d}</b>, on campus by <b>${a}</b> · ${b} min early · walk up to ${w} min to the stop`,
   edit: 'Edit', done: 'Done', gen: 'Show the map',
   time_h: 'When do you need to be on campus?', time_d: 'Fill these in and show the map, then tap where you live.',
   find_h: 'Tap where you live on the map', find_d: 'Or search for an address above. You get the latest time to leave, the stop to walk to and the trip to catch.',
@@ -587,7 +589,8 @@ const applyModes = () => { st.on = new Set(R.map((_, i) => i).filter(i => st.mod
 applyModes();
 const activeSet = () => st.view === 'route' ? new Set([st.route]) : st.on;
 const stopL = new Float64Array(S.length);
-function stopTimes() { const A = activeSet(); S.forEach((s, i) => { let b = -Infinity; for (const row of s.E) if (A.has(row.ri)) { const l = latest(row); if (l && l.dep > b) b = l.dep; } stopL[i] = b; }); }
+const stopX = new Float64Array(S.length);
+function stopTimes() { const A = activeSet(); S.forEach((s, i) => { let b = -Infinity, x = Infinity; for (const row of s.E) if (A.has(row.ri)) { const l = latest(row); if (l && l.dep > b) { b = l.dep; x = l.campus - l.dep; } } stopL[i] = b; stopX[i] = x; }); }
 
 const MODE = () => st.view === 'route' || st.view === 'rent' ? 'lead' : st.mode;
 // ---------- colours (canvas needs resolved values)
@@ -601,14 +604,14 @@ colours();
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 
 // ---------- coverage
-const covW = new Float32Array(N), covT = new Float32Array(N);
+const covW = new Float32Array(N), covT = new Float32Array(N), covX = new Float32Array(N);
 let stopSegs = [];
 const LB = [20, 30, 45, 60];
 function compute() {
-  const Tm = st.T * st.v; covW.fill(Infinity); covT.fill(Infinity); stopSegs = [];
+  const Tm = st.T * st.v; covW.fill(Infinity); covT.fill(Infinity); covX.fill(Infinity); stopSegs = [];
   const act = []; S.forEach((s, i) => { if (s.sn[0] >= 0 && stopL[i] > -Infinity) act.push(i); });
   if (MODE() === 'walk') run(act.flatMap(i => seedsOf(S[i].sn)), Tm, (n, c) => { covW[n] = c; });
-  else for (const i of act) { const base = st.arr - stopL[i]; run(seedsOf(S[i].sn), Tm, (n, c) => { if (c < covW[n]) covW[n] = c; const t = base + c / st.v; if (t < covT[n]) covT[n] = t; }); }
+  else for (const i of act) { const base = st.arr - stopL[i], tx = stopX[i]; run(seedsOf(S[i].sn), Tm, (n, c) => { if (c < covW[n]) covW[n] = c; const t = base + c / st.v; if (t < covT[n]) covT[n] = t; const x = tx + c / st.v; if (x < covX[n]) covX[n] = x; }); }
   for (const i of act) { const s = S[i], rem = Tm - s.sn[2]; if (rem > 0) stopSegs.push([s.sn[0], Math.max(0, s.sn[1] - rem), Math.min(EL[s.sn[0]], s.sn[1] + rem), st.arr - stopL[i] + s.sn[2] / st.v]); }
   return act.length;
 }
@@ -1140,13 +1143,14 @@ const rentOf = i => RA[i].r[rentKey()] || null;
 let AS = [];   // per area: {lead, best, bestNode, share, rent, ok, score}
 function rentScore() {
   ensureNodeAreas();
-  const leadAt = n => campW[n] <= WALKZ ? st.buf + campW[n] / st.v : covT[n];
+  const leadAt = n => campW[n] <= WALKZ ? campW[n] / st.v : covX[n];   // door-to-campus minutes, buffer not included
   AS = RA.map((a, i) => {
     const ns = areaNodes[i]; if (!ns.length) return { lead: Infinity, share: 0, rent: rentOf(i), ok: false };
     const ls = ns.map(n => [leadAt(n), n]).sort((p, q) => p[0] - q[0]);
     const cov = ls.filter(x => x[0] < Infinity).length, lead = ls[Math.floor(ls.length / 2)][0], rent = rentOf(i);
     const ok = !!rent && rent[0] <= st.budget && lead <= st.maxLead;
-    return { lead, best: ls[0][0], bestNode: ls[0][1], share: cov / ls.length, rent, ok, score: rent ? rent[0] / st.budget + (lead < Infinity ? lead / st.maxLead : 9) : 99 };
+    const near = !ok && !!rent && rent[0] <= st.budget * 1.1 && lead <= st.maxLead + 10;
+    return { lead, best: ls[0][0], bestNode: ls[0][1], share: cov / ls.length, rent, ok, near, score: rent ? rent[0] / st.budget + (lead < Infinity ? lead / st.maxLead : 9) : 99 };
   });
   try { localStorage.setItem('uoaRent', JSON.stringify({ hh: st.hh, budget: st.budget, maxLead: st.maxLead, rtype: st.rtype })); } catch (e) {}
 }
@@ -1169,7 +1173,7 @@ function rentStyle() {
   rentPolys.forEach((p, i) => {
     const r = rentOf(i), s2 = AS[i] || {}, sel = st.area === i;
     if (!r) p.setStyle({ fillColor: RC.nd, fillOpacity: .22, color: C.soft, opacity: .2, weight: sel ? 3 : .5 });
-    else p.setStyle({ fillColor: RC['q' + rentCls(r[0], br)], fillOpacity: s2.ok ? .72 : .12, color: sel ? C.mag : s2.ok ? C.ink : C.soft, opacity: sel ? 1 : s2.ok ? .55 : .25, weight: sel ? 3 : s2.ok ? 1 : .6 });
+    else p.setStyle({ fillColor: RC['q' + rentCls(r[0], br)], fillOpacity: s2.ok ? .72 : s2.near ? .38 : .1, color: sel ? C.mag : s2.ok ? C.ink : C.soft, opacity: sel ? 1 : s2.ok ? .55 : s2.near ? .5 : .2, weight: sel ? 3 : s2.ok ? 1 : .6, dashArray: s2.near && !sel ? '3 3' : null });
     if (sel) p.bringToFront();
   });
 }
@@ -1186,7 +1190,7 @@ function rentHTML() {
     <p class="kick" style="margin:0 0 6px">${t('hh_lbl')}</p><div class="seg" role="group" aria-label="${esc(t('hh_lbl'))}">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-hh="${n}" aria-pressed="${st.hh === n}">${t('hh' + n)}</button>`).join('')}</div>
     <p class="bed">${t('beds', st.hh)}</p>
     <div class="f"><label for="bud">${t('budget')}</label><input type="range" id="bud" min="250" max="1800" step="10" value="${st.budget}"><output id="budv">${t('wk', st.budget)}${st.hh > 1 ? `<small> ${t('pp', pp)}</small>` : ''}</output></div>
-    <div class="f"><label for="mlead">${t('maxlead')}</label><input type="range" id="mlead" min="15" max="90" step="5" value="${st.maxLead}"><output id="mleadv">${t('mins', st.maxLead)}</output></div>
+    <div class="f"><label for="mlead">${t('maxlead')}</label><input type="range" id="mlead" min="10" max="90" step="5" value="${st.maxLead}"><output id="mleadv">${t('mins', st.maxLead)}</output></div>
     <div class="f"><span class="l">${t('rtype')}</span><div class="seg" role="group">${['A', 'P', 'H'].map(k => `<button type="button" data-rt="${k}" aria-pressed="${st.rtype === k}">${t('rt_' + k)}</button>`).join('')}</div></div>
     <div style="margin-top:8px">${sumHTML()}</div></div>`;
   let info;
@@ -1201,6 +1205,10 @@ function rentHTML() {
     info = `<h2>${t('match_h', ranked.length)}</h2><p class="note">${ranked.length ? t('match_d', st.budget, st.maxLead) : t('match_none')}</p>` +
       (ranked.length ? `<div class="alts"><h3>${t('top')}</h3>` + ranked.slice(0, 12).map(([s2, i]) => { const r = s2.rent;
         return `<button type="button" class="arow" data-a="${i}"><span>${esc(RA[i].n)}<small>${t('lead_out', Math.round(s2.lead))}</small></span><span class="n2">${t('wk', r[0])}${r[4] === 2 ? `<span class="est">${t('est')}</span>` : ''}<small>${st.hh > 1 ? t('pp', Math.round(r[0] / st.hh)) : '&nbsp;'}</small></span><i style="background:var(--q${rentCls(r[0], rentBreaks())})"></i></button>`; }).join('') + '</div>' : '') +
+      (() => { const near = AS.map((s2, i) => [s2, i]).filter(([s2]) => s2.near).sort((a, b) => a[0].score - b[0].score).slice(0, 6); if (!near.length) return '';
+        return `<div class="alts"><h3>${t('near_h')}</h3>` + near.map(([s2, i]) => { const r = s2.rent, over = [];
+          if (r[0] > st.budget) over.push(t('over_rent', r[0] - st.budget)); if (s2.lead > st.maxLead) over.push(t('over_time', Math.round(s2.lead - st.maxLead)));
+          return `<button type="button" class="arow" data-a="${i}"><span>${esc(RA[i].n)}<small>${over.join(' · ')}</small></span><span class="n2">${t('wk', r[0])}<small>${t('lead_out', Math.round(s2.lead))}</small></span><i style="background:var(--q${rentCls(r[0], rentBreaks())});opacity:.5"></i></button>`; }).join('') + '</div>'; })() +
       `<p class="note" style="margin-top:12px">${t('a_hint')}</p>`;
   }
   return ctl + `<section class="pad" id="info" aria-live="polite">${info}</section><div class="pad" style="padding-top:0"><p class="foot">${t('rent_note', RENT.from || '', RENT.period || '', (RENT.beds1 || []).length ? RENT.beds1[0] + ' – ' + RENT.beds1[RENT.beds1.length - 1] : '')}</p></div>`;
