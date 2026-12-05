@@ -9,10 +9,10 @@ Sources
   https://services2.arcgis.com/vKb0s8tBIA3bdocZ/ArcGIS/rest/services/Statistical_Area_2_2018/FeatureServer/0
 
 Output: {"period": "...", "areas": [{"id", "n", "rings": [delta-encoded lat/lon], "r": {"<beds><type>": [median, lq, uq, bonds, recent]}}]}
-beds: 1 2 3 4 5 (5 = five or more); type: A all, P apartment, H house. flag 1 = pooled over the last four quarters, 2 = estimated (1-bed: last clean year scaled by the area's rent change).
+beds: 1 2 3 4 5 (5 = five or more); type: A all, P apartment, H house. flag 1 = pooled over the last four quarters, 2 = estimated (1-bed: last clean year scaled by the area's rent change), 3 = estimated from areas within 2.5 km (slot 3 then holds how many areas).
 """
 import csv, json, os, re, sys, urllib.parse, urllib.request
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 CACHE, OUT = sys.argv[1], sys.argv[2]
 PAGE = "https://www.tenancy.govt.nz/about-tenancy-services/data-and-statistics/rental-bond-data/"
@@ -82,7 +82,7 @@ for f in feats:
     big = max(rs, key=len); cla = sum(c[1] for c in big) / len(big); clo = sum(c[0] for c in big) / len(big)
     if not (S <= cla <= N and W <= clo <= E):
         continue
-    areas[str(p["SA22018_V1_00"])] = {"id": str(p["SA22018_V1_00"]), "n": p["SA22018_V1_NAME"], "rings": [enc(r) for r in rs], "r": {}}
+    areas[str(p["SA22018_V1_00"])] = {"id": str(p["SA22018_V1_00"]), "n": p["SA22018_V1_NAME"], "rings": [enc(r) for r in rs], "r": {}, "c": (cla, clo)}
 print("areas", len(areas))
 
 # ---- rents
@@ -158,6 +158,63 @@ for (a_, bed, ty) in list(rows):
         if cur and cur[3] >= 5:
             areas[a_]["r"][bed + ty] = cur + [1]
 latest = qs[-1]
+
+# ---- clean-up: drop cells that cannot be whole-unit rents, then fill gaps from nearby areas
+# In the CBD many student flats lease each room separately while the bond still says
+# "3-bedroom apartment", so per-room rents land in the whole-unit figures.
+MIN_BONDS = 12
+one_all = sorted(v["r"]["1A"][0] for v in areas.values() if "1A" in v["r"])
+one_akl = one_all[len(one_all) // 2] if one_all else 450
+dropped = Counter()
+for v in areas.values():
+    r = v["r"]
+    for ty in "APH":
+        one = r.get("1" + ty, r.get("1A", [one_akl]))[0]
+        prev = None
+        for bed in "12345":
+            k = bed + ty
+            if k not in r:
+                continue
+            med, lq, uq, n, fl = r[k]
+            why = None
+            if n < MIN_BONDS:
+                why = "few"
+            elif bed != "1" and lq < one * 0.95:
+                why = "rooms"            # cheapest quarter rents for less than a 1-bed here
+            elif prev is not None and med < prev:
+                why = "ladder"           # bigger but cheaper than the size below
+            if why:
+                del r[k]; dropped[why] += 1
+            else:
+                prev = med
+print("dropped cells:", dict(dropped))
+import math
+def km(a, b):
+    return math.hypot((a[0] - b[0]) * 110.574, (a[1] - b[1]) * 111.32 * math.cos(math.radians(-36.85)))
+filled = 0
+for v in areas.values():
+    for bed in "12345":
+        for ty in "APH":
+            k = bed + ty
+            if k in v["r"]:
+                continue
+            nb = [(o["r"][k], km(v["c"], o["c"])) for o in areas.values() if o is not v and k in o["r"] and o["r"][k][4] != 3]
+            nb = [x for x in nb if x[1] <= 2.5]
+            if len(nb) < 3:
+                continue
+            wt = lambda x: x[0][3] / (0.4 + x[1]) ** 2      # leases, weighted towards the closest areas
+            tot = sum(wt(x) for x in nb)
+            def wm(i):
+                xs = sorted((x[0][i], wt(x)) for x in nb); acc = 0
+                for val, w in xs:
+                    acc += w
+                    if acc >= tot / 2:
+                        return val
+            v["r"][k] = [wm(0), wm(1), wm(2), len(nb), 3]   # flag 3: estimated from nearby areas (count in slot 3)
+            filled += 1
+print("filled from nearby areas:", filled)
+for v in areas.values():
+    v.pop("c", None)
 
 out = {"period": latest, "from": recent[0], "beds1": clean if bad & set(recent) else recent, "areas": [v for v in areas.values()]}
 s = json.dumps(out, separators=(",", ":"))
