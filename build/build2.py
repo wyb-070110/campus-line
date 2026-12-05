@@ -7,7 +7,9 @@ _src = open(os.path.join(_here, "build.py")).read().split("# -------------------
 exec(compile(_src, "build.py", "exec"))
 
 UOA_WALK_BUS, UOA_WALK_TRAIN = 400, 700
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
+TODAY = datetime.now(ZoneInfo("Pacific/Auckland")).date()   # GitHub runners are on UTC
 
 G = f"{D}/gtfs"
 _geo = f"{D}/bus.geojson"
@@ -42,7 +44,7 @@ for r in csv.DictReader(open(f"{G}/trips.txt", encoding="utf-8-sig")):
 d0 = min(pd(r["start_date"]) for r in cal); d1 = max(pd(r["end_date"]) for r in cal)
 for r in cdates:
     d0, d1 = min(d0, pd(r["date"])), max(d1, pd(r["date"]))
-lo = max(d0, date.today()) if date.today() <= d1 else d0
+lo = max(d0, TODAY) if TODAY <= d1 else d0
 span = [lo + timedelta(i) for i in range((d1 - lo).days + 1)]
 n_on = lambda d: sum(svc_n[s] for s in active(d))
 if os.environ.get("UOA_DAYS"):
@@ -193,7 +195,7 @@ for k in rkeys:
 
 feed = next(csv.DictReader(open(f"{G}/feed_info.txt", encoding="utf-8-sig")), {}) if os.path.exists(f"{G}/feed_info.txt") else {}
 bundle = {"days": {k: v.isoformat() for k, v in DAYS.items()}, "keepWalk": KEEP_WALK,
-          "feed": {"version": feed.get("feed_version", ""), "start": feed.get("feed_start_date", ""), "end": feed.get("feed_end_date", ""), "built": date.today().isoformat()},
+          "feed": {"version": feed.get("feed_version", ""), "start": feed.get("feed_start_date", ""), "end": feed.get("feed_end_date", ""), "built": TODAY.isoformat()},
           "campus": [[[round(p[0], 5), round(p[1], 5)] for p in c["ring"]] for c in city],
           "uoa": [{"n": stops[s]["stop_name"], "id": stops[s]["stop_code"], "p": [float(stops[s]["stop_lat"]), float(stops[s]["stop_lon"])], "w": round(uoa[s])} for s in uoa_ids],
           "routes": ROUTES, "stops": STOPS,

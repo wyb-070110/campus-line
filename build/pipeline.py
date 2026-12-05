@@ -12,7 +12,12 @@ Usage:  python build/pipeline.py [--force]
 Sets `changed=true|false` in $GITHUB_OUTPUT when run inside GitHub Actions.
 """
 import hashlib, json, os, shutil, subprocess, sys, urllib.request, zipfile
-from datetime import date
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+
+def today():
+    return datetime.now(ZoneInfo("Pacific/Auckland")).date()   # GitHub runners are on UTC
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -49,7 +54,7 @@ def main():
     fetch(GTFS_URL, z)
     sha = hashlib.sha256(open(z, "rb").read()).hexdigest()
     state = json.load(open(STATE)) if os.path.exists(STATE) else {}
-    fresh = state.get("weekday", "") >= date.today().isoformat()
+    fresh = state.get("weekday", "") >= today().isoformat()
     if sha == state.get("sha256") and fresh and not force:
         print("timetable unchanged, nothing to do")
         output("changed", "false")
@@ -73,7 +78,7 @@ def main():
         os.path.join(CACHE, "base.json"), os.path.join(CACHE, "zones.json"), os.path.join(ROOT, "index.html"))
 
     days = json.load(open(bundle))["days"]
-    json.dump({"sha256": sha, "weekday": days["w"], "days": days, "built": date.today().isoformat()},
+    json.dump({"sha256": sha, "weekday": days["w"], "days": days, "built": today().isoformat()},
               open(STATE, "w"), indent=2)
     print("index.html rebuilt for", days)
     output("changed", "true")
