@@ -170,7 +170,7 @@ for v in areas.values():
     r = v["r"]
     for ty in "APH":
         one = r.get("1" + ty, r.get("1A", [one_akl]))[0]
-        prev = None
+        prev = prev_k = None
         for bed in "12345":
             k = bed + ty
             if k not in r:
@@ -182,11 +182,15 @@ for v in areas.values():
             elif bed != "1" and lq < one * 0.95:
                 why = "rooms"            # cheapest quarter rents for less than a 1-bed here
             elif prev is not None and med < prev:
-                why = "ladder"           # bigger but cheaper than the size below
+                # bigger but cheaper than the size below: drop whichever side rests on far fewer leases
+                if r[prev_k][3] * 2 < n:
+                    del r[prev_k]; dropped["ladder_small_side"] += 1
+                else:
+                    why = "ladder"
             if why:
                 del r[k]; dropped[why] += 1
             else:
-                prev = med
+                prev, prev_k = med, k
 print("dropped cells:", dict(dropped))
 import math
 def km(a, b):
