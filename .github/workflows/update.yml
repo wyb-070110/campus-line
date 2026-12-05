@@ -49,6 +49,7 @@ jobs:
             .cache/zones.json
             .cache/sa2.json
             .cache/farezones.json
+            .cache/tm_localities.json
           key: osm-${{ steps.month.outputs.m }}
 
       - name: Build

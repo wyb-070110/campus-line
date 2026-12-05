@@ -214,6 +214,39 @@ for v in areas.values():
             v["r"][k] = [idw(0), idw(1), idw(2), len(nb), 3]   # flag 3: estimated from nearby areas (count in slot 3)
             filled += 1
 print("filled from nearby areas:", filled)
+# ---- Trade Me suburb for each area (for a "see listings" link). Trade Me localities API is public.
+import unicodedata
+tm_path = os.path.join(CACHE, "tm_localities.json")
+try:
+    if not os.path.exists(tm_path):
+        open(tm_path, "wb").write(get("https://api.trademe.co.nz/v1/Localities.json"))
+    tm = [r for r in json.load(open(tm_path)) if r["Name"] == "Auckland"][0]["Districts"]
+except Exception as e:
+    print("Trade Me localities unavailable:", e); tm = []
+norm = lambda x: re.sub(r"[^a-z ]", "", unicodedata.normalize("NFKD", x).encode("ascii", "ignore").decode().lower().replace("-", " ")).strip()
+slug = lambda x: re.sub(r"\s+", "-", norm(x))
+SUB = {}
+for d in tm:
+    for sb in d["Suburbs"]:
+        SUB.setdefault(norm(sb["Name"]), (slug(d["Name"]), slug(sb["Name"])))
+CBD = ("hobson ridge", "queen street", "symonds street", "the strand", "shortland street", "anzac avenue", "wynyard",
+       "auckland university", "victoria park", "quay street", "karangahape", "auckland central")
+SUFFIX = r"( (north|south|east|west|central|north east|north west|south east|south west|inner|outer|upper|lower|east coast|ridge|heights|park|village))+$"
+matched = 0
+for v in areas.values():
+    n = norm(v["n"]); hit = None
+    if any(n.startswith(c) for c in CBD) and "city centre" in SUB:
+        hit = SUB["city centre"]
+    for cand in (n, re.sub(SUFFIX, "", n), n.split(" ")[0] + " " + n.split(" ")[1] if " " in n else n):
+        if not hit and cand in SUB:
+            hit = SUB[cand]
+    if hit:
+        v["tm"] = list(hit); matched += 1
+for v in areas.values():          # unmatched: borrow the closest matched area's suburb
+    if "tm" not in v and matched:
+        o = min((o for o in areas.values() if "tm" in o), key=lambda o: km(v["c"], o["c"]))
+        v["tm"] = o["tm"]
+print("Trade Me suburbs: matched by name", matched, "of", len(areas))
 for v in areas.values():
     v.pop("c", None)
 
