@@ -1,2 +1,6 @@
 .cache/
 __pycache__/
+/site
+cbd_3bed_bond_rows.csv
+uoa-commute-map.html
+uoa-bus-map.html
