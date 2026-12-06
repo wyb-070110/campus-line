@@ -51,7 +51,7 @@
     },
     "publish": false,
     "walk": {
-      "bus": 550
+      "bus": 600
     },
     "osm": {
       "radius": 250
