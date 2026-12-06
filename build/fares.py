@@ -18,6 +18,10 @@ FARES = {
     "tertiary": {"citylink": 0.50, "1": 1.55, "2": 2.90, "3": 3.90, "4": 4.75},
     "adult": {"citylink": 0.95, "1": 3.00, "2": 4.90, "3": 6.50, "4": 7.90},
     "weekly_cap": 50.0,
+    # private coach in AT's feed (agency "Mahu City Express"): own tickets, no AT HOP, no student fares.
+    # https://www.mahucityexpress.co.nz/luxury-commuting/#fares (checked 2026-12-06): weekly pass = 10 trips in 7 days
+    "private": {"MEX": {"single": 19.5, "weekly": 140.0, "operator": "Mahu City Express",
+                        "source": "https://www.mahucityexpress.co.nz/luxury-commuting/#fares"}},
 }
 # which zones touch which (a bus or train to the City zone passes through neighbours in turn)
 ADJ = {

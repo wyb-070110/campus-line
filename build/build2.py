@@ -7,6 +7,12 @@ _src = open(os.path.join(_here, "build.py")).read().split("# -------------------
 exec(compile(_src, "build.py", "exec"))
 
 UOA_WALK_BUS, UOA_WALK_TRAIN = 400, 700
+# ferries land at the Downtown Ferry Terminal, 1.0-1.3 km from campus: allowed a ~20 min walk, and the page always
+# marks them "not recommended" (weather cancellations, few sailings, the walk). Commuter routes only - no tourist
+# or vehicle ferries (Rangitoto, Tiritiri, Rakino, harbour cruise, Sealink car ferries).
+UOA_WALK_FERRY = 1600
+FERRY_OK = {"DEV", "BAYS", "BIRK", "HOBS", "WSTH", "HMB", "PINE", "GULF", "MTIA", "MTID", "MTAR"}
+WALK_LIM = {"bus": UOA_WALK_BUS, "train": UOA_WALK_TRAIN, "ferry": UOA_WALK_FERRY}
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 TODAY = datetime.now(ZoneInfo("Pacific/Auckland")).date()   # GitHub runners are on UTC
@@ -19,6 +25,8 @@ routes = {}
 for r in csv.DictReader(open(f"{G}/routes.txt", encoding="utf-8-sig")):
     if r["route_type"] in ("2", "3"):
         routes[r["route_id"]] = (r["route_short_name"], "train" if r["route_type"] == "2" else "bus", r["route_color"])
+    elif r["route_type"] == "4" and r["route_short_name"] in FERRY_OK:
+        routes[r["route_id"]] = (r["route_short_name"], "ferry", r["route_color"])
 cal = list(csv.DictReader(open(f"{G}/calendar.txt", encoding="utf-8-sig")))
 cdates = list(csv.DictReader(open(f"{G}/calendar_dates.txt", encoding="utf-8-sig")))
 WDN = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
@@ -67,11 +75,11 @@ print("trips", len(trips))
 uoa = {}
 for sid, s in stops.items():
     p = (float(s["stop_lat"]), float(s["stop_lon"]))
-    if dist(p, (-36.852, 174.769)) < 1500:
+    if dist(p, (-36.852, 174.769)) < 1800:
         sn = snap(p)
         if sn:
             w = dist_at(dcamp, sn)
-            if w <= UOA_WALK_TRAIN:
+            if w <= UOA_WALK_FERRY:
                 uoa[sid] = w
 uoa_ids = sorted(uoa)
 uidx = {s: i for i, s in enumerate(uoa_ids)}
@@ -91,7 +99,7 @@ events = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
 heads = defaultdict(Counter); shapes = defaultdict(Counter); used_alight = set()
 for tid, seq in tt.items():
     seq.sort(); (rn, mode, col), hs, shp, days = trips[tid]
-    lim = UOA_WALK_TRAIN if mode == "train" else UOA_WALK_BUS
+    lim = WALK_LIM[mode]
     best = None; out = []
     for _, sid, arr, dep, pu, do in reversed(seq):
         if sid in uoa and uoa[sid] <= lim:
@@ -134,7 +142,7 @@ for sid, rr in events.items():
             row.append([deps, rides, al[0] if al and len(set(al)) == 1 else al])
         ev.append(row)
     STOPS.append({"id": s["stop_code"], "n": s["stop_name"], "p": [round(p[0], 5), round(p[1], 5)],
-                  "sn": [sn[0], round(sn[1], 1), round(sn[2], 1)], "t": int(any(k[1] == "train" for k in rr)), "e": ev})
+                  "sn": [sn[0], round(sn[1], 1), round(sn[2], 1)], "t": int(any(k[1] == "train" for k in rr)), "f": int(any(k[1] == "ferry" for k in rr)), "e": ev})
 print("stops", len(STOPS), "events", nev)
 
 # home_events[stop][route][day] -> list of (dep_min_from_campus, arr_min_at_stop, board_uoa_idx)
@@ -144,7 +152,7 @@ for tid, seq in tt.items():
     if k not in ridx:
         continue
     _, mode, _ = k
-    lim = UOA_WALK_TRAIN if mode == "train" else UOA_WALK_BUS
+    lim = WALK_LIM[mode]
     board = None
     for _, sid, arr, dep, pu, do in seq:
         if sid in uoa and uoa[sid] <= lim:
@@ -182,7 +190,7 @@ for sid, rr in home_events.items():
             row.append([deps, rides, al[0] if al and len(set(al)) == 1 else al])
         ev.append(row)
     HOME.append({"id": s["stop_code"], "n": s["stop_name"], "p": [round(p[0], 5), round(p[1], 5)],
-                 "sn": [sn[0], round(sn[1], 1), round(sn[2], 1)], "t": int(any(k[1] == "train" for k in rr)), "e": ev})
+                 "sn": [sn[0], round(sn[1], 1), round(sn[2], 1)], "t": int(any(k[1] == "train" for k in rr)), "f": int(any(k[1] == "ferry" for k in rr)), "e": ev})
 print("home stops", len(HOME), "events", hnev, "27W latest weekday dep", f"{best_27w // 60:02d}:{best_27w % 60:02d}")
 
 dstop = dijkstra([x for st in STOPS + HOME for x in seeds_of(st["sn"])], KEEP_WALK)
@@ -227,7 +235,7 @@ for f in gj["features"]:
     g_ = f["geometry"]; lines = [g_["coordinates"]] if g_["type"] == "LineString" else g_["coordinates"]
     for l in lines:
         RL[rn].append([[round(p[0], 5), round(p[1], 5)] for p in dp([(c[1], c[0]) for c in l], 6)])
-need_shapes = {s for k in rkeys if k[1] == "train" or not RL.get(k[0]) for s, _ in shapes[k[0]].most_common(6)}
+need_shapes = {s for k in rkeys if k[1] in ("train", "ferry") or not RL.get(k[0]) for s, _ in shapes[k[0]].most_common(6)}
 shp = defaultdict(list)
 for r in csv.DictReader(open(f"{G}/shapes.txt", encoding="utf-8-sig")):
     if r["shape_id"] in need_shapes:
@@ -235,11 +243,11 @@ for r in csv.DictReader(open(f"{G}/shapes.txt", encoding="utf-8-sig")):
 ROUTES = []
 for k in rkeys:
     rn, mode, col = k
-    if mode == "train" or not RL.get(rn):
+    if mode in ("train", "ferry") or not RL.get(rn):
         lines = [[[round(p[0], 5), round(p[1], 5)] for p in dp([(a, b) for _, a, b in sorted(shp[s])], 6)] for s, _ in shapes[rn].most_common(6) if s in shp]
     else:
         lines = RL[rn]
-    ROUTES.append({"n": rn, "m": mode, "c": ("#" + col) if col and mode == "train" else "", "head": [h for h, _ in heads[rn].most_common(4)], "lines": lines})
+    ROUTES.append({"n": rn, "m": mode, "c": ("#" + col) if col and mode in ("train", "ferry") else "", "head": [h for h, _ in heads[rn].most_common(4)], "lines": lines})
 
 feed = next(csv.DictReader(open(f"{G}/feed_info.txt", encoding="utf-8-sig")), {}) if os.path.exists(f"{G}/feed_info.txt") else {}
 bundle = {"days": {k: v.isoformat() for k, v in DAYS.items()}, "keepWalk": KEEP_WALK,

@@ -8,8 +8,8 @@ Sources
 - Stats NZ Statistical Area 2 2018 boundaries (same codes as SA2 2019 for Auckland), ArcGIS:
   https://services2.arcgis.com/vKb0s8tBIA3bdocZ/ArcGIS/rest/services/Statistical_Area_2_2018/FeatureServer/0
 
-Output: {"period": "...", "areas": [{"id", "n", "rings": [delta-encoded lat/lon], "r": {"<beds><type>": [median, lq, uq, bonds, recent]}}]}
-beds: 1 2 3 4 5 (5 = five or more); type: A all, P apartment, H house. flag 1 = pooled over the last four quarters, 2 = estimated (1-bed: last clean year scaled by the area's rent change), 3 = estimated from similar nearby areas (slot 3 then holds how many areas).
+Output: {"period": "...", "areas": [{"id", "n", "rings": [delta-encoded lat/lon], "r": {"<beds><type>": [median, lq, uq, bonds, flag]}}]}
+beds: 1 2 3 4 5 (5 = five or more); type: A all, P apartment, H house. flag 1 = pooled over the last four quarters, 2 = estimated (1-bed: last clean year scaled by the area's rent change), 3 = estimated from similar nearby areas (slot 3 then holds how many areas), 4 = calibrated to Trade Me inner-CBD median (damped by the area's 2-bed level), 5 = area's own previous year scaled by its 2-bed change, 6 = rough median from a small Trade Me sample (slot 1..2 hold the median's distribution-free confidence interval).
 Per area also: "ap" = share of leases that are apartments (from before the bond system migration, which files many
 CBD apartments as houses), "nr": 1 = almost no private rentals (campus, industrial, retail) - no rents shown.
 """
@@ -280,6 +280,11 @@ for v in areas.values():
             why = None
             if n < MIN_BONDS:
                 why = "few"
+            elif bed != "1" and uq > 2 * lq and lq < 0.75 * med:
+                # a two-humped mix: room lets or income-related social rents under whole-unit leases. A wide
+                # spread alone is fine (Remuera 3-bed $862-1,800); a wide spread with a sunken bottom is not
+                # (Tamaki 3-bed $187-701). Spread check after Hubert & Vandervieren (2008) / Boeing & Waddell (2017).
+                why = "mixed"
             elif bed != "1" and lq < one * 0.95:
                 why = "rooms"            # cheapest quarter rents for less than a 1-bed here
             elif prev is not None and med < prev:
@@ -472,9 +477,13 @@ for v in areas.values():          # unmatched: borrow the closest matched area's
 print("Trade Me suburbs: matched by name", matched, "of", len(areas))
 # ---- City Centre 3+ bedrooms: check against Trade Me asking rents
 # Bond figures for 1-2 bedroom CBD apartments match Trade Me (2-bed: $580 asking vs about $590 bonds), but
-# 3-bedroom ones run ~20% under the cheapest listing: CBD 3-bedroom bonds include student flats let room by
-# room. Where a City Centre figure sits below Trade Me's lower quartile it is raised to it (flag 4); higher
-# figures (waterfront) stay. The snapshot is read by hand (Trade Me blocks build servers) and expires.
+# 3-bedroom ones run well under asking rents: CBD 3-bedroom bonds include student flats let room by room.
+# Trade Me's 3-bedroom City Centre listings are split strictly by street into inner-city streets and
+# waterfront/downtown towers (Pakenham St, 1 Hobson St, Quay St, Commerce St, 8 Albert St), with no price chop:
+# - Inner-city areas take the inner-city median (and P25-P75), damped by the area's 2-bed ratio against the
+#   inner-CBD 2-bed median (alpha = 0.7, capped to [0.85, 1.15], never below the cheapest inner-city listing; flag 4).
+# - Waterfront areas (Wynyard-Viaduct, Quay St-Customs St when it has no clean figure of its own, Britomart)
+#   use the waterfront sample directly as a rough median with its distribution-free confidence interval (flag 6).
 import datetime
 tm_cal, calibrated = None, 0
 snap_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tm_cbd_snapshot.json")
@@ -484,70 +493,105 @@ if os.path.exists(snap_path):
     if age > 180:
         print("Trade Me CBD snapshot is", age, "days old: not used - refresh build/tm_cbd_snapshot.json")
     else:
-        cbd_twos = sorted(v["r"]["2A"][0] for v in areas.values() if v.get("tm") == ["auckland-city", "city-centre"] and "2A" in v["r"] and v["r"]["2A"][4] == 1)
+        WF_CBD = ("wynyard", "viaduct", "quay street", "britomart")
+        is_wf = lambda name: any(w in norm(re.sub(r"\s*\([^)]*\)", "", name)) for w in WF_CBD)
+        cbd_twos = sorted(v["r"]["2A"][0] for v in areas.values()
+                          if v.get("tm") == ["auckland-city", "city-centre"] and not is_wf(v["n"]) and "2A" in v["r"] and v["r"]["2A"][4] == 1)
         cbd_two = cbd_twos[len(cbd_twos) // 2] if cbd_twos else None
         filled_cbd = 0
         def listing_stats(prices):
             """quartiles of the listings, and a distribution-free confidence interval for their median:
             the k-th smallest to k-th largest listing covers the true median with probability
-            1 - 2 * P(Binomial(n, 1/2) < k); the widest k reaching 90% is used (n = 4 -> 87.5%, n = 3 -> 75%)"""
+            1 - 2 * P(Binomial(n, 1/2) < k); the tightest k reaching 87.5% (7/8) is used
+            (n = 3 -> 75%, n = 4 -> 87.5%, n = 7 -> k=2, 87.5%)"""
             x = sorted(prices); n = len(x)
             q = lambda f: x[0] if n == 1 else (lambda i: x[int(i)] + (x[min(int(i) + 1, n - 1)] - x[int(i)]) * (i - int(i)))(f * (n - 1))
             cdf = lambda k: sum(math.comb(n, j) for j in range(k)) / 2 ** n          # P(Bin < k)
             k = 1
-            while k + 1 <= n - k and 1 - 2 * cdf(k + 1) >= 0.9:
+            while k + 1 <= n - k and 1 - 2 * cdf(k + 1) >= 0.875:
                 k += 1
             return {"n": n, "min": x[0], "max": x[-1], "p25": round(q(.25)), "med": round(q(.5)), "p75": round(q(.75)),
                     "ci": [x[k - 1], x[n - k]], "ci_cov": round(1 - 2 * cdf(k), 3), "prices": x}
-        tm_cal = {"checked": snap["checked"], "beds": {b: listing_stats(x["prices"]) for b, x in snap["beds"].items()
-                                                        if int(b) >= snap.get("apply_from_beds", 3) and x.get("prices")}}
-        SOLID = 7          # listings needed before Trade Me may overrule the bond figure
+        min_b = snap.get("apply_from_beds", 3)
+        tm_cal = {
+            "checked": snap["checked"],
+            "beds": {b: listing_stats(x["prices"]) for b, x in snap["beds"].items() if int(b) >= min_b and x.get("prices")},
+            "waterfront": {b: listing_stats(x["waterfront"]["prices"]) for b, x in snap["beds"].items()
+                           if int(b) >= min_b and isinstance(x.get("waterfront"), dict) and x["waterfront"].get("prices")},
+        }
+        tm_cal["luxury_over"] = snap["beds"].get("3", {}).get("luxury_over")   # listings above this sit in the waterfront / luxury group
+        SOLID = 7          # listings needed before inner-city Trade Me may overrule a bond figure
         for v in areas.values():
             if v.get("nr") or v.get("tm") != ["auckland-city", "city-centre"]:
                 continue
-            # this area's price level: its own 2-bedroom against the City Centre median (Shortland St dearer,
-            # Hobson Ridge cheaper), so the floor is not one flat $820 across the whole CBD
-            two = v["r"].get("2A")
-            prem = min(1.5, max(0.85, two[0] / cbd_two)) if two and two[4] == 1 and cbd_two else 1.0
-            v["prem"] = round(prem, 2)
-            for b, x in tm_cal["beds"].items():
-                if x["n"] < SOLID:
-                    continue
-                target = max(x["min"], round(x["p25"] * prem))
-                for ty in "AP":
-                    k = b + ty
-                    if k in v["r"] and v["r"][k][0] < target:
-                        med = target
-                        lq, uq = max(v["r"][k][1], x["min"]), max(v["r"][k][2], round(x["med"] * prem))   # range: cheapest to (scaled) median listing
-                        v["r"][k] = [med, min(lq, med), max(uq, med), x["n"], 4]
-                        calibrated += 1
-            # a size with no figure at all, scaled the same way. 15+ listings: flag 4. Fewer (4-bed: 4, 5-bed: 3):
-            # flag 6 = rough, with the range set to the confidence interval of the listings' median.
-            for b in sorted(tm_cal["beds"]):
-                x = tm_cal["beds"][b]; k = b + "A"
-                lower = v["r"].get(str(int(b) - 1) + "A")
-                if k in v["r"] or not lower or x["n"] < 3:
-                    continue
-                med = max(round(x["p25"] * prem), x["p25"], lower[0])
-                if x["n"] >= 15:
-                    v["r"][k] = [med, min(med, max(x["min"], round(x["min"] * prem))), max(med, round(x["med"] * prem)), x["n"], 4]
-                else:
+            if is_wf(v["n"]):
+                v["wf"] = 1
+                for b, wx in tm_cal["waterfront"].items():
+                    lower = v["r"].get(str(int(b) - 1) + "A")
+                    own = b + "A" in v["r"] and v["r"][b + "A"][4] in (1, 2, 5) and v["r"][b + "A"][0] >= wx["min"]
+                    if not own and wx["n"] >= 3:
+                        med = max(wx["med"], lower[0] if lower else 0)
+                        val = [med, min(med, wx["ci"][0]), max(med, wx["ci"][1]), wx["n"], 6]
+                        v["r"][b + "A"] = val
+                        if (v.get("ap") or 0) >= 0.6:
+                            v["r"][b + "P"] = list(val)
+                        filled_cbd += 1
+                for b in sorted(tm_cal["beds"]):
+                    if b in tm_cal["waterfront"]:
+                        continue
+                    x = tm_cal["beds"][b]; k = b + "A"
+                    lower = v["r"].get(str(int(b) - 1) + "A")
+                    if k in v["r"] or not lower or x["n"] < 3 or x["med"] <= lower[0]:
+                        continue
+                    med = x["med"]
                     v["r"][k] = [med, min(med, x["ci"][0]), max(med, x["ci"][1]), x["n"], 6]
-                if (v.get("ap") or 0) >= 0.6 and b + "P" not in v["r"]:
-                    v["r"][b + "P"] = list(v["r"][k])
-                filled_cbd += 1
+                    if (v.get("ap") or 0) >= 0.6 and b + "P" not in v["r"]:
+                        v["r"][b + "P"] = list(v["r"][k])
+                    filled_cbd += 1
+            else:
+                # inner-city gradient: damped 2-bedroom ratio against inner-CBD median, capped to [0.85, 1.15]
+                two = v["r"].get("2A")
+                prem = min(1.15, max(0.85, 1 + 0.7 * (two[0] / cbd_two - 1))) if two and two[4] == 1 and cbd_two else 1.0
+                v["prem"] = round(prem, 2)
+                for b, x in tm_cal["beds"].items():
+                    if x["n"] < SOLID:
+                        continue
+                    target = max(x["min"], round(x["med"] * prem))
+                    for ty in "AP":
+                        k = b + ty
+                        if k in v["r"] and (v["r"][k][4] == 3 or v["r"][k][0] < target):
+                            med = target
+                            lq = min(med, max(x["min"], round(x["p25"] * prem)))
+                            uq = max(med, round(x["p75"] * prem))
+                            v["r"][k] = [med, lq, uq, x["n"], 4]
+                            calibrated += 1
+                # a size with no figure at all, scaled by the same damped factor: 15+ listings -> flag 4, fewer -> flag 6 (rough + median CI)
+                for b in sorted(tm_cal["beds"]):
+                    x = tm_cal["beds"][b]; k = b + "A"
+                    lower = v["r"].get(str(int(b) - 1) + "A")
+                    if k in v["r"] or not lower or x["n"] < 3 or lower[0] > x["ci"][1]:
+                        continue
+                    med = max(round(x["med"] * prem), x["min"], lower[0])
+                    if x["n"] >= 15:
+                        v["r"][k] = [med, min(med, max(x["min"], round(x["p25"] * prem))), max(med, round(x["p75"] * prem)), x["n"], 4]
+                    else:
+                        v["r"][k] = [med, min(med, x["ci"][0]), max(med, x["ci"][1]), x["n"], 6]
+                    if (v.get("ap") or 0) >= 0.6 and b + "P" not in v["r"]:
+                        v["r"][b + "P"] = list(v["r"][k])
+                    filled_cbd += 1
             for ty in "AP":           # sizes stay in order: drop estimates now cheaper than a kept smaller size
                 prev = None
                 for bd in "12345":
                     k = bd + ty
                     if k not in v["r"]:
                         continue
-                    if prev is not None and v["r"][k][0] < prev and v["r"][k][4] in (3, 5):
+                    if prev is not None and v["r"][k][0] < prev and v["r"][k][4] in (3, 5, 6):
                         del v["r"][k]
                     else:
                         prev = v["r"][k][0]
-        print("City Centre 3+ bedroom figures raised to Trade Me's lower quartile:", calibrated, "; filled where missing:", filled_cbd,
-              "; listing stats:", {b: (x["n"], x["p25"], x["med"], x["ci"], x["ci_cov"]) for b, x in tm_cal["beds"].items()})
+        print("City Centre 3+ bedroom figures calibrated to Trade Me median:", calibrated, "; filled/rough:", filled_cbd,
+              "; inner stats:", {b: (x["n"], x["p25"], x["med"], x["p75"], x["ci"], x["ci_cov"]) for b, x in tm_cal["beds"].items()},
+              "; waterfront stats:", {b: (x["n"], x["med"], x["ci"], x["ci_cov"]) for b, x in tm_cal["waterfront"].items()})
 
 for v in areas.values():
     v.pop("c", None)

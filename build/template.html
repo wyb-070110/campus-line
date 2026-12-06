@@ -234,8 +234,9 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .badges .est,.arow .tags2 .est{margin-left:0}
 .arow .tags2{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
 .foot a{color:inherit;text-underline-offset:3px}
-.kpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin:12px 0 4px}
-.kpi dt{font-size:12px;color:var(--soft)}
+.kpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:12px 0 4px}
+.kpi>div{display:grid;grid-template-rows:subgrid;grid-row:span 2}
+.kpi dt{font-size:12px;color:var(--soft);align-self:end}
 .kpi dd{margin:0;font-weight:800;font-size:22px;font-variant-numeric:tabular-nums;line-height:1.2}
 .kpi dd small{display:block;font-weight:400;font-size:12px;color:var(--soft)}
 @media(hover:hover){.arow:hover,.cta2:hover{background:var(--tint)}.arow[aria-pressed=true]:hover{background:var(--sel)}}
@@ -338,6 +339,7 @@ details.more summary{cursor:pointer;min-height:36px;display:flex;align-items:cen
 .hallpin{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--ink);color:var(--panel);font:800 11px/1 var(--font);box-shadow:0 0 0 2px var(--raise),0 1px 4px rgba(0,0,0,.3)}
 .hallpin.sm{width:18px;height:18px;font-size:10px;border-radius:5px;box-shadow:none;flex:none}
 .arow.hall{grid-template-columns:auto minmax(0,1fr) auto}
+.warnbox{padding:8px 10px;border-radius:8px;background:color-mix(in oklch,var(--q3) 14%,transparent);color:var(--ink)}
 .svpin{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--mag);color:#fff;font:800 12px/1 var(--font);box-shadow:0 0 0 2.5px #fff,0 2px 6px rgba(0,0,0,.35)}
 @media(hover:hover){.cmp-btn:hover{background:var(--tint)}.cmp-btn.pri:hover{opacity:.9}}
 
@@ -449,12 +451,15 @@ const alOf = (x, k) => Array.isArray(x.al) ? x.al[k] : x.al;
 const fmtMoney = v => '$' + (Math.round(v * 100) % 100 === 0 ? Math.round(v) : v.toFixed(2));
 function tripFare(s, ri) {
   if (!FARES || !FARES.tertiary) return null;
+  if (R[ri] && R[ri].m === 'ferry') return null;                 // ferry fares are separate from bus/train zones
+  const pv = FARES.private && R[ri] && FARES.private[R[ri].n]; if (pv) return pv.single;   // private coach (MEX): own tickets
   if (R[ri] && R[ri].n === 'CTY') return FARES.tertiary.citylink;
   const z = (FARES.stopZones && FARES.stopZones[s.id]) || 2;
   const f = FARES.tertiary[String(z)];
   return f != null ? f : FARES.tertiary['2'];
 }
 function weeklyFare(s, ri) {
+  const pv = FARES && FARES.private && R[ri] && FARES.private[R[ri].n]; if (pv) return pv.weekly;
   const f = tripFare(s, ri);
   if (f == null) return null;
   return Math.min(10 * f, FARES.weekly_cap != null ? FARES.weekly_cap : 50);
@@ -528,7 +533,7 @@ const TRAIN_NAME = {
 const I = {
 zh: {
   title: 'UoA 通勤地图', loading: '正在载入路网与时刻表…',
-  sub: (nb, nt) => `${nb} 条公交、${nt} 条火车线不用换乘就能到 City Campus。`,
+  sub: (nb, nt, nf) => `${nb} 条公交、${nt} 条火车线不用换乘就能到 City Campus${nf ? `；另有 ${nf} 条渡轮航线（不推荐）` : ''}。`,
   search_ph: '搜地址、车站名或站号', search_btn: '搜索',
   e_find: '找路', e_find_d: '从住的地方到学校：最晚几点出门、坐哪一班',
   e_routes: '查线路', e_routes_d: '每条直达线路的首末班、发车间隔和沿线车站',
@@ -553,7 +558,7 @@ zh: {
   a_last_home: h => `最晚 <b>${h}</b> 还能坐车回来`, a_walk_home: '离校很近，步行就能回家',
   out_h: '从这里坐车能去哪（城区以外）', out_to: d => /环线/.test(d) ? d : `去 ${d}`, out_daily: n => `每天约 ${n} 班`, tr_pref: '火车 ', out_stn: (st, m) => `走 ${m} 分钟到 ${st} 站`, te_huia: 'Te Huia（城际）', out_loop: n => `${n} 环线`, a_lead_walk: b => `近的地方走 ${b} 分钟`, out_sub: (hw, wm) => `${hw} · 走 ${wm} 分钟到站`, out_none: '附近没有开往城区以外的直达线路。', out_note: '这些线路在附近都有站；往外走的车一般在马路对面那一侧上。', a_no_home: d => `${d}没有从学校直达回家的车`,
   a_fare: v => `每人车费约 ${v}/周`, a_fare_walk: '走路上学，不花车费', fare_short: v => `车费 ${v}`,
-  fare_wk: v => `每周车费约 ${v}（学生 HOP 卡）`, fare_walk: '走路上学，不花车费',
+  fare_wk: v => `每周车费约 ${v}（学生 HOP 卡）`, fare_wk_priv: v => `每周车费约 ${v}（MEX 周票，不能用 AT HOP）`, fare_walk: '走路上学，不花车费',
   fare_note: (u, d, cap) => `车费按已注册大学生优惠的 AT HOP 卡、每周 5 个工作日往返（10 次，周封顶 $${cap}）估算。数据来源：<a href="${u}" target="_blank" rel="noopener">Auckland Transport 票价表</a>（${d} 核对）。`,
   tm_btn: '去 Trade Me 看房源', tm_ask: '看房时问清楚：', tm_q: ['房租包不包水费、网费', '带不带家具', '有没有草坪要自己打理'], approx: '约 ', walk_short: '走路上学',
   home_h: '下课回家', c_end: '几点下课',
@@ -566,7 +571,8 @@ zh: {
   match_none: '把预算或通勤时间放宽一点试试，下面有差一点就合适的区域。', top: '最推荐',
   near_h: '差一点就合适', over_rent: v => `贵了 $${v}`, over_time: m => `多 ${m} 分钟`,
   est: '估算', nodata: '没有足够数据', cant_most: '大部分地方坐车赶不上',
-  a_kick: '区域', a_rent: '一般每周房租', a_range: (l, u) => `大多数在 $${l}–$${u}`, a_bonds: (n, est) => est ? `根据 ${n} 份一室租约估算` : `根据近一年 ${n} 份租约`,
+  a_kick: '区域', a_rent: '一般每周房租', a_rent_tm: (b, cap) => `一般每周房租<span class="nw">（内城${b}中位数${cap ? `，$${cap} 以上豪宅另算` : ''}）</span>`, a_rent_rough: '一般每周房租<span class="nw">（粗估中位数）</span>',
+  a_range: (l, u) => `中间一半在 $${l}–$${u}`, a_range_ci: (l, u, cov) => `粗估 · ${cov}% 中位价置信区间 $${l}–$${u}`, a_bonds: (n, est) => est ? `根据 ${n} 份一室租约估算` : `根据近一年 ${n} 份租约`,
   a_lead: '从这里去学校', a_lead_sub: (b, c) => `近的地方 ${b} 分钟 · ${c}% 的地方能坐车准时到`, a_go: '看具体怎么走', a_near: n => `这里这种房子的租约太少，或混有按单间签的学生公寓，所以按附近 ${n} 个住房类型相近的区域估算`, a_none: '这里这种大小的房子租约太少，没有可靠的房租数据。',
   a_nr: '这里近一年新签的私人租约很少（常见于工业区、商业区、乡村，或以公屋为主的街区），没有可靠的房租，所以不显示。可以看看相邻的街区。', nr_short: '几乎没人租房',
   mix_apt: p => `多是公寓（约 ${p}%）`, mix_house: '多是独立屋', mix_both: p => `公寓和独立屋都有（公寓约 ${p}%）`,
@@ -577,16 +583,17 @@ zh: {
   h_first: '主要给一年级', h_contract: c => `合同：${c}`, h_for: e => `可申请：${e}`, h_price: (a, b) => a === b || b == null ? `$${a}/周` : `$${a}–$${b}/周`, h_noprice: '价格见官网',
   h_note: d => `宿舍信息来自各宿舍官网（${d} 核对），价格每人每周、每年会调，申请条件和截止日期以官网为准。`, lg_hall: '学生宿舍（U 奥大 · A AUT · L UniLodge）',
   lg_rent: (n, b) => `每周房租，按你的预算 $${b} 分档（${n}）`, lg_out: '路上太久（超过通勤上限）', lg_near: '差一点（多 10% 以内的房租或 10 分钟以内）', lg_under: '← 预算内', lg_over: '超预算 →', cmp_rt: '房子类型', home_pm_cmp: '回家班次只收录 15:00 以后的，下课比这早的话按 15:00 算。', lg_nd: '没有足够数据 / 几乎没人租房', lg_sel: '你选中的区域',
-  rent_short: '房租是 Tenancy Services 近一年押金登记里每个街区的中位数；前面标“约”的是估算的。市中心三室及以上按 Trade Me 在租房源校准过。',
+  rent_short: '房租是各街区每周租金的中位数（来自 Tenancy Services 近一年押金登记；市中心三室及以上因押金混有按间分租，改按 Trade Me 在租房源中位数校准）；前面标“约”的是估算或校准值。',
   a_thin: (b, n, pr, lo, hi, cov) => `市中心${b}的房子很少：Trade Me 现在只有 ${n} 套在租（${pr}）。样本太少，这个价格只是粗估：按这几套算，中位价有 ${cov}% 的把握落在 $${lo}–$${hi} 之间，实际可能差几百块。`,
+  a_thin_wf: (b, n, pr, lo, hi, cov) => `市中心滨水区、核心塔楼和每周 $1,400 以上豪宅的${b}在租房源较少：Trade Me 目前共 ${n} 套挂牌（${pr}）。样本偏少，不拿内城价格乘系数，而是直接取这组挂牌的中位数作粗估：按无分布次序统计量算，中位价有 ${cov}% 的把握落在 $${lo}–$${hi} 之间。`,
   bed_name: h => h >= 5 ? '五室及以上' : h === 4 ? '四室' : h === 3 ? '三室' : h + '室',
   sug_h: '更合适的选择', sug_d: '符合你现在条件（预算、通勤上限）、市中心以外的区域：', sug_none: '按现在的条件，市中心以外也没有合适的区域。可以这样改：',
   sug_few: n => `全奥克兰有这种大小房租数据的区域只有 ${n} 个，按现在的条件都不合适。有数据的区域里离学校最近的：`, sug_smaller: '人数选“4 人”看看四室：四室的房子多得多',
   sug_bud: (x, m) => `预算提到 $${x}/周：通勤 ${m} 分钟内就有 3 个区域`, sug_lead: (m, b) => `通勤上限放到 ${m} 分钟：$${b} 以内就有 3 个区域`,
   a_jump: (a, b) => `注意：登记系统迁移后，这里的新租约从每季度约 ${a} 份突然变成约 ${b} 份，可能混进了别的街区登记过来的租约，这里的数字要谨慎看。`,
   a_prev: n => `近一年这里这种房子的租约太少，用前一年本区的 ${n} 份租约，按本区两室房租的涨幅换算。`,
-  a_tm: (d, n, mn, p25, md) => `市中心三室以上的押金登记里混有按单间出租的学生公寓，明显偏低（一、两室和 Trade Me 对得上）。这里按 ${d} Trade Me 市中心 ${n} 套在租房源校准，标题取四分之一价位（偏实惠的刚需档；贵的多是滨水豪宅，而且便宜的房子租得快、挂不久），再按本区两室房租比市中心平均贵或便宜多少调整：最便宜 $${mn}，四分之一在 $${p25} 以下，一半在 $${md} 以下。`, rent_more: '数据是怎么处理的',
-  rent_note: (f, p, b) => `租金：Tenancy Services 押金登记数据（${f} 至 ${p} 季度），按 Stats NZ 的 SA2 街区统计中位数，成交少于 5 份的街区官方不公布。1 卧的近一年数据因登记系统迁移而失真，改用 ${b} 的数据并按街区整体租金变化换算。租约少于 12 份、混有按单间签约的学生公寓、或“房间更多反而更便宜”的数字不采用，改按附近住房类型相近的区域估算（公寓区只看 1–2 km 内，取加权中位数；本区有相邻大小的房子时，再按相似街区的大小比例换算，两者取平均）。比全城和本区两室都便宜很多的“一室”（学生宿舍单间或公屋）不采用。近一年某种房子租约太少、但前一年够多的，用本区前一年的数据按两室涨幅换算（回测误差中位数 3.1%）。一年里新签租约不到 15 份的街区不显示房租。登记系统迁移后，公寓为主的街区有很多公寓被登记成独立屋，所以这些街区不显示“独立屋”房租。估算的数字前面标“约”。`,
+  a_tm: (d, n, mn, p25, md, p75, wn, wlo, whi, wmd) => `市中心三室以上的押金登记里混有按单间出租的学生公寓，明显偏低（一、两室和 Trade Me 对得上）。这里按 ${d} Trade Me 市中心内城街区 ${n} 套在租房源的中位数校准（最便宜 $${mn}，中间一半在 $${p25}–$${p75}，中位数 $${md}），再按本区两室房租与内城中位数的比值做阻尼微调。` + (wn ? `滨水区、核心塔楼（Wynyard、Quay St、Commerce St、8 Albert St）和 $1,400 以上的豪宅另算：${wn} 套挂牌在 $${wlo}–$${whi}（中位数 $${wmd}）。` : ''), rent_more: '数据是怎么处理的',
+  rent_note: (f, p, b) => `租金：Tenancy Services 押金登记数据（${f} 至 ${p} 季度），按 Stats NZ 的 SA2 街区统计中位数，成交少于 5 份的街区官方不公布。1 卧的近一年数据因登记系统迁移而失真，改用 ${b} 的数据并按街区整体租金变化换算。租约少于 12 份、混有按单间签约的学生公寓、或“房间更多反而更便宜”的数字不采用，改按附近住房类型相近的区域估算（公寓区只看 1–2 km 内，取加权中位数；本区有相邻大小的房子时，再按相似街区的大小比例换算，两者取平均）。市中心三室及以上因押金普遍混有按间分租，按 Trade Me 市中心挂牌拆成内城组与“滨水和豪宅”组（滨水塔楼和每周 $1,400 以上的放后一组）：内城街区取内城挂牌中位数并按本区两室租金水平做阻尼微调（系数封顶 0.85–1.15）；滨水街区若无本区足够租约，直接取滨水组中位数作粗估并给出无分布中位数置信区间。比全城和本区两室都便宜很多的“一室”（学生宿舍单间或公屋）不采用。近一年某种房子租约太少、但前一年够多的，用本区前一年的数据按两室涨幅换算（回测误差中位数 3.1%）。一年里新签租约不到 15 份的街区不显示房租。登记系统迁移后，公寓为主的街区有很多公寓被登记成独立屋，所以这些街区不显示“独立屋”房租。估算或校准的数字前面标“约”。每一步对照的学术文献见 <a href="https://github.com/wyb-070110/uoa-commute-map/blob/main/METHODS.md" target="_blank" rel="noopener">METHODS.md</a>。`,
   v_find: '找路', v_routes: '查线路', v_time: '按时间找', v_tmap: '最晚出门地图', v_route: '线路',
   c_arr: '几点要到', c_day: '哪天', c_buf: '想早到', c_walk: '走到车站', c_speed: '走路速度', c_modes: '坐什么车',
   d_w: '工作日', d_s: '周六', d_u: '周日',
@@ -599,9 +606,9 @@ zh: {
   find_get: ['最晚几点出门，坐哪一班', '走到哪个站、要走几分钟', '下课后还有几班车回家', '每周大概花多少车费'],
   tmap_h: '在地图上点你住的地方', tmap_d: '街道颜色就是要比到校时间提前几分钟出门。',
   routes_h: '下面每条线都能直达 City Campus。点一条看详情。',
-  sec_train: '火车', sec_central: '中区', sec_north: '北岸', sec_east: '东区', sec_link: 'Link 环线',
+  sec_train: '火车', sec_central: '中区', sec_north: '北岸', sec_east: '东区', sec_link: 'Link 环线', sec_ferry: '渡轮（不推荐：受天气影响、班次少）',
   freq: '高频', stops_n: n => `${n} 个站`, peak_short: h => `高峰 ${h}`,
-  legend: '图例', lg_lines: '线路颜色', lg_bus: '公交：每条走廊一种颜色，同一条路上的线同色；线号看标签', lg_train: '火车（AT 官方色）', lg_link: 'Link 环线（AT 官方色）', lg_thick: '粗线：高频，15 分钟内一班', lg_zone: '显示商圈 / 工业区',
+  legend: '图例', lg_lines: '线路颜色', lg_bus: '公交：每条走廊一种颜色，同一条路上的线同色；线号看标签', lg_train: '火车（AT 官方色）', lg_link: 'Link 环线（AT 官方色）', lg_ferry: '渡轮（虚线，不推荐）', lg_thick: '粗线：高频（工作日高峰和白天都至少每 15 分钟一班，参照 AT 高频网络标准）', lg_zone: '显示商圈 / 工业区',
   lead_t: a => `比 ${a} 提前几分钟出门`, walk_t: '走到最近车站要几分钟', mode_lead: '最晚出门', mode_walk: '步行到站',
   k_transit: '坐车可达的街道', k_walk: '离校 1.5 km 内，直接走', k_zone: '商圈、工业区：无住处', k_path: '你选的步行路线',
   k_route: '住在这些街道、坐这条线：最晚出门',
@@ -626,7 +633,9 @@ zh: {
   stops_h: n => `开往 City Campus 的 ${n} 个上车站`, ride_lbl: n => `乘车 ${n} 分`,
   board_by: '最晚上车', too_late: '赶不上', campus_end: 'City Campus', campus_sub: (n, m) => `在 ${n} 下车，步行约 ${m} 分`,
   route_hint: '点地图上的街区，只用这条线算出门时间；点站名看站点详情。',
-  kind_train: '火车站', kind_bus: '公交站',
+  kind_train: '火车站', kind_bus: '公交站', kind_ferry: '渡轮码头',
+  ferry_warn: m => `不推荐：渡轮受天气影响（大风大浪会延误或停航），班次少，错过一班要等很久；下船后还要从 Downtown Ferry Terminal 走约 ${m} 分钟到学校。船票不按公交和火车的分区算，价格见 AT 渡轮票价页。`,
+  ferry_alt: '渡轮 · 不推荐', mex_note: 'MEX 是私人运营的快巴（Mahu City Express），不能用 AT HOP，也没有学生价：单程 $19.50，周票 $140（7 天内 10 次）。',
   th_line: '线路', th_by: '最晚上车', th_campus: '到校', th_fl: '首 / 末', th_peak: '高峰', th_get: '下车站',
   catch_note: (v, T) => `洋红色街道：按 ${v} m/分 走 ${T} 分钟能到这个站。`,
   pc_board: (b, c) => `最晚 <b class="big">${b}</b> 上车 → ${c} 到校`, pc_late: '赶不上这个时间', pc_meta: (f, l, p) => `首 ${f} · 末 ${l} · 高峰 ${p}`,
@@ -641,7 +650,7 @@ zh: {
 },
 en: {
   title: 'UoA Commute Map', loading: 'Loading street network and timetables…',
-  sub: (nb, nt) => `${nb} bus and ${nt} train lines reach City Campus with no transfer.`,
+  sub: (nb, nt, nf) => `${nb} bus and ${nt} train lines reach City Campus with no transfer${nf ? `, plus ${nf} ferry routes (not recommended)` : ''}.`,
   search_ph: 'Search an address, stop name or number', search_btn: 'Search',
   e_find: 'Plan a trip', e_find_d: 'From home to campus: the latest time to leave and which trip to take',
   e_routes: 'Browse lines', e_routes_d: 'First and last trips, frequency and stops for every direct line',
@@ -666,7 +675,7 @@ en: {
   a_last_home: h => `Last ride home <b>${h}</b>`, a_walk_home: 'Close to campus: you can walk home any time',
   out_h: 'Where you can ride to from here (beyond the city)', out_to: d => / loop$/.test(d) ? d : `to ${d}`, out_daily: n => `about ${n} a day`, tr_pref: 'Train ', out_stn: (st, m) => `${m} min walk to ${st} station`, te_huia: 'Te Huia (intercity)', out_loop: n => `${n} loop`, a_lead_walk: b => `${b} min walk from the closest streets`, out_sub: (hw, wm) => `${hw} · ${wm} min walk to the stop`, out_none: 'No direct lines from nearby to places beyond the city.', out_note: 'All of these stop nearby; going out of town, board on the other side of the road.', a_no_home: d => `No direct ride home on a ${d}`,
   a_fare: v => `+ ${v}/wk fare each`, a_fare_walk: 'Walk to campus, no fares', fare_short: v => `+ ${v} fare`,
-  fare_wk: v => `Weekly fare about ${v} (tertiary AT HOP card)`, fare_walk: 'Walk to campus, no fares',
+  fare_wk: v => `Weekly fare about ${v} (tertiary AT HOP card)`, fare_wk_priv: v => `Weekly fare about ${v} (MEX weekly pass, no AT HOP)`, fare_walk: 'Walk to campus, no fares',
   fare_note: (u, d, cap) => `Fares assume a registered tertiary AT HOP card, 5 weekdays return (10 trips, capped at $${cap}/week). Source: <a href="${u}" target="_blank" rel="noopener">Auckland Transport fares</a> (checked ${d}).`,
   tm_btn: 'Listings on Trade Me', tm_ask: 'Ask when viewing:', tm_q: ['Does the rent include water or internet?', 'Is it furnished?', 'Is there a lawn you have to mow?'], approx: '~', walk_short: 'walk to campus',
   home_h: 'Getting home', c_end: 'Class ends',
@@ -679,7 +688,8 @@ en: {
   match_none: 'Loosen the budget or the commute a little; the near misses below are close.', top: 'Best picks',
   near_h: 'Almost fits', over_rent: v => `$${v} over`, over_time: m => `${m} min longer`,
   est: 'est.', nodata: 'no data', cant_most: 'most streets too late',
-  a_kick: 'Area', a_rent: 'Median weekly rent', a_range: (l, u) => `half between $${l} and $${u}`, a_bonds: (n, est) => est ? `estimated from ${n} one-bedroom leases` : `${n} leases in the last year`,
+  a_kick: 'Area', a_rent: 'Median weekly rent', a_rent_tm: (b, cap) => `Median weekly rent <span class="nw">(inner-city ${b}${cap ? `, luxury over $${cap} counted apart` : ''})</span>`, a_rent_rough: 'Median weekly rent <span class="nw">(rough estimate)</span>',
+  a_range: (l, u) => `middle half $${l}–$${u}`, a_range_ci: (l, u, cov) => `rough · ${cov}% median CI $${l}–$${u}`, a_bonds: (n, est) => est ? `estimated from ${n} one-bedroom leases` : `${n} leases in the last year`,
   a_lead: 'Getting to campus', a_lead_sub: (b, c) => `${b} min from the closest streets · ${c}% of streets can get there on time`, a_go: 'See the commute', a_near: n => `Too few leases of this kind here, or mixed with per-room student leases, so this is estimated from ${n} nearby areas with a similar housing mix`, a_none: 'Not enough leases of this size here to show a rent.',
   a_nr: 'Very few new private leases here in the last year (typical of industrial, retail or rural land, or areas mostly of state housing), so there is no reliable rent to show. Try a neighbouring area.', nr_short: 'almost no rentals',
   mix_apt: p => `Mostly apartments (about ${p}%)`, mix_house: 'Mostly houses', mix_both: p => `Apartments and houses (about ${p}% apartments)`,
@@ -690,16 +700,17 @@ en: {
   h_first: 'mainly first-year', h_contract: c => `Contract: ${c}`, h_for: e => `Open to: ${e}`, h_price: (a, b) => a === b || b == null ? `$${a}/wk` : `$${a}–$${b}/wk`, h_noprice: 'price on the official site',
   h_note: d => `Hall details from each hall's official site (checked ${d}); prices are per person per week, change every year, and applications and deadlines are as on the official site.`, lg_hall: 'Student halls (U UoA · A AUT · L UniLodge)',
   lg_rent: (n, b) => `Weekly rent against your $${b} budget · ${n}`, lg_out: 'Commute longer than your limit', lg_near: 'Almost (up to 10% over budget or 10 min over)', lg_under: '← within budget', lg_over: 'over budget →', cmp_rt: 'Type', home_pm_cmp: 'Trips home are only listed from 15:00; earlier class ends are treated as 15:00.', lg_nd: 'No data / almost no rentals', lg_sel: 'Selected area',
-  rent_short: 'Rents are each area\'s median from the last year of Tenancy Services bond records; figures marked "~" are estimated. City Centre 3+ bedrooms are checked against Trade Me listings.',
-  a_thin: (b, n, pr, lo, hi, cov) => `Few ${b} homes in the City Centre: Trade Me lists only ${n} right now (${pr}). That is too few for a firm figure, so this is a rough guess: from these listings there is a ${cov}% chance the median rent lies between $${lo} and $${hi}, and the real figure may be hundreds off.`,
+  rent_short: 'Rents are each area\'s median weekly rent (from the last year of Tenancy Services bond records, or calibrated to Trade Me listing medians for City Centre 3+ bedrooms where bond data mixes in room lets); figures marked "~" are estimated.',
+  a_thin: (b, n, pr, lo, hi, cov) => `Few ${b} homes in the City Centre: Trade Me lists only ${n} right now (${pr}). That is too few for a firm figure, so this is a rough guess: from these listings there is ${cov >= 80 && cov < 90 ? 'an' : 'a'} ${cov}% chance the median rent lies between $${lo} and $${hi}, and the real figure may be hundreds off.`,
+  a_thin_wf: (b, n, pr, lo, hi, cov) => `Few ${b} listings on the City Centre waterfront, downtown towers and luxury over $1,400 a week: Trade Me lists ${n} right now (${pr}). Rather than scaling inner-city rents, this uses the waterfront median directly as a rough estimate: distribution-free, there is ${cov >= 80 && cov < 90 ? 'an' : 'a'} ${cov}% chance the true median lies between $${lo} and $${hi}.`,
   bed_name: h => h >= 5 ? '5+ bedroom' : h + '-bedroom',
   sug_h: 'Better options', sug_d: 'Areas outside the City Centre that fit your budget and commute limit:', sug_none: 'Nothing outside the City Centre fits these settings either. You could:',
   sug_few: n => `Only ${n} areas in Auckland have rent data for this size, and none fits these settings. The closest ones that do:`, sug_smaller: 'Try "4" people to see 4-bedroom homes: there are far more of them',
   sug_bud: (x, m) => `raise the budget to $${x}/wk: 3 areas within ${m} min`, sug_lead: (m, b) => `allow ${m} min to campus: 3 areas within $${b}`,
   a_jump: (a, b) => `Careful: since the bond system migration, new leases here went from about ${a} to about ${b} a quarter, possibly including leases filed from other areas. Treat these figures with care.`,
   a_prev: n => `Too few leases of this size here in the last year, so this uses the area's own ${n} leases from the year before, moved by its 2-bedroom rent change.`,
-  a_tm: (d, n, mn, p25, md) => `City Centre bond records for 3+ bedrooms include student flats let room by room and run low (1-2 bedrooms match Trade Me). This is checked against ${n} City Centre listings on Trade Me on ${d}; the headline is the lower quartile (the affordable tier: the dear ones are mostly waterfront towers, and cheap places let fast so stay listed briefly), adjusted by how this area's 2-bedrooms compare with the City Centre's: cheapest $${mn}, a quarter at or under $${p25}, half at or under $${md}.`, rent_more: 'How the data is handled',
-  rent_note: (f, p, b) => `Rents: Tenancy Services bond data (quarters ${f} to ${p}), medians by Stats NZ SA2 area; areas with fewer than 5 bonds are withheld. One-bedroom data for the last year is distorted by the bond system migration, so it uses ${b} scaled by each area's overall rent change. Figures from fewer than 12 leases, mixed with per-room student leases, or where a bigger home is cheaper than a smaller one are replaced by an estimate from nearby areas with a similar housing mix (apartment areas only look 1–2 km out; weighted median, averaged with the area's own next size scaled by those areas' size ratio). "One-bedroom" figures far below the city's and the area's two-bedrooms (rooms in halls, social rents) are not used. Where a size has too few leases in the last year but enough the year before, the area's own previous year is used, moved by its 2-bedroom rent change (backtest median error 3.1%). Areas with fewer than 15 new leases a year show no rent. Since the bond system migration many apartments are filed as houses, so apartment areas show no "house" rents. Estimates are marked "~".`,
+  a_tm: (d, n, mn, p25, md, p75, wn, wlo, whi, wmd) => `City Centre bond records for 3+ bedrooms include student flats let room by room and run low (1–2 bedrooms match Trade Me). This is calibrated to the median of ${n} inner-city listings on Trade Me on ${d} (cheapest $${mn}, middle half $${p25}–$${p75}, median $${md}), damped by how this area's 2-bedrooms compare with the inner-CBD median.` + (wn ? ` Waterfront and downtown towers (Wynyard, Quay St, Commerce St, 8 Albert St) and anything over $1,400 are counted separately: ${wn} listings at $${wlo}–$${whi} (median $${wmd}).` : ''), rent_more: 'How the data is handled',
+  rent_note: (f, p, b) => `Rents: Tenancy Services bond data (quarters ${f} to ${p}), medians by Stats NZ SA2 area; areas with fewer than 5 bonds are withheld. One-bedroom data for the last year is distorted by the bond system migration, so it uses ${b} scaled by each area's overall rent change. Figures from fewer than 12 leases, mixed with per-room student leases, or where a bigger home is cheaper than a smaller one are replaced by an estimate from nearby areas with a similar housing mix (apartment areas only look 1–2 km out; weighted median, averaged with the area's own next size scaled by those areas' size ratio). In the City Centre, 3+ bedroom bonds mix in room-by-room student lets, so Trade Me listings are split into inner-city streets and a waterfront-and-luxury group (waterfront towers and anything over $1,400 a week): inner-city areas take the inner-city median damped by each area's 2-bedroom rent ratio (capped to 0.85–1.15), while waterfront areas without enough clean leases of their own use the waterfront median directly as a rough estimate with a distribution-free confidence interval. "One-bedroom" figures far below the city's and the area's two-bedrooms (rooms in halls, social rents) are not used. Where a size has too few leases in the last year but enough the year before, the area's own previous year is used, moved by its 2-bedroom rent change (backtest median error 3.1%). Areas with fewer than 15 new leases a year show no rent. Since the bond system migration many apartments are filed as houses, so apartment areas show no "house" rents. Estimates are marked "~". The literature each step was checked against is in <a href="https://github.com/wyb-070110/uoa-commute-map/blob/main/METHODS.md" target="_blank" rel="noopener">METHODS.md</a>.`,
   v_find: 'Plan a trip', v_routes: 'Lines', v_time: 'Search by time', v_tmap: 'Leave-by map', v_route: 'Line',
   c_arr: 'Arrive by', c_day: 'Day', c_buf: 'Arrive early by', c_walk: 'Walk to stop', c_speed: 'Walking pace', c_modes: 'Travel by',
   d_w: 'Weekday', d_s: 'Saturday', d_u: 'Sunday',
@@ -712,9 +723,9 @@ en: {
   find_get: ['The latest time to leave and the trip to catch', 'Which stop to walk to, and how long it takes', 'Trips home after class', 'Roughly what you spend on fares each week'],
   tmap_h: 'Tap where you live on the map', tmap_d: 'Street colour shows how many minutes before class you need to leave.',
   routes_h: 'Every line below reaches City Campus directly. Tap one for details.',
-  sec_train: 'Trains', sec_central: 'Central', sec_north: 'North Shore', sec_east: 'East', sec_link: 'Link buses',
+  sec_train: 'Trains', sec_central: 'Central', sec_north: 'North Shore', sec_east: 'East', sec_link: 'Link buses', sec_ferry: 'Ferries (not recommended: weather, few sailings)',
   freq: 'Frequent', stops_n: n => `${n} stops`, peak_short: h => `peak ${h}`,
-  legend: 'Legend', lg_lines: 'Line colours', lg_bus: 'Buses: one colour per corridor, lines on the same road share it; route numbers on the tags', lg_train: 'Trains (AT colours)', lg_link: 'Link buses (AT colours)', lg_thick: 'Thick line: frequent, every 15 min or better', lg_zone: 'Show shopping / industrial areas',
+  legend: 'Legend', lg_lines: 'Line colours', lg_bus: 'Buses: one colour per corridor, lines on the same road share it; route numbers on the tags', lg_train: 'Trains (AT colours)', lg_link: 'Link buses (AT colours)', lg_ferry: 'Ferries (dashed, not recommended)', lg_thick: 'Thick line: frequent (weekday peak and daytime both every 15 min or better, after AT\'s frequent-network standard)', lg_zone: 'Show shopping / industrial areas',
   lead_t: a => `Minutes before ${a} you leave`, walk_t: 'Minutes to walk to the nearest stop', mode_lead: 'Leave by', mode_walk: 'Walk to stop',
   k_transit: 'Streets served by transit', k_walk: 'Within 1.5 km: just walk', k_zone: 'Shops / industry: no homes', k_path: 'Your walking route',
   k_route: 'Live here, take this line: leave by',
@@ -739,7 +750,9 @@ en: {
   stops_h: n => `${n} stops towards City Campus`, ride_lbl: n => `${n} min ride`,
   board_by: 'board by', too_late: 'too late', campus_end: 'City Campus', campus_sub: (n, m) => `get off at ${n}, about ${m} min walk`,
   route_hint: 'Tap a street to plan with this line only. Tap a stop for its details.',
-  kind_train: 'Train station', kind_bus: 'Bus stop',
+  kind_train: 'Train station', kind_bus: 'Bus stop', kind_ferry: 'Ferry wharf',
+  ferry_warn: m => `Not recommended: ferries are at the mercy of the weather (delays or cancellations in strong wind and swell), sail rarely, and a missed one means a long wait; from the Downtown Ferry Terminal it is still about ${m} min on foot to campus. Ferry fares are not part of the bus and train zones; see AT's ferry fares page.`,
+  ferry_alt: 'ferry · not recommended', mex_note: 'MEX is a privately run express coach (Mahu City Express): no AT HOP and no student fares. Single $19.50, weekly pass $140 (10 trips in 7 days).',
   th_line: 'Line', th_by: 'Board by', th_campus: 'On campus', th_fl: 'First / last', th_peak: 'Peak', th_get: 'Get off at',
   catch_note: (v, T) => `Magenta streets: within a ${T}-minute walk of this stop at ${v} m/min.`,
   pc_board: (b, c) => `Board by <b class="big">${b}</b> → on campus ${c}`, pc_late: 'Too late for your time', pc_meta: (f, l, p) => `first ${f} · last ${l} · peak ${p}`,
@@ -765,16 +778,16 @@ const ymd = x => x && x.length === 8 ? `${x.slice(0, 4)}-${x.slice(4, 6)}-${x.sl
 // ================= lines: AT sector colours =================
 const NORTH = new Set(['82', '802', '923', '924', '931', '933', '939', '866', '966', 'MEX', 'NX2']), EAST = new Set(['70', '70H', '72X']);
 const LINKC = { CTY: '#E30613', INN: '#56AF31', OUT: '#F39200' };
-const SECTC = { central: '#2AA9E0', north: '#1F5FB4', east: '#F5B301', link: '#56AF31', train: '#D52923' };
-const SECORD = ['train', 'central', 'north', 'east', 'link'];
+const SECTC = { central: '#2AA9E0', north: '#1F5FB4', east: '#F5B301', link: '#56AF31', train: '#D52923', ferry: '#00B1BF' };
+const SECORD = ['train', 'central', 'north', 'east', 'link', 'ferry'];
 const inkCol = () => (document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark' ? '#D9DDE3' : '#2B3038';
 // one colour per corridor (lines sharing a road share a colour); chosen so corridors that run
 // side by side never look alike. Links and trains keep AT's own colours. New routes fall back to the sector colour.
 const CORRC = { '101': '#5A6E8F', '22N': '#7048C8', '22R': '#7048C8', '24B': '#8B5A2B', '24R': '#8B5A2B', '25B': '#1EA5E0', '25L': '#1EA5E0', '252': '#1EA5E0', '253': '#1EA5E0', '27H': '#C9A000', '27T': '#C9A000', '27W': '#C9A000', '30': '#1F6FD6', '295': '#1EA5E0', '309': '#7048C8', '309X': '#7048C8', '321': '#C9A000', '755': '#0E9E8F', '75': '#1F6FD6', '70': 'ink', '70H': 'ink', '72X': 'ink', '82': '#1EA5E0', '802': '#C9A000', '923': '#7048C8', '924': '#7048C8', '931': 'ink', '933': 'ink', '939': 'ink', '866': '#0E9E8F', '966': '#0E9E8F', 'NX2': '#5A6E8F', 'MEX': '#8B5A2B' };   // 'ink' = charcoal on the light map, light grey on the dark one
 R.forEach(r => {
-  r.sec = r.m === 'train' ? 'train' : LINKC[r.n] ? 'link' : NORTH.has(r.n) ? 'north' : EAST.has(r.n) ? 'east' : 'central';
+  r.sec = r.m === 'train' ? 'train' : r.m === 'ferry' ? 'ferry' : LINKC[r.n] ? 'link' : NORTH.has(r.n) ? 'north' : EAST.has(r.n) ? 'east' : 'central';
   r.ink = CORRC[r.n] === 'ink';
-  r.col = r.m === 'train' ? (r.c || '#D52923') : LINKC[r.n] || (r.ink ? inkCol() : CORRC[r.n]) || SECTC[r.sec];
+  r.col = r.m === 'train' ? (r.c || '#D52923') : r.m === 'ferry' ? (r.c || SECTC.ferry) : LINKC[r.n] || (r.ink ? inkCol() : CORRC[r.n]) || SECTC[r.sec];
   r.fq = r.m === 'train' || /^\d{2}[A-Z]?$/.test(r.n) || ['CTY', 'INN', 'OUT', 'NX2'].includes(r.n);
 });
 const lum = h => { const n = parseInt(h.slice(1), 16); return (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; };
@@ -826,14 +839,16 @@ function routeStats(ri, d) {
   const best = c.filter(x => x.n >= maxN * .95).sort((a, b) => b.pk - a.pk || b.mr - a.mr)[0];
   return best && best.n ? { ref: best.si, s: depStats(rowOf(best.si, ri).d[d]) } : { ref: c.length ? c[0].si : null, s: null };
 }
-// frequent = a bus at least every 15 min in the weekday peak or daytime at its busiest stop (trains always)
-R.forEach((r, i) => { if (r.m === 'train') return; const x = routeStats(i, 'w').s; r.fq = !!x && (((x.peak && x.peak.med) || 99) <= 15 || ((x.off && x.off.med) || 99) <= 15); });
+// frequent = AT's frequent-network standard (every 15 min or better, 7am-7pm): on weekdays both the morning peak and
+// the daytime must run every 15 min. AT also asks this of weekends; per-line data would wrongly drop paired lines
+// such as 25B + 25L (each every 20 min at weekends, every 10 together), so weekends are not required here.
+R.forEach((r, i) => { const x = routeStats(i, 'w').s; r.fq = r.m !== 'ferry' && !!x && ((x.peak && x.peak.med) || 99) <= 15 && ((x.off && x.off.med) || 99) <= 15; });
 const hwTxt = h => !h || h.n === 0 ? t('nosvc') : h.n === 1 ? t('once') : (h.hi - h.lo <= 2 ? t('every', h.med) : t('about', h.med));
 
 // ================= state additions =================
 st.view = 'home'; st.route = null; st.modes = 'all'; st.condOpen = false; st.zones = true;
 try { const o = JSON.parse(localStorage.getItem('uoa3') || '{}'); if (o.modes) st.modes = o.modes; if (o.zones === false) st.zones = false; } catch (e) {}
-const applyModes = () => { st.on = new Set(R.map((_, i) => i).filter(i => st.modes === 'all' || (st.modes === 'train') === (R[i].m === 'train'))); };
+const applyModes = () => { st.on = new Set(R.map((_, i) => i).filter(i => st.modes === 'all' || R[i].m === st.modes)); };   // ferries only under "all"
 applyModes();
 const activeSet = () => st.view === 'route' ? new Set([st.route]) : st.on;
 const stopL = new Float64Array(S.length);
@@ -1082,7 +1097,8 @@ function placePoint(la, lo, quiet) {
     w += sd; if (w <= MAXW) homeStops.push({ hi, w });
   });
   const Tm = st.T * st.v, inT = opts.filter(o => o.w <= Tm).sort((a, b) => b.best.leave - a.best.leave), outT = opts.filter(o => o.w > Tm).sort((a, b) => a.w - b.w);
-  const list = inT.slice(0, 6).concat(inT.length < 3 ? outT.slice(0, 3 - inT.length) : []).sort((a, b) => b.best.leave - a.best.leave);
+  const isF = o => R[o.best.ri].m === 'ferry';
+  const list = inT.slice(0, 6).concat(inT.length < 3 ? outT.slice(0, 3 - inT.length) : []).sort((a, b) => isF(a) - isF(b) || b.best.leave - a.best.leave);
   st.pt = { la, lo, opts: list, homeStops, ex, label }; st.opt = Math.max(0, list.findIndex(o => o.si === prevSi));
   drawPt();
 }
@@ -1129,21 +1145,22 @@ function prevTrip(r) { const x = r.row.d[st.day]; for (let k = r.k - 1; k >= 0; 
 // ================= map layers =================
 const campus = L.polygon(B.campus.map(r => [r]), { color: C.ink, weight: 1, fillColor: C.ink, fillOpacity: .78, interactive: false }).addTo(map);
 L.tooltip({ permanent: true, direction: 'center', className: 'camp' }).setLatLng([-36.8515, 174.7700]).setContent('UoA').addTo(map);
-const uLayer = L.layerGroup(U.map(u => L.circleMarker(u.p, { radius: 3, color: C.ink, weight: 1, fillColor: C.ink, fillOpacity: 1, bubblingMouseEvents: false }).bindTooltip(() => t('tip_alight', esc(u.n), Math.ceil(u.w / st.v)))));
+const uLayer = L.layerGroup(U.filter(u => u.w <= 700).map(u => L.circleMarker(u.p, { radius: 3, color: C.ink, weight: 1, fillColor: C.ink, fillOpacity: 1, bubblingMouseEvents: false }).bindTooltip(() => t('tip_alight', esc(u.n), Math.ceil(u.w / st.v)))));
 const uSync = () => { const on = map.getZoom() >= 15 && st.view !== 'rent' && st.view !== 'compare'; if (on !== map.hasLayer(uLayer)) on ? uLayer.addTo(map) : map.removeLayer(uLayer); };
 map.on('zoomend', uSync); uSync();   // drop-off stops only when zoomed in: at city zoom they merge into a black blob
 const isTrain = i => R[i].m === 'train';
+const kindOf = s => s.f ? t('kind_ferry') : s.t ? t('kind_train') : t('kind_bus');
 let popRoute = null;
 map.createPane('lines').style.zIndex = 398;
 const lineR = L.canvas({ pane: 'lines', tolerance: 8 });   // generous tap area for lines only; stops keep a tight one
 const casing = R.map(r => L.polyline(r.lines, { renderer: lineR, color: '#fff', weight: 9, opacity: 0, interactive: false }).addTo(map));
-const rLayers = R.map((r, i) => L.polyline(r.lines, { renderer: lineR, color: r.col, weight: 3, opacity: .9, interactive: false, bubblingMouseEvents: false, lineCap: 'round' })
+const rLayers = R.map((r, i) => L.polyline(r.lines, { renderer: lineR, color: r.col, weight: 3, opacity: .9, interactive: false, bubblingMouseEvents: false, lineCap: 'round', dashArray: r.m === 'ferry' ? '2 7' : null })
   .on('click', e => openRoutePopup(i, e.latlng))
   .on('mouseover', () => { if ((st.view === 'home' || st.view === 'routes') && st.hl !== i) { st.hl = i; styleMap(); } })
   .on('mouseout', () => { if (st.hl === i && popRoute !== i) { st.hl = null; styleMap(); } })
   .addTo(map));
 const sLayers = S.map((s, i) => L.circleMarker(s.p, { radius: 3, color: C.ink, weight: 1.5, fillColor: '#fff', fillOpacity: 1, bubblingMouseEvents: false })
-  .bindTooltip(() => `${s.t ? t('kind_train') + ' · ' : ''}${esc(s.n)} <span style="opacity:.6">#${esc(s.id)}</span><br>${stopL[i] > -Infinity ? t('tip_board', fmtT(stopL[i])) : t('too_late')}`, { sticky: true })
+  .bindTooltip(() => `${s.t || s.f ? kindOf(s) + ' · ' : ''}${esc(s.n)} <span style="opacity:.6">#${esc(s.id)}</span><br>${stopL[i] > -Infinity ? t('tip_board', fmtT(stopL[i])) : t('too_late')}`, { sticky: true })
   .on('click', () => openStop(i)).addTo(map));
 let pin = null, path = null;
 const savedLayer = L.layerGroup();
@@ -1225,7 +1242,7 @@ function legendUI() {
       <li><span class="hs shop" style="width:11px;height:12px"></span><span class="hs ind" style="width:11px;height:12px;margin-left:-6px"></span>${t('k_zone')}</li><li>${dots('var(--mag)', 6)}${t('k_path')}</li></ul>${zoneBox}` +
       (v === 'tmap' ? `<p class="lgs">${lastStat}</p>` : '');
   } else {
-    b.innerHTML = `<p class="lgt">${t('lg_lines')}</p><ul class="keys"><li><span class="sw" style="background:linear-gradient(90deg,#97C93D 50%,#D52923 50%)"></span>${t('lg_train')}</li><li><span class="sw" style="background:linear-gradient(90deg,#E30613 33%,#56AF31 33% 66%,#F39200 66%)"></span>${t('lg_link')}</li><li style="align-items:flex-start"><span class="sw" style="margin-top:6px;background:linear-gradient(90deg,${['#1F6FD6', '#7048C8', '#8B5A2B', '#C9A000', '#0E9E8F'].map((c, i, a) => `${c} ${i / a.length * 100}% ${(i + 1) / a.length * 100}%`).join(',')})"></span>${t('lg_bus')}</li>
+    b.innerHTML = `<p class="lgt">${t('lg_lines')}</p><ul class="keys"><li><span class="sw" style="background:linear-gradient(90deg,#97C93D 50%,#D52923 50%)"></span>${t('lg_train')}</li><li><svg width="22" height="8" aria-hidden="true"><line x1="2" y1="4" x2="20" y2="4" stroke="#00B1BF" stroke-width="3" stroke-dasharray="2 4" stroke-linecap="round"/></svg>${t('lg_ferry')}</li><li><span class="sw" style="background:linear-gradient(90deg,#E30613 33%,#56AF31 33% 66%,#F39200 66%)"></span>${t('lg_link')}</li><li style="align-items:flex-start"><span class="sw" style="margin-top:6px;background:linear-gradient(90deg,${['#1F6FD6', '#7048C8', '#8B5A2B', '#C9A000', '#0E9E8F'].map((c, i, a) => `${c} ${i / a.length * 100}% ${(i + 1) / a.length * 100}%`).join(',')})"></span>${t('lg_bus')}</li>
       <li><svg width="22" height="8" aria-hidden="true"><line x1="2" y1="4" x2="20" y2="4" stroke="var(--soft)" stroke-width="5" stroke-linecap="round"/></svg>${t('lg_thick')}</li></ul>` + (v === 'find' ? zoneBox : '');
   }
   const zt = $('zt'); if (zt) zt.onchange = () => { st.zones = zt.checked; save(); styleMap(); };
@@ -1319,7 +1336,8 @@ function evalPlace(la, lo) {
   });
   const inT = opts.filter(o => o.w <= Tm).sort((a, b) => b.best.leave - a.best.leave);
   const outT = opts.filter(o => o.w > Tm).sort((a, b) => a.w - b.w);
-  const list = inT.slice(0, 6).concat(inT.length < 3 ? outT.slice(0, 3 - inT.length) : []).sort((a, b) => b.best.leave - a.best.leave);
+  const isF = o => R[o.best.ri].m === 'ferry';
+  const list = inT.slice(0, 6).concat(inT.length < 3 ? outT.slice(0, 3 - inT.length) : []).sort((a, b) => isF(a) - isF(b) || b.best.leave - a.best.leave);
   const o = list[0] || null, ht = homeTrips(homeStops);
   if (!o) return { none: true, rent, areaName, ht };
   return { leave: o.best.leave, doorMin: o.best.campus - o.best.leave, walkMin: o.wm, overWalk: o.w > Tm, ri: o.best.ri, fare: weeklyFare(S[o.si], o.best.ri), rent, areaName, ht };
@@ -1439,7 +1457,7 @@ function showSavedOnMap(idx) {
 
 function stopTableHTML(si) {
   const s = S[si], rows = s.E.filter(r => activeSet().has(r.ri)).map(r => [r, latest(r), depStats(r.d[st.day])]).sort((a, b) => (b[1] ? b[1].dep : -1e9) - (a[1] ? a[1].dep : -1e9));
-  return `<div class="rh"><p class="kick">${s.t ? t('kind_train') : t('kind_bus')} · ${t('arrive_kick', dayN(st.day), fmtT(st.arr))}</p><button type="button" class="lnk" id="clr">${t('clear')}</button></div>
+  return `<div class="rh"><p class="kick">${kindOf(s)} · ${t('arrive_kick', dayN(st.day), fmtT(st.arr))}</p><button type="button" class="lnk" id="clr">${t('clear')}</button></div>
     <h2>${esc(s.n)} <span class="id">#${esc(s.id)}</span></h2><p class="note">${t('catch_note', st.v, st.T)}</p>
     <div class="tbl"><table><thead><tr><th>${t('th_line')}</th><th class="n">${t('th_by')}</th><th class="n">${t('th_campus')}</th><th class="n">${t('th_fl')}</th><th class="n">${t('th_peak')}</th></tr></thead><tbody>` +
     rows.map(([r, l, ds]) => `<tr><td>${badge(r.ri, 'button')}</td>` + (l ? `<td class="n"><b>${fmtT(l.dep)}</b></td><td class="n">${fmtT(l.campus)}</td>` : `<td class="n" colspan="2">${t('too_late')}</td>`) +
@@ -1511,15 +1529,17 @@ function resultHTML() {
     <ol class="tl">
       <li class="ev"><time>${fmtT(b.leave)}</time><span class="mk"></span><div>${t('out')}</div></li>
       <li class="leg walk"><span></span><span class="mk"></span><div>${t('walkleg', o.wm, km(o.w), o.w > st.T * st.v)}</div></li>
-      <li class="ev"><time>${fmtT(b.dep)}</time><span class="mk"></span><div>${s.t ? t('kind_train') + ' ' : ''}<b>${esc(s.n)}</b> <span class="id">#${esc(s.id)}</span> <span class="nw">${t('board')} ${badge(b.ri, 'button')}</span></div></li>
+      <li class="ev"><time>${fmtT(b.dep)}</time><span class="mk"></span><div>${s.t || s.f ? kindOf(s) + ' ' : ''}<b>${esc(s.n)}</b> <span class="id">#${esc(s.id)}</span> <span class="nw">${t('board')} ${badge(b.ri, 'button')}</span></div></li>
       <li class="leg ride" style="--rc:${R[b.ri].col}"><span></span><span class="mk"></span><div>${t('ride', b.arr - b.dep, pv != null ? fmtT(pv) : null)}</div></li>
       <li class="ev"><time>${fmtT(b.arr)}</time><span class="mk"></span><div>${esc(U[b.al].n)} <span class="nw">${t('alight')}</span></div></li>
       <li class="leg walk"><span></span><span class="mk"></span><div>${t('walk2', awMin(b.al))}</div></li>
       <li class="ev end"><time>${fmtT(b.campus)}</time><span class="mk"></span><div>${t('arrive', st.buf)}</div></li>
     </ol>` +
-    (wf != null ? `<p class="note">${t('fare_wk', fmtMoney(wf))}</p>` : '') +
+    (R[b.ri].m === 'ferry' ? `<p class="note warnbox">${t('ferry_warn', awMin(b.al))}</p>` : '') +
+    (FARES && FARES.private && FARES.private[R[b.ri].n] ? `<p class="note">${t('mex_note')}</p>` : '') +
+    (wf != null ? `<p class="note">${t(FARES && FARES.private && FARES.private[R[b.ri].n] ? 'fare_wk_priv' : 'fare_wk', fmtMoney(wf))}</p>` : '') +
     (o.rs.length > 1 ? `<p class="note">${t('also')}${o.rs.slice(1, 4).map(r => `${badge(r.ri, 'button')} ${fmtT(r.dep)}`).join('　')}</p>` : '') +
-    (p.opts.length > 1 ? `<div class="alts"><h3>${t('others')}</h3>` + p.opts.map((q, i) => `<button type="button" class="alt" data-i="${i}" aria-pressed="${i === st.opt}"><time>${fmtT(q.best.leave)}</time>${badge(q.best.ri)}<span class="nm">${esc(S[q.si].n)}<i>${t('alt_sub', q.wm, q.w > st.T * st.v, fmtT(q.best.campus))}</i></span></button>`).join('') + '</div>' : '') +
+    (p.opts.length > 1 ? `<div class="alts"><h3>${t('others')}</h3>` + p.opts.map((q, i) => `<button type="button" class="alt" data-i="${i}" aria-pressed="${i === st.opt}"><time>${fmtT(q.best.leave)}</time>${badge(q.best.ri)}<span class="nm">${esc(S[q.si].n)}<i>${t('alt_sub', q.wm, q.w > st.T * st.v, fmtT(q.best.campus))}${R[q.best.ri].m === 'ferry' ? ' · ' + t('ferry_alt') : ''}</i></span></button>`).join('') + '</div>' : '') +
     homeHTML(p);
 }
 function routeHTML(ri) {
@@ -1548,7 +1568,7 @@ function routesHTML() {
 }
 function viewHTML() {
   const v = st.view, nT = R.filter(r => r.m === 'train').length;
-  if (v === 'home') return `<p class="sub">${t('sub', R.length - nT, nT)}</p><div class="pad" style="padding-top:0">${searchHTML()}</div>
+  if (v === 'home') return `<p class="sub">${t('sub', R.filter(r => r.m === 'bus').length, nT, R.filter(r => r.m === 'ferry').length)}</p><div class="pad" style="padding-top:0">${searchHTML()}</div>
     <div class="entries">${['find', 'routes', 'time', 'rent', 'compare'].map(k => `<button type="button" class="entry" data-go="${k}">${ICON[k]}<div><b>${t('e_' + k)}${k === 'compare' && saved.length ? ` (${saved.length})` : ''}</b><span>${k === 'compare' ? t('e_compare_d', saved.length) : t('e_' + k + '_d')}</span></div></button>`).join('')}</div>
     <div class="pad"><p class="foot">${t('foot', ymd(B.feed && B.feed.start), ymd(B.feed && B.feed.end), (B.feed && B.feed.built) || '', B.days.w, B.days.s, B.days.u)}</p><p class="foot">${t('rules')}</p></div>`;
   if (v === 'find') return `<div class="sec">${searchHTML()}<div style="margin-top:10px">${sumHTML()}</div></div><section class="pad" id="info" aria-live="polite">${resultHTML() || `<h2>${t('find_h')}</h2><p class="note">${t('find_d')}</p><ul class="get">${t('find_get').map(x => `<li>${x}</li>`).join('')}</ul>`}</section>`;
@@ -1628,7 +1648,7 @@ function openStop(si) {
   const s = S[si], A = activeSet();
   const rows = s.E.filter(r => A.has(r.ri)).map(r => [r, latest(r), depStats(r.d[st.day])]).sort((a, b) => (b[1] ? b[1].dep : -1e9) - (a[1] ? a[1].dep : -1e9));
   const shown = rows.slice(0, 3);
-  const html = `<div class="pc"><h4>${esc(s.n)}</h4><span class="id">${s.t ? t('kind_train') : t('kind_bus')} · #${esc(s.id)} · ${dayN(st.day)}</span>` +
+  const html = `<div class="pc"><h4>${esc(s.n)}</h4><span class="id">${kindOf(s)} · #${esc(s.id)} · ${dayN(st.day)}</span>` +
     shown.map(([r, l, ds]) => `<div class="r">${badge(r.ri, 'button')}<div>${l ? t('pc_board', fmtT(l.dep), fmtT(l.campus)) : t('pc_late')}<small>${ds ? t('pc_meta', fmtT(ds.first), fmtT(ds.last), hwTxt(ds.peak)) : ''}</small></div></div>`).join('') +
     (rows.length > 3 ? `<p class="id" style="margin:4px 0 0">${t('more_lines', rows.length - 3)}</p>` : '') +
     `<div class="acts"><button type="button" data-act="walk">${t('pc_walk')}</button>${st.view !== 'route' && rows.length ? `<button type="button" data-act="line" data-ri="${rows[0][0].ri}">${t('pc_line')}</button>` : ''}</div></div>`;
@@ -1769,6 +1789,7 @@ function rentScore() {
     const mid = ls[Math.floor(ls.length / 2)], rep = mid[0] < Infinity ? mid : ls[0], bn = rep[1];
     const walkOnly = campW[bn] <= WALKZ;
     const fare = walkOnly ? 0 : (covS[bn] >= 0 ? weeklyFare(S[covS[bn]], stopR[covS[bn]]) : null);
+    const priv = !walkOnly && covS[bn] >= 0 && !!(FARES && FARES.private && R[stopR[covS[bn]]] && FARES.private[R[stopR[covS[bn]]].n]);
     const lh = homeLast[bn] > -Infinity ? homeLast[bn] : null;
     const lateRisk = !walkOnly && ls[0][0] < Infinity && (lh == null || lh < 1320);
     const freqNear = !!freqNode[bn];
@@ -1776,7 +1797,7 @@ function rentScore() {
     const ok = !!rent && rent[0] <= st.budget && lead <= st.maxLead && fqOK;
     const near = !ok && !!rent && rent[0] <= st.budget * 1.1 && lead <= st.maxLead + 10 && fqOK;
     const cost = rent ? (st.rentSort === 'total' && fare != null ? rent[0] + fare * st.hh : rent[0]) : 0;
-    return { lead, best: ls[0][0], bestNode: bn, share: cov / ls.length, rent, ok, near, fare, walkOnly, lastHome: lh, lateRisk, freqNear, score: rent ? cost / st.budget + (lead < Infinity ? lead / st.maxLead : 9) : 99 };
+    return { lead, best: ls[0][0], bestNode: bn, share: cov / ls.length, rent, ok, near, fare, priv, walkOnly, lastHome: lh, lateRisk, freqNear, score: rent ? cost / st.budget + (lead < Infinity ? lead / st.maxLead : 9) : 99 };
   });
   try { localStorage.setItem('uoaRent', JSON.stringify({ hh: st.hh, budget: st.budget, maxLead: st.maxLead, rtype: st.rtype, rentSort: st.rentSort, freqOnly: st.freqOnly })); } catch (e) {}
 }
@@ -1919,13 +1940,18 @@ function rentHTML() {
     const lastHomeLine = s2.walkOnly ? `<p class="note">${t('a_walk_home')}</p>`
       : s2.lastHome != null ? `<p class="note">${t('a_last_home', fmtT(s2.lastHome))}${s2.lateRisk ? ' · ' + t('late_risk') : ''}</p>`
       : s2.best < Infinity ? `<p class="note">${t('a_no_home', dayN(st.day))} · ${t('late_risk')}</p>` : '';
+    const bk = String(Math.min(st.hh, 5)), tmb = RENT.tm_cbd && RENT.tm_cbd.beds && RENT.tm_cbd.beds[bk], tmw = RENT.tm_cbd && RENT.tm_cbd.waterfront && RENT.tm_cbd.waterfront[bk];
+    const thinWf = !!(a.wf && r && r[4] === 6 && tmw), thinX = thinWf ? tmw : tmb;
+    const rentDt = !r ? t('a_rent') : r[4] === 4 ? t('a_rent_tm', t('bed_name', st.hh), RENT.tm_cbd && RENT.tm_cbd.luxury_over) : r[4] === 6 ? t('a_rent_rough') : t('a_rent');
+    const rangeTxt = !r ? '' : r[4] === 6 && thinX ? t('a_range_ci', r[1], r[2], Math.round(thinX.ci_cov * 100)) : t('a_range', r[1], r[2]);
+    const joinP = xs => xs.map(v => '$' + v).join(lang === 'zh' ? '、' : ', ');
     info = `<div class="rh"><p class="kick">${t('a_kick')} · ${t('beds', st.hh)}</p><button type="button" class="lnk" id="aclr">${t('clear')}</button></div><div class="ah"><h2>${esc(a.n)}</h2><div class="rh-acts">${starBtnHTML('saveArea', isSaved('area', a.id))}${cmpLnkHTML()}</div></div>${badges}` +
-      (a.nr ? `<p class="note">${t('a_nr')}</p><dl class="kpi">` : r ? `<dl class="kpi"><div><dt>${t('a_rent')}</dt><dd>${r[4] >= 2 ? `<span class="apx">${t('approx')}</span>` : ''}${t('wk', r[0])}<small>${t('a_range', r[1], r[2])}${st.hh > 1 ? ' · ' + t('pp', Math.round(r[0] / st.hh)) : ''}</small>${fareSub}</dd></div>` : `<p class="note">${t('a_none')}</p><dl class="kpi">`) +
+      (a.nr ? `<p class="note">${t('a_nr')}</p><dl class="kpi">` : r ? `<dl class="kpi"><div><dt>${rentDt}</dt><dd>${r[4] >= 2 ? `<span class="apx">${t('approx')}</span>` : ''}${t('wk', r[0])}<small>${rangeTxt}${st.hh > 1 ? ' · ' + t('pp', Math.round(r[0] / st.hh)) : ''}</small>${fareSub}</dd></div>` : `<p class="note">${t('a_none')}</p><dl class="kpi">`) +
       `<div><dt>${t('a_lead')}</dt><dd>${s2.lead < Infinity ? t('lead_out', Math.max(1, Math.round(s2.lead))) : t('cant_most')}<small>${s2.best < Infinity ? (s2.walkOnly ? t('a_lead_walk', Math.max(1, Math.round(s2.best))) : t('a_lead_sub', Math.max(1, Math.round(s2.best)), Math.round(s2.share * 100))) : ''}</small></dd></div></dl>` +
-      (!r && s2.fare != null ? `<p class="note">${s2.walkOnly ? t('fare_walk') : t('fare_wk', fmtMoney(s2.fare))}</p>` : '') +
+      (!r && s2.fare != null ? `<p class="note">${s2.walkOnly ? t('fare_walk') : t(s2.priv ? 'fare_wk_priv' : 'fare_wk', fmtMoney(s2.fare))}</p>` : '') + (s2.priv ? `<p class="note">${t('mex_note')}</p>` : '') +
       lastHomeLine +
       (a.jump ? `<p class="note">${t('a_jump', a.jump[0], a.jump[1])}</p>` : '') +
-      (r ? `<p class="note">${r[4] === 6 && RENT.tm_cbd && RENT.tm_cbd.beds[String(Math.min(st.hh, 5))] ? (x => t('a_thin', t('bed_name', st.hh), x.n, x.prices.map(v => '$' + v).join('、'), x.ci[0], x.ci[1], Math.round(x.ci_cov * 100)))(RENT.tm_cbd.beds[String(Math.min(st.hh, 5))]) : r[4] === 4 && RENT.tm_cbd && RENT.tm_cbd.beds[String(Math.min(st.hh, 5))] ? (x => t('a_tm', RENT.tm_cbd.checked, x.n, x.min, x.p25, x.med))(RENT.tm_cbd.beds[String(Math.min(st.hh, 5))]) : r[4] === 5 ? t('a_prev', r[3]) : r[4] === 3 ? t('a_near', r[3]) : t('a_bonds', r[3], r[4] === 2)}</p>` : '') +
+      (r ? `<p class="note">${r[4] === 6 && thinX ? t(thinWf ? 'a_thin_wf' : 'a_thin', t('bed_name', st.hh), thinX.n, joinP(thinX.prices), thinX.ci[0], thinX.ci[1], Math.round(thinX.ci_cov * 100)) : r[4] === 4 && tmb ? t('a_tm', RENT.tm_cbd.checked, tmb.n, tmb.min, tmb.p25, tmb.med, tmb.p75, tmw ? tmw.n : 0, tmw ? tmw.min : 0, tmw ? tmw.max : 0, tmw ? tmw.med : 0) : r[4] === 5 ? t('a_prev', r[3]) : r[4] === 3 ? t('a_near', r[3]) : t('a_bonds', r[3], r[4] === 2)}</p>` : '') +
       (s2.walkOnly && s2.bestNode != null ? outHTML(nla[s2.bestNode], nlo[s2.bestNode]) : '') +
       (st.hh >= 4 && a.tm && a.tm[1] === 'city-centre' ? suggestHTML() : '') +
       (s2.best < Infinity ? `<button type="button" class="cta" id="ago">${t('a_go')}</button>` : '') +

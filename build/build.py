@@ -178,7 +178,7 @@ for c in city:
         if sn:
             camp_nodes += [n for n, _ in seeds_of(sn)]
 print("campus nodes", len(set(camp_nodes)))
-dcamp = dijkstra([(n, 0) for n in set(camp_nodes)], 900)
+dcamp = dijkstra([(n, 0) for n in set(camp_nodes)], 1700)   # 1.7 km: ferries land 1.0-1.3 km away (bus/train limits are applied later)
 
 # ---------------------------------------------------------------- GTFS
 G = f"{D}/gtfs"
