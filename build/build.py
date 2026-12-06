@@ -186,6 +186,9 @@ if city:
                   and any(pip(p, c["ring"]) for c in city)]
 else:
     camp_nodes = []
+if not city:   # no campus outline on OpenStreetMap (small colleges in an office block): start from the entrance
+    sn = snap(tuple(CAMPUS["dest"]["p"]), 150)
+    camp_nodes = [n for n, _ in seeds_of(sn)] if sn else []
 # also nodes on the campus edge (streets bounding it)
 for c in city:
     for p in c["ring"][::3]:

@@ -18,12 +18,23 @@ from zoneinfo import ZoneInfo
 import campus
 
 
-def halls_json():
-    """student halls: a hand-checked file in build/ (official sites only); empty list if missing"""
+def halls_json(c, out):
+    """student halls for one campus, from the hand-checked build/halls.json (official sites only).
+    A university's own halls only show on that university's maps; independent ones (UniLodge) show everywhere.
+    lib_official is the official page's distance to UoA's General Library, so it only stays on the UoA City map."""
     p = os.path.join(HERE, "halls.json")
-    if not os.path.exists(p):
-        p = os.path.join(CACHE, "halls_empty.json"); open(p, "w").write('{"halls": []}')
-    return p
+    h = json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {"halls": []}
+    unis = {x.get("operator") for x in campus.load_all()}
+    keep = []
+    for x in h["halls"]:
+        if x.get("operator") in unis and x.get("operator") != c.get("operator"):
+            continue
+        x = dict(x)
+        if c["id"] != "uoa-city":
+            x.pop("lib_official", None)
+        keep.append(x)
+    json.dump({**h, "halls": keep}, open(out, "w", encoding="utf-8"), ensure_ascii=False)
+    return out
 
 
 def today():
@@ -186,8 +197,8 @@ def main():
         cdir = os.path.join(CACHE, c["id"])
         os.makedirs(cdir, exist_ok=True)
         campus_json = os.path.join(cdir, "campus.json")
-        others = [{"path": o["path"], "label": {k: (o["brand"] + " " if o["brand"] != c["brand"] else "") + v for k, v in o["label"].items()}}
-                  for o in campus.load_all(published_only=True) if o["id"] != c["id"]]   # the campus switch on the map
+        others = [{"path": o["path"], "label": o["label"]}   # the campus switch on the map: the same university's other campuses
+                  for o in campus.load_all(published_only=True) if o["id"] != c["id"] and o["brand"] == c["brand"]]
         json.dump({**c, "others": others}, open(campus_json, "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)
         bundle = os.path.join(cdir, "bundle.json")
         run(os.path.join(HERE, "build2.py"), CACHE, bundle, "--campus", c["id"])
@@ -207,7 +218,7 @@ def main():
         files_json = os.path.join(cdir, "files.json")
         json.dump(files, open(files_json, "w"), separators=(",", ":"))
         run(os.path.join(HERE, "assemble2.py"), os.path.join(HERE, "template.html"), out_html,
-            "FILES=" + files_json, "FARES=" + fares, "HALLS=" + halls_json(), "STATIONS=" + stations,
+            "FILES=" + files_json, "FARES=" + fares, "HALLS=" + halls_json(c, os.path.join(cdir, "halls.json")), "STATIONS=" + stations,
             "CAMPUS=" + campus_json)
         last_bundle = bundle
         bundles[c["id"]] = bundle

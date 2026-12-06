@@ -34,7 +34,8 @@
       },
       "official": true
     },
-    "marker": [-36.8515, 174.77]
+    "marker": [-36.8515, 174.77],
+    "operator": "University of Auckland"
   },
   {
     "id": "uoa-grafton",
@@ -55,6 +56,396 @@
     },
     "osm": {
       "radius": 250
+    },
+    "operator": "University of Auckland"
+  },
+  {
+    "id": "aut-city",
+    "path": "aut",
+    "centre": [-36.85361, 174.76648],
+    "brand": "AUT",
+    "title": {
+      "zh": "AUT 校园线",
+      "en": "AUT Campus Line"
+    },
+    "label": {
+      "zh": "City Campus",
+      "en": "City Campus"
+    },
+    "publish": false,
+    "osm": {
+      "name_has": ["Technology"],
+      "exclude": ["University of Auckland"],
+      "bbox": [-36.8565, 174.7635, -36.8515, 174.77]
+    },
+    "dest": {
+      "p": [-36.8531, 174.7667],
+      "name": {
+        "zh": "图书馆（WA 楼）",
+        "en": "the library (WA Building)"
+      }
+    },
+    "marker": [-36.85361, 174.76648],
+    "operator": "AUT"
+  },
+  {
+    "id": "aut-north",
+    "path": "aut-north",
+    "centre": [-36.79765, 174.75731],
+    "brand": "AUT",
+    "title": {
+      "zh": "AUT North 校园线",
+      "en": "AUT North Campus Line"
+    },
+    "label": {
+      "zh": "North Campus",
+      "en": "North Campus"
+    },
+    "publish": false,
+    "walk": {
+      "bus": 550
+    },
+    "osm": {
+      "name_has": ["AUT"],
+      "exclude": ["University of Auckland"],
+      "radius": 450
+    },
+    "dest": {
+      "p": [-36.79765, 174.75731],
+      "name": {
+        "zh": "图书馆（AL 楼）",
+        "en": "the library (AL Building)"
+      }
+    },
+    "marker": [-36.79765, 174.75731],
+    "operator": "AUT"
+  },
+  {
+    "id": "aut-south",
+    "path": "aut-south",
+    "centre": [-36.98454, 174.88181],
+    "brand": "AUT",
+    "title": {
+      "zh": "AUT South 校园线",
+      "en": "AUT South Campus Line"
+    },
+    "label": {
+      "zh": "South Campus",
+      "en": "South Campus"
+    },
+    "publish": false,
+    "walk": {
+      "bus": 900,
+      "train": 950
+    },
+    "osm": {
+      "name_has": ["AUT"],
+      "exclude": ["Manukau Institute of Technology"],
+      "radius": 450
+    },
+    "dest": {
+      "p": [-36.98454, 174.88181],
+      "name": {
+        "zh": "图书馆（MA 楼）",
+        "en": "the library (MA Building)"
+      }
+    },
+    "marker": [-36.98454, 174.88181],
+    "operator": "AUT"
+  },
+  {
+    "id": "massey-albany",
+    "path": "massey",
+    "centre": [-36.7327, 174.70267],
+    "brand": "Massey",
+    "title": {
+      "zh": "Massey 校园线",
+      "en": "Massey Campus Line"
+    },
+    "label": {
+      "zh": "Auckland Campus (Albany)",
+      "en": "Auckland Campus (Albany)"
+    },
+    "publish": false,
+    "walk": {
+      "bus": 600
+    },
+    "osm": {
+      "name_has": ["Massey", "Universit"],
+      "exclude": [],
+      "bbox": [-36.738, 174.695, -36.727, 174.709],
+      "min_area": 15000
+    },
+    "dest": {
+      "p": [-36.7333, 174.7007],
+      "name": {
+        "zh": "图书馆",
+        "en": "the Library"
+      }
+    },
+    "marker": [-36.73311, 174.70095],
+    "operator": "Massey University"
+  },
+  {
+    "id": "up-cbd",
+    "path": "up-cbd",
+    "centre": [-36.85459, 174.76264],
+    "brand": "UP",
+    "operator": "UP Education",
+    "title": {
+      "zh": "UP Education Auckland CBD 校园线",
+      "en": "UP Education Auckland CBD Campus Line"
+    },
+    "label": {
+      "zh": "Auckland CBD",
+      "en": "Auckland CBD"
+    },
+    "publish": false,
+    "osm": {
+      "name_has": ["International College"],
+      "radius": 80,
+      "min_area": 200
+    },
+    "dest": {
+      "p": [-36.85459, 174.76264],
+      "name": {
+        "zh": "教学楼（345 Queen Street）",
+        "en": "the building at 345 Queen Street"
+      }
+    }
+  },
+  {
+    "id": "up-symonds",
+    "path": "up-symonds",
+    "centre": [-36.85744, 174.76498],
+    "brand": "UP",
+    "operator": "UP Education",
+    "title": {
+      "zh": "UP Education Symonds Street 校园线",
+      "en": "UP Education Symonds Street Campus Line"
+    },
+    "label": {
+      "zh": "Symonds Street",
+      "en": "Symonds Street"
+    },
+    "publish": false,
+    "osm": {
+      "name_has": ["UP Education"],
+      "radius": 80
+    },
+    "dest": {
+      "p": [-36.85744, 174.76498],
+      "name": {
+        "zh": "教学楼（100 Symonds Street）",
+        "en": "the building at 100 Symonds Street"
+      }
+    }
+  },
+  {
+    "id": "up-sylvia-park",
+    "path": "up-sylvia-park",
+    "centre": [-36.91452, 174.84703],
+    "brand": "UP",
+    "operator": "UP Education",
+    "title": {
+      "zh": "UP Education Sylvia Park 校园线",
+      "en": "UP Education Sylvia Park Campus Line"
+    },
+    "label": {
+      "zh": "Sylvia Park",
+      "en": "Sylvia Park"
+    },
+    "publish": false,
+    "walk": {
+      "train": 900
+    },
+    "osm": {
+      "name_has": ["UP Education"],
+      "radius": 80
+    },
+    "dest": {
+      "p": [-36.91452, 174.84703],
+      "name": {
+        "zh": "教学楼（56-60 Carbine Road）",
+        "en": "the building at 56-60 Carbine Road"
+      }
+    }
+  },
+  {
+    "id": "up-penrose",
+    "path": "up-penrose",
+    "centre": [-36.91828, 174.832],
+    "brand": "UP",
+    "operator": "UP Education",
+    "title": {
+      "zh": "UP Education Penrose 校园线",
+      "en": "UP Education Penrose Campus Line"
+    },
+    "label": {
+      "zh": "Penrose",
+      "en": "Penrose"
+    },
+    "publish": false,
+    "walk": {
+      "train": 1200
+    },
+    "osm": {
+      "name_has": ["UP Education"],
+      "radius": 80
+    },
+    "dest": {
+      "p": [-36.91828, 174.832],
+      "name": {
+        "zh": "教学楼（807 Great South Road）",
+        "en": "the building at 807 Great South Road"
+      }
+    }
+  },
+  {
+    "id": "up-glen-eden",
+    "path": "up-glen-eden",
+    "centre": [-36.90829, 174.63091],
+    "brand": "UP",
+    "operator": "UP Education",
+    "title": {
+      "zh": "UP Education Glen Eden 校园线",
+      "en": "UP Education Glen Eden Campus Line"
+    },
+    "label": {
+      "zh": "Glen Eden",
+      "en": "Glen Eden"
+    },
+    "publish": false,
+    "walk": {
+      "train": 1300
+    },
+    "osm": {
+      "name_has": ["UP Education"],
+      "radius": 80
+    },
+    "dest": {
+      "p": [-36.90829, 174.63091],
+      "name": {
+        "zh": "教学楼（443 West Coast Road）",
+        "en": "the building at 443 West Coast Road"
+      }
+    }
+  },
+  {
+    "id": "up-manukau",
+    "path": "up-manukau",
+    "centre": [-36.98735, 174.88103],
+    "brand": "UP",
+    "operator": "UP Education",
+    "title": {
+      "zh": "UP Education Manukau 校园线",
+      "en": "UP Education Manukau Campus Line"
+    },
+    "label": {
+      "zh": "Manukau",
+      "en": "Manukau"
+    },
+    "publish": false,
+    "walk": {
+      "train": 900
+    },
+    "osm": {
+      "name_has": ["UP Education"],
+      "radius": 80
+    },
+    "dest": {
+      "p": [-36.98735, 174.88103],
+      "name": {
+        "zh": "教学楼（Cavendish Drive）",
+        "en": "the building at Cavendish Drive"
+      }
+    }
+  },
+  {
+    "id": "up-glenfield",
+    "path": "up-glenfield",
+    "centre": [-36.76651, 174.73036],
+    "brand": "UP",
+    "operator": "UP Education",
+    "title": {
+      "zh": "UP Education Glenfield 校园线",
+      "en": "UP Education Glenfield Campus Line"
+    },
+    "label": {
+      "zh": "Glenfield",
+      "en": "Glenfield"
+    },
+    "publish": false,
+    "walk": {
+      "bus": 600
+    },
+    "osm": {
+      "name_has": ["UP Education"],
+      "radius": 80
+    },
+    "dest": {
+      "p": [-36.76651, 174.73036],
+      "name": {
+        "zh": "教学楼（75 Ellice Road）",
+        "en": "the building at 75 Ellice Road"
+      }
+    }
+  },
+  {
+    "id": "up-airport",
+    "path": "up-airport",
+    "centre": [-36.99905, 174.78965],
+    "brand": "UP",
+    "operator": "UP Education",
+    "title": {
+      "zh": "UP Education Auckland Airport 校园线",
+      "en": "UP Education Auckland Airport Campus Line"
+    },
+    "label": {
+      "zh": "Auckland Airport",
+      "en": "Auckland Airport"
+    },
+    "publish": false,
+    "osm": {
+      "name_has": ["UP Education"],
+      "radius": 80
+    },
+    "dest": {
+      "p": [-36.99905, 174.78965],
+      "name": {
+        "zh": "教学楼（3 Leonard Isitt Drive）",
+        "en": "the building at 3 Leonard Isitt Drive"
+      }
+    }
+  },
+  {
+    "id": "up-mt-albert",
+    "path": "up-mt-albert",
+    "centre": [-36.87415, 174.72258],
+    "brand": "UP",
+    "operator": "UP Education",
+    "title": {
+      "zh": "UP Education Mt Albert 校园线",
+      "en": "UP Education Mt Albert Campus Line"
+    },
+    "label": {
+      "zh": "Mt Albert",
+      "en": "Mt Albert"
+    },
+    "publish": false,
+    "walk": {
+      "bus": 550
+    },
+    "osm": {
+      "name_has": ["UP Education"],
+      "radius": 80
+    },
+    "dest": {
+      "p": [-36.87415, 174.72258],
+      "name": {
+        "zh": "教学楼（28A Linwood Avenue）",
+        "en": "the building at 28A Linwood Avenue"
+      }
     }
   }
 ]

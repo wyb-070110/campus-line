@@ -1941,7 +1941,7 @@ const hallMins = (ev, h) => { const m = h ? hallM(h) : Infinity; return m <= 250
 const hallTrip = (ev, h) => { const m = h ? hallM(h) : Infinity;
   if (m <= 2500) return t('h_lib', Math.ceil(m / st.v), m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km');
   return !ev || ev.doorMin == null ? t('h_far') : `${t('h_ride', ev.doorMin)}${ev.ri != null ? ' ' + badge(ev.ri) : ''}`; };
-const hallTag = h => /^uoa|auckland/i.test(h.operator || '') ? 'U' : /^aut/i.test(h.operator || '') ? 'A' : /unilodge/i.test(h.operator || '') ? 'L' : '•';
+const hallTag = h => /^uoa|auckland/i.test(h.operator || '') ? 'U' : /^aut/i.test(h.operator || '') ? 'A' : /^massey/i.test(h.operator || '') ? 'M' : /unilodge/i.test(h.operator || '') ? 'L' : '•';
 const hallPrice = h => h.price_min != null ? t('h_price', h.price_min, h.price_max) : t('h_noprice');
 const hallLayer = L.layerGroup();
 function drawHalls() {

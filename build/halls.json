@@ -4,7 +4,8 @@
  "sources": [
   "https://www.auckland.ac.nz/en/on-campus/accommodation/accommodation-options.html",
   "https://www.aut.ac.nz/student-life/accommodation/fees-for-aut-student-accommodation",
-  "https://www.unilodge.co.nz/student-accommodation-auckland"
+  "https://www.unilodge.co.nz/student-accommodation-auckland",
+  "https://www.massey.ac.nz/student-life/accommodation/auckland-student-accommodation/"
  ],
  "halls": [
   {
@@ -291,6 +292,54 @@
    "first_year": false,
    "contract": null,
    "notes": "官网地址与 Beach 相同，可能是同一楼的另一部分"
+  },
+  {
+   "name": "Te Ōhanga Village – Pūkeko & Tūī Halls",
+   "operator": "Massey University",
+   "address": "Te Ōhanga Village, 151 Dairy Flat Highway, Albany",
+   "lat": -36.7305,
+   "lon": 174.7015,
+   "url": "https://www.massey.ac.nz/student-life/accommodation/auckland-student-accommodation/p%C5%ABkeko-tui-and-weka-halls-on-auckland-campus/",
+   "price_min": 470,
+   "price_max": 470,
+   "price_year": 2027,
+   "price_note": "每人每周（全学年 40 周合计 $18,800），含每日两餐（周一至周五午晚餐、周末早午餐及晚餐）、水电、Wi-Fi 及 Massey Recreation Centre 健身房会员；另收申请费、押金及活动费",
+   "catered": true,
+   "eligible": "17–25 岁学生（按年龄段分配；同属宿舍区的 Weka Hall 目前专供 NZ Police 学员使用）",
+   "first_year": true,
+   "contract": "40 周（2027 年 2 月 14 日至 11 月 21 日；另提供单学期合同）"
+  },
+  {
+   "name": "Te Ōhanga Village – Matipo, Tītoki & Tānekaha Apartments",
+   "operator": "Massey University",
+   "address": "Te Ōhanga Village, 151 Dairy Flat Highway, Albany",
+   "lat": -36.7305,
+   "lon": 174.7015,
+   "url": "https://www.massey.ac.nz/student-life/accommodation/auckland-student-accommodation/matipo-titoki-and-t%C4%81nekaha-apartments-auckland-campus/",
+   "price_min": 345,
+   "price_max": 360,
+   "price_year": 2027,
+   "price_note": "每人每周（全学年 40 周合计 $13,800–$14,400；4 或 5 卧室合租公寓，共享厨房、客厅及 2 间卫浴），含水电、Wi-Fi 及 Massey Recreation Centre 健身房会员；不含餐，另收申请费、押金及活动费",
+   "catered": false,
+   "eligible": "21 岁及以上学生（Matipo 偏重 21–25 岁，Tānekaha 偏重 25–30 岁）",
+   "first_year": false,
+   "contract": "40 周（2027 年 2 月 14 日至 11 月 21 日；另提供单学期合同）"
+  },
+  {
+   "name": "Te Ōhanga Village – Tānekaha Studio Units",
+   "operator": "Massey University",
+   "address": "Te Ōhanga Village, 151 Dairy Flat Highway, Albany",
+   "lat": -36.7305,
+   "lon": 174.7015,
+   "url": "https://www.massey.ac.nz/student-life/accommodation/auckland-student-accommodation/t%C4%81nekaha-studio-units-auckland-campus/",
+   "price_min": 455,
+   "price_max": 455,
+   "price_year": 2027,
+   "price_note": "每人每周（全学年 40 周合计 $18,200；2027 年 S1 单学期 $8,645；独立卫浴及简易厨房单人套间），含水电、Wi-Fi 及 Massey Recreation Centre 健身房会员；不含餐，另收申请费、押金及活动费",
+   "catered": false,
+   "eligible": "25 岁及以上成熟学生/研究生",
+   "first_year": false,
+   "contract": "40 周（2027 年 2 月 14 日至 11 月 21 日；另提供单学期合同）"
   }
  ]
 }
