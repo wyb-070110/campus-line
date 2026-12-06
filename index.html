@@ -41,24 +41,17 @@
   <section class="container hero">
     <h1 data-en="Rent and the ride, worked out together">房租和通勤，一起算清楚</h1>
     <p class="lead" data-en="For Auckland students without a car: when to leave, the last ride home, and where rent fits.">给奥克兰没车的大学生：几点出门、末班几点、哪片房租住得起。</p>
-    <p class="act"><a class="btn" href="uoa/" data-en="Open the City Campus map">打开 City Campus 地图</a><a class="quiet" href="uoa-grafton/" data-en="Grafton Campus map">Grafton Campus 地图</a></p>
+    <p class="act"><a class="btn" href="uoa/" data-en="Open the map">打开地图</a></p>
 
     <ol class="line" aria-label="校区" data-en-aria="Campuses">
-      <li class="stop open thru">
-        <span class="stop-mark" aria-hidden="true"></span>
-        <span class="name">University of Auckland</span>
-        <span class="where">City Campus</span>
-        <span class="state" data-en="Open now">已开通</span>
-        <span class="go" aria-hidden="true" data-en="Open the map">打开地图</span>
-        <a class="stop-link" href="uoa/"><span class="visually-hidden" data-en="Open the University of Auckland City Campus map">打开 University of Auckland City Campus 地图</span></a>
-      </li>
       <li class="stop open">
         <span class="stop-mark" aria-hidden="true"></span>
         <span class="name">University of Auckland</span>
-        <span class="where">Grafton Campus</span>
+        <ul class="camps" aria-label="University of Auckland 校区地图" data-en-aria="University of Auckland campus maps">
+          <li><a href="uoa/">City Campus</a></li>
+          <li><a href="uoa-grafton/">Grafton Campus</a></li>
+        </ul>
         <span class="state" data-en="Open now">已开通</span>
-        <span class="go" aria-hidden="true" data-en="Open the map">打开地图</span>
-        <a class="stop-link" href="uoa-grafton/"><span class="visually-hidden" data-en="Open the University of Auckland Grafton Campus map">打开 University of Auckland Grafton Campus 地图</span></a>
       </li>
       <li class="stop soon">
         <span class="stop-mark" aria-hidden="true"></span>
@@ -126,8 +119,7 @@
       <h2 data-en="Next stops: AUT and Massey">下一站：AUT 和 Massey</h2>
       <p class="intro" data-en="Their campuses, lines and nearby rents are being connected. Want yours first? Tell us which campus.">两所学校的校区、线路和周边房租正在接入。想让你的校区先上线，告诉我们是哪个校区。</p>
       <div class="row">
-        <a class="btn" href="uoa/" data-en="Open the City Campus map">打开 City Campus 地图</a>
-        <a class="quiet" href="uoa-grafton/" data-en="Grafton Campus map">Grafton Campus 地图</a>
+        <a class="btn" href="uoa/" data-en="Open the map">打开地图</a>
         <a class="quiet" href="https://github.com/wyb-070110/campus-line/issues/new" data-en="Ask for your campus on GitHub">在 GitHub 提需求</a>
       </div>
     </div>
@@ -136,8 +128,7 @@
 
 <footer class="container foot">
   <div class="foot-links">
-    <a href="uoa/" data-en="City Campus map">City Campus 地图</a>
-    <a href="uoa-grafton/" data-en="Grafton Campus map">Grafton Campus 地图</a>
+    <a href="uoa/" data-en="Map">地图</a>
     <a href="https://github.com/wyb-070110/campus-line/blob/main/METHODS.md" data-en="Method">算法说明</a>
     <a href="https://github.com/wyb-070110/campus-line">GitHub</a>
   </div>
