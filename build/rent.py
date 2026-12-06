@@ -9,7 +9,9 @@ Sources
   https://services2.arcgis.com/vKb0s8tBIA3bdocZ/ArcGIS/rest/services/Statistical_Area_2_2018/FeatureServer/0
 
 Output: {"period": "...", "areas": [{"id", "n", "rings": [delta-encoded lat/lon], "r": {"<beds><type>": [median, lq, uq, bonds, recent]}}]}
-beds: 1 2 3 4 5 (5 = five or more); type: A all, P apartment, H house. flag 1 = pooled over the last four quarters, 2 = estimated (1-bed: last clean year scaled by the area's rent change), 3 = estimated from areas within 2.5 km (slot 3 then holds how many areas).
+beds: 1 2 3 4 5 (5 = five or more); type: A all, P apartment, H house. flag 1 = pooled over the last four quarters, 2 = estimated (1-bed: last clean year scaled by the area's rent change), 3 = estimated from similar nearby areas (slot 3 then holds how many areas).
+Per area also: "ap" = share of leases that are apartments (from before the bond system migration, which files many
+CBD apartments as houses), "nr": 1 = almost no private rentals (campus, industrial, retail) - no rents shown.
 """
 import csv, json, os, re, sys, urllib.parse, urllib.request
 from collections import Counter, defaultdict
@@ -159,6 +161,33 @@ for (a_, bed, ty) in list(rows):
             areas[a_]["r"][bed + ty] = cur + [1]
 latest = qs[-1]
 
+# ---- housing mix per area and areas with (almost) no private rentals
+mix = defaultdict(lambda: defaultdict(float))     # (area, window) -> dwelling type -> bonds
+first_bad = min(bad) if bad else None
+pre = [q for q in qs if first_bad is None or q < first_bad][-8:]   # two years before the migration
+for r in csv.DictReader(open(csv_path, encoding="utf-8-sig")):
+    a = r["Location Id"]
+    if a not in areas or r["Number Of Beds"] != "ALL":
+        continue
+    d, m, y = r["TimeFrame"].split("/"); qk = f"{y}-{int(m):02d}"
+    b = num(r["Total Bonds"]) or 0
+    for win, qset in (("pre", pre), ("rec", recent)):
+        if qk in qset:
+            mix[(a, win)][r["Dwelling Type"]] += b
+NONRES = 15          # fewer new leases than this in a whole year: campus, industrial or retail land
+nonres = 0
+for a, v in areas.items():
+    rec_all = mix[(a, "rec")].get("ALL", 0)
+    m_ = mix[(a, "pre")] if mix[(a, "pre")].get("ALL", 0) >= 20 else mix[(a, "rec")]
+    v["ap"] = round(m_.get("Apartment", 0) / m_["ALL"], 2) if m_.get("ALL") else None
+    if rec_all < NONRES:
+        v["nr"] = 1; v["r"] = {}; nonres += 1
+    elif bad & set(recent) and v["ap"] is not None and v["ap"] >= 0.6:
+        # since the migration many apartments here are filed as houses: "house" figures would be apartments
+        for k in [k for k in v["r"] if k.endswith("H")]:
+            del v["r"][k]
+print("areas with almost no private rentals:", nonres)
+
 # ---- clean-up: drop cells that cannot be whole-unit rents, then fill gaps from nearby areas
 # In the CBD many student flats lease each room separately while the bond still says
 # "3-bedroom apartment", so per-room rents land in the whole-unit figures.
@@ -195,25 +224,54 @@ print("dropped cells:", dict(dropped))
 import math
 def km(a, b):
     return math.hypot((a[0] - b[0]) * 110.574, (a[1] - b[1]) * 111.32 * math.cos(math.radians(-36.85)))
-filled = 0
+def wquant(vals, ws, q):
+    """weighted quantile (midpoint rule): one expensive waterfront area cannot drag the value like a mean would"""
+    p = sorted(zip(vals, ws)); tot = sum(w for _, w in p); acc = 0; xs = []
+    for v_, w_ in p:
+        xs.append(((acc + w_ / 2) / tot, v_)); acc += w_
+    if q <= xs[0][0]:
+        return xs[0][1]
+    for (c0, v0), (c1, v1) in zip(xs, xs[1:]):
+        if c0 <= q <= c1:
+            return v0 + (v1 - v0) * (q - c0) / ((c1 - c0) or 1)
+    return xs[-1][1]
+
+
+# Estimate a missing cell from similar areas nearby. The CBD sits next to inner suburbs of houses
+# (Ponsonby, Freemans Bay, Parnell) whose 3-bedrooms cost far more, so neighbours are weighted by
+# distance x similar housing mix x number of leases, apartment areas only look 1-1.5 km out,
+# and the weighted median is used.
+filled, refused = 0, 0
 for v in areas.values():
+    if v.get("nr"):
+        continue
+    ai = v.get("ap")
     for bed in "12345":
         for ty in "APH":
             k = bed + ty
             if k in v["r"]:
                 continue
-            nb = [(o["r"][k], km(v["c"], o["c"])) for o in areas.values() if o is not v and k in o["r"] and o["r"][k][4] != 3]
-            nb = [x for x in nb if x[1] <= 2.5]
+            cand = [(o, km(v["c"], o["c"])) for o in areas.values()
+                    if o is not v and not o.get("nr") and k in o["r"] and o["r"][k][4] != 3]
+            nb = []
+            for rad in ((1.0, 1.5) if ai is not None and ai >= 0.6 else (2.5,)):
+                nb = [x for x in cand if x[1] <= rad]
+                if len(nb) >= 3:
+                    break
             if len(nb) < 3:
                 continue
-            # inverse-distance weighting (more leases count a little more), averaged on a log scale,
-            # so neighbouring gaps get their own blended value instead of copying one neighbour
-            wt = lambda x: math.sqrt(x[0][3]) / (0.3 + x[1]) ** 2
-            tot = sum(wt(x) for x in nb)
-            idw = lambda i: round(math.exp(sum(wt(x) * math.log(x[0][i]) for x in nb) / tot))
-            v["r"][k] = [idw(0), idw(1), idw(2), len(nb), 3]   # flag 3: estimated from nearby areas (count in slot 3)
+            ws, wts = [], []
+            for o, d in nb:
+                aj = o.get("ap")
+                wt_ = math.exp(-((ai - aj) ** 2) / (2 * 0.2 ** 2)) if ai is not None and aj is not None else 1.0
+                conf = min(1.0, math.log1p(o["r"][k][3]) / math.log1p(50))
+                ws.append(wt_ * conf / (d + 0.2) ** 2); wts.append(wt_)
+            if sum(wts) < 0.5:          # only unlike areas around: better no figure than a misleading one
+                refused += 1
+                continue
+            v["r"][k] = [round(wquant([o["r"][k][i] for o, _ in nb], ws, 0.5)) for i in range(3)] + [len(nb), 3]
             filled += 1
-print("filled from nearby areas:", filled)
+print("filled from similar nearby areas:", filled, "; left empty (only unlike areas nearby):", refused)
 # ---- Trade Me suburb for each area (for a "see listings" link). Trade Me localities API is public.
 import unicodedata
 # Trade Me blocks requests from cloud runners, so a copy of the (rarely changing) list ships in build/.
