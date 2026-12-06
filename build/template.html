@@ -1069,7 +1069,7 @@ function walkPath(la, lo, sn) {   // street path from a snapped point to campus,
 }
 const walkBeats = (m, o) => m < Infinity && !!o && st.arr - st.buf - Math.ceil(m / st.v) >= o.best.leave;   // only against a real ride
 function placePoint(la, lo, quiet) {
-  const ex = quiet && st.pt ? st.pt.ex : false, label = quiet && st.pt ? st.pt.label : null, prevSi = quiet && st.pt && st.pt.opts[st.opt] ? st.pt.opts[st.opt].si : null;
+  const ex = quiet && st.pt ? st.pt.ex : false, label = quiet && st.pt ? st.pt.label : null, prevSi = quiet && st.pt && st.pt.opts[st.opt] ? st.pt.opts[st.opt].si : null, wasRide = !!(quiet && st.pt && st.pt.ride);
   st.stop = null; SP = null;
   const sn = snap(la, lo);
   let zn = inCBD(la, lo) ? null : zoneAt(la, lo);
@@ -1117,7 +1117,9 @@ function placePoint(la, lo, quiet) {
   const list = inT.slice(0, 6).concat(inT.length < 3 ? outT.slice(0, 3 - inT.length) : []).sort((a, b) => isF(a) - isF(b) || b.best.leave - a.best.leave || a.w - b.w);
   const wk = walkPath(la, lo, sn);
   st.pt = { la, lo, opts: list, homeStops, ex, label };
-  if (wk.m > WALKZ && walkBeats(wk.m, list[0])) st.pt.walk = { ...wk, far: true };   // rides stay listed, and the trip home st.opt = Math.max(0, list.findIndex(o => o.si === prevSi));
+  if (wk.m > WALKZ && walkBeats(wk.m, list[0])) st.pt.walk = { ...wk, far: true };   // rides stay listed, and the trip home
+  if (st.pt.walk && wasRide) st.pt.ride = true;   // a changed arrival time keeps the ride you opened
+  st.opt = Math.max(0, list.findIndex(o => o.si === prevSi));
   drawPt();
 }
 function homeTrips(homeStops) {
