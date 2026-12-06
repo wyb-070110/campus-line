@@ -1,4 +1,4 @@
-"""Rebuild index.html from the latest Auckland Transport timetable.
+"""Rebuild uoa/index.html (the UoA map) from the latest Auckland Transport timetable.
 
 Usage:  python build/pipeline.py [--force]
 
@@ -7,7 +7,7 @@ Usage:  python build/pipeline.py [--force]
    (state kept in build/state.json), unless --force.
 3. Make sure the OpenStreetMap extracts exist in .cache/ (streets, campus, coastline,
    land use). If not, download the New Zealand extract and rebuild them (needs pyosmium).
-4. Fetch rents by area (rent.py), build the data bundle and write index.html.
+4. Fetch rents by area (rent.py), build the data bundle and write uoa/index.html.
 
 Sets `changed=true|false` in $GITHUB_OUTPUT when run inside GitHub Actions.
 """
@@ -89,13 +89,13 @@ def main():
     run(os.path.join(HERE, "fares.py"), CACHE, bundle, fares)
     stations = os.path.join(CACHE, "stations.json")   # train stations near campus, for "where can I go from here"
     run(os.path.join(HERE, "stations.py"), os.path.join(CACHE, "gtfs"), json.load(open(bundle))["days"]["w"].replace("-", ""), stations)
-    run(os.path.join(HERE, "assemble2.py"), os.path.join(HERE, "template.html"), os.path.join(ROOT, "index.html"),
+    run(os.path.join(HERE, "assemble2.py"), os.path.join(HERE, "template.html"), os.path.join(ROOT, "uoa", "index.html"),
         "DATA=" + bundle, "BASE=" + os.path.join(CACHE, "base.json"), "ZONES=" + os.path.join(CACHE, "zones.json"), "RENT=" + rent, "FARES=" + fares, "HALLS=" + halls_json(), "STATIONS=" + stations)
 
     days = json.load(open(bundle))["days"]
     json.dump({"sha256": sha, "rent_sha256": rsha, "weekday": days["w"], "days": days, "built": today().isoformat()},
               open(STATE, "w"), indent=2)
-    print("index.html rebuilt for", days)
+    print("uoa/index.html rebuilt for", days)
     output("changed", "true")
 
 

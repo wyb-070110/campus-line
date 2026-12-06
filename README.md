@@ -4,7 +4,8 @@ An unofficial interactive map of the Auckland bus and train lines that reach the
 
 一个非官方的互动地图：哪些奥克兰公交和火车线路不用换乘就能到奥克兰大学 City Campus，以及住在哪里、几点出门才赶得上。
 
-**Live site / 网址:** https://wyb-070110.github.io/uoa-commute-map/
+**Live site / 网址:** https://wyb-070110.github.io/uoa-commute-map/ (product page / 产品介绍)
+**UoA map / UoA 地图:** https://wyb-070110.github.io/uoa-commute-map/uoa/ (AUT and Massey are being connected / AUT 和 Massey 正在接入)
 
 ## What it does / 功能
 
@@ -17,7 +18,7 @@ An unofficial interactive map of the Auckland bus and train lines that reach the
 
 ## How it updates / 自动更新
 
-A GitHub Actions job (`.github/workflows/update.yml`) runs every night. It downloads Auckland Transport's GTFS timetable; if the feed changed (or the sample weekday has passed) it rebuilds `index.html` and publishes it. Streets and land use from OpenStreetMap are refreshed once a month. You can also run it by hand from the Actions tab ("Run workflow", tick *force* to rebuild anyway).
+A GitHub Actions job (`.github/workflows/update.yml`) runs every night. It downloads Auckland Transport's GTFS timetable; if the feed changed (or the sample weekday has passed) it rebuilds the UoA map (`uoa/index.html`) and publishes it. The product page (`index.html`, `assets/`) is static and edited by hand; old links such as `/#rent` are forwarded to `/uoa/#rent`. Streets and land use from OpenStreetMap are refreshed once a month. You can also run it by hand from the Actions tab ("Run workflow", tick *force* to rebuild anyway).
 
 每天夜里 GitHub Actions 会自动下载 AT 最新时刻表，有变化就重新生成网页并发布；街道和用地数据每月更新一次。也可以在 Actions 页面手动运行。
 
