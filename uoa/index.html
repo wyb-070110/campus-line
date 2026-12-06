@@ -858,10 +858,10 @@ zh: {
   tm_btn: '去 Trade Me 看房源', tm_ask: '看房时问清楚：', tm_q: ['房租包不包水费、网费', '带不带家具', '有没有草坪要自己打理'], approx: '约 ', walk_short: '走路上学',
   home_h: '下课回家', c_end: '几点下课',
   home_row_t: (arr, ride) => `<b>${arr}</b> 到家 · 乘车 ${ride} 分`,
-  home_row_s: (cw, up, dn, wm) => `从学校走 ${cw} 分到 ${up} · ${dn} 下车走 ${wm} 分`,
+  home_row_s: (cw, up, dn, wm, far) => `从学校走 ${cw} 分到 ${up} · ${dn} 下车走 ${wm} 分${far ? '（超出你设的步行时间）' : ''}`,
   home_none_after: (ce, d) => `${d} ${ce} 下课后已没有直达车回家。`,
   home_none_day: (d, m) => `${d}，步行 ${m} 分钟内没有从学校直达回家的班次。`,
-  home_last: (d, dep, bg, stp, arr) => `${d}末班回家：<b>${dep}</b> 从学校发车 ${bg}，${stp} 下车，<b>${arr}</b> 到家`,
+  home_last: (d, dep, bg, stp, arr, far) => `${d}末班回家：<b>${dep}</b> 从学校发车 ${bg}，${stp} 下车，<b>${arr}</b> 到家${far ? '（下车后步行超出你设的时间）' : ''}`,
   home_pm_note: '回家时刻从 15:00 起显示。',
   match_none: '把预算或通勤时间放宽一点试试，下面有差一点就合适的区域。', top: '最推荐',
   near_h: '差一点就合适', over_rent: v => `贵了 $${v}`, over_time: m => `多 ${m} 分钟`,
@@ -974,10 +974,10 @@ en: {
   tm_btn: 'Listings on Trade Me', tm_ask: 'Ask when viewing:', tm_q: ['Does the rent include water or internet?', 'Is it furnished?', 'Is there a lawn you have to mow?'], approx: '~', walk_short: 'walk to campus',
   home_h: 'Getting home', c_end: 'Class ends',
   home_row_t: (arr, ride) => `Home <b>${arr}</b> · ${ride} min ride`,
-  home_row_s: (cw, up, dn, wm) => `Walk ${cw} min to ${up} · off at ${dn}, walk ${wm} min`,
+  home_row_s: (cw, up, dn, wm, far) => `Walk ${cw} min to ${up} · off at ${dn}, walk ${wm} min${far ? ' (beyond your walking limit)' : ''}`,
   home_none_after: (ce, d) => `No direct ride home after ${ce} on a ${d}.`,
   home_none_day: (d, m) => `No direct trips home within a ${m}-min walk on a ${d}.`,
-  home_last: (d, dep, bg, stp, arr) => `Last ride home (${d}): <b>${dep}</b> from campus ${bg}, off at ${stp}, home <b>${arr}</b>`,
+  home_last: (d, dep, bg, stp, arr, far) => `Last ride home (${d}): <b>${dep}</b> from campus ${bg}, off at ${stp}, home <b>${arr}</b>${far ? ' (the walk from the stop is beyond your limit)' : ''}`,
   home_pm_note: 'Trips home are shown from 15:00 onwards.',
   match_none: 'Loosen the budget or the commute a little; the near misses below are close.', top: 'Best picks',
   near_h: 'Almost fits', over_rent: v => `$${v} over`, over_time: m => `${m} min longer`,
@@ -1398,21 +1398,28 @@ function placePoint(la, lo, quiet) {
 }
 function homeTrips(homeStops) {
   if (!homeStops || !homeStops.length) return { next: [], last: null };
+  const Tm = st.T * st.v, near = homeTripsWithin(homeStops, Tm);
+  if (near.next.length) return near;
+  const far = homeTripsWithin(homeStops, Infinity);        // nothing after class within the walk limit: look further
+  return far.next.length || (!near.last && far.last) ? far : near;
+}
+function homeTripsWithin(homeStops, lim) {
   const A = activeSet(), Tm = st.T * st.v, ce = st.classEnd < 300 ? st.classEnd + 1440 : st.classEnd;
   const byTrip = new Map(); let last = null;
   for (const { hi, w } of homeStops) {
-    if (w > Tm) continue;
+    if (w > lim) continue;
+    const far = w > Tm;
     const h = H[hi], wm = Math.ceil(w / st.v);
     for (const row of h.E) {
       if (!A.has(row.ri)) continue;
       const x = row.d[st.day]; if (!x || !x.dep.length) continue;
       const lk = x.dep.length - 1, ldep = x.dep[lk], lride = x.ride[lk], lal = alOf(x, lk), lcw = awMin(lal), larr = ldep + lride + wm;
-      if (!last || ldep > last.dep || (ldep === last.dep && larr < last.arrHome)) last = { ri: row.ri, hi, dep: ldep, ride: lride, al: lal, cw: lcw, wm, arrHome: larr };
+      if (!last || ldep > last.dep || (ldep === last.dep && larr < last.arrHome)) last = { ri: row.ri, hi, dep: ldep, ride: lride, al: lal, cw: lcw, wm, arrHome: larr, far };
       for (let k = 0; k < x.dep.length; k++) {
         const dep = x.dep[k], al = alOf(x, k), cw = awMin(al);
         if (dep < ce + cw) continue;
         const ride = x.ride[k], arrHome = dep + ride + wm, key = row.ri * 10000 + dep, pv = byTrip.get(key);
-        if (!pv || arrHome < pv.arrHome || (arrHome === pv.arrHome && wm < pv.wm)) byTrip.set(key, { ri: row.ri, hi, dep, ride, al, cw, wm, arrHome });
+        if (!pv || arrHome < pv.arrHome || (arrHome === pv.arrHome && wm < pv.wm)) byTrip.set(key, { ri: row.ri, hi, dep, ride, al, cw, wm, arrHome, far });
       }
     }
   }
@@ -1423,9 +1430,9 @@ function homeHTML(p) {
   const { next, last } = homeTrips(p.homeStops);
   const pmNote = st.classEnd >= 300 && st.classEnd < 900 ? `<p class="note">${t('home_pm_note')}</p>` : '';
   const body = next.length
-    ? next.map(tr => `<div class="hrow"><time>${fmtT(tr.dep)}</time>${badge(tr.ri, 'button')}<span class="nm">${t('home_row_t', fmtT(tr.arrHome), tr.ride)}<i>${t('home_row_s', tr.cw, esc(U[tr.al].n), esc(H[tr.hi].n), tr.wm)}</i></span></div>`).join('')
+    ? next.map(tr => `<div class="hrow"><time>${fmtT(tr.dep)}</time>${badge(tr.ri, 'button')}<span class="nm">${t('home_row_t', fmtT(tr.arrHome), tr.ride)}<i>${t('home_row_s', tr.cw, esc(U[tr.al].n), esc(H[tr.hi].n), tr.wm, tr.far)}</i></span></div>`).join('')
     : `<p class="note">${last ? t('home_none_after', fmtT(st.classEnd), dayN(st.day)) : t('home_none_day', dayN(st.day), st.T)}</p>`;
-  const lastLine = last ? `<p class="note">${t('home_last', dayN(st.day), fmtT(last.dep), badge(last.ri, 'button'), esc(H[last.hi].n), fmtT(last.arrHome))}</p>` : '';
+  const lastLine = last ? `<p class="note">${t('home_last', dayN(st.day), fmtT(last.dep), badge(last.ri, 'button'), esc(H[last.hi].n), fmtT(last.arrHome), last.far)}</p>` : '';
   return `<div class="hsec"><h3 class="h3">${t('home_h')}</h3><div class="f homef"><label for="ce">${t('c_end')}</label><input type="time" id="ce" value="${fmtT(st.classEnd)}" step="300"></div>${pmNote}${body}${lastLine}</div>`;
 }
 function drawPt() {
