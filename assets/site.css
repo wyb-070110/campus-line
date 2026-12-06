@@ -70,6 +70,7 @@
 .shot { margin: var(--space-2xl) 0 0; }
 .shot-link { display: block; border-radius: var(--radius-card); }
 .shot-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; }
+.shot picture { display: block; }
 .shot img { width: 100%; border-radius: var(--radius-card); outline: 1px solid color-mix(in oklab, var(--color-ink) 12%, transparent); outline-offset: -1px; }
 .shot figcaption { margin-top: var(--space-sm); font-size: var(--text-sm); color: var(--color-ink-2); max-width: 60ch; }
 

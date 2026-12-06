@@ -73,8 +73,8 @@
     </ol>
 
     <figure class="shot">
-      <a class="shot-link" href="uoa/"><img src="assets/map-home-zh.jpg" data-en-src="assets/map-home-en.jpg" width="1600" height="1000" fetchpriority="high"
-           alt="UoA 地图首页：左边是找路、查线路、按时间找、租房地图和对比收藏，右边是直达学校的公交、火车和渡轮线路" data-en-alt="The UoA map's home screen: trip planning, lines, search by time, rent map and saved places on the left, direct bus, train and ferry lines on the right"></a>
+      <a class="shot-link" href="uoa/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/map-home-zh-dark.jpg" data-en-srcset="assets/map-home-en-dark.jpg"><img src="assets/map-home-zh.jpg" data-en-src="assets/map-home-en.jpg" width="1600" height="1000" fetchpriority="high"
+           alt="UoA 地图首页：左边是找路、查线路、按时间找、租房地图和对比收藏，右边是直达学校的公交、火车和渡轮线路" data-en-alt="The UoA map's home screen: trip planning, lines, search by time, rent map and saved places on the left, direct bus, train and ferry lines on the right"></picture></a>
       <figcaption data-en="The City Campus map: every bus and train line that reaches campus with no transfer. Lines on the same road share a colour; frequent ones are drawn thicker. The Grafton Campus map works the same way.">City Campus 地图：不用换乘就到学校的公交和火车线都在图上。同一条路上的线同色，高频线画得更粗。Grafton Campus 地图用法一样。</figcaption>
     </figure>
   </section>
@@ -89,8 +89,8 @@
         <li><span class="tag tag--link" data-en="Fares">车费</span><div><h3 data-en="What the fares come to">每周车费多少</h3><p data-en="Tertiary AT HOP fares, capped at $50 a week. The private MEX coach is priced on its own.">按注册学生 HOP 卡折扣算，每周封顶 $50。私营快巴 MEX 单独计价。</p></div></li>
       </ol>
       <figure class="shot">
-        <a class="shot-link" href="uoa/#rent"><img src="assets/map-rent-zh.jpg" data-en-src="assets/map-rent-en.jpg" width="1600" height="1000" loading="lazy"
-             alt="租房地图：按 1 人、每周 $550、通勤 45 分钟以内筛出的街区，颜色越深房租越高" data-en-alt="The rent map: areas that fit one person, $550 a week and a 45-minute commute, darker means dearer"></a>
+        <a class="shot-link" href="uoa/#rent"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/map-rent-zh-dark.jpg" data-en-srcset="assets/map-rent-en-dark.jpg"><img src="assets/map-rent-zh.jpg" data-en-src="assets/map-rent-en.jpg" width="1600" height="1000" loading="lazy"
+             alt="租房地图：按 1 人、每周 $550、通勤 45 分钟以内筛出的街区，颜色越深房租越高" data-en-alt="The rent map: areas that fit one person, $550 a week and a 45-minute commute, darker means dearer"></picture></a>
         <figcaption data-en="The rent map for one person, $550 a week, 45 minutes door to campus.">租房地图：1 个人住、每周 $550、出门到学校 45 分钟以内。</figcaption>
       </figure>
     </div>
@@ -143,17 +143,19 @@
 
 <script>
 (function () {
-  var texts = document.querySelectorAll('[data-en]'), imgs = document.querySelectorAll('[data-en-src]'), hrefs = document.querySelectorAll('[data-en-href]'), arias = document.querySelectorAll('[data-en-aria]'), btn = document.getElementById('lang');
+  var texts = document.querySelectorAll('[data-en]'), imgs = document.querySelectorAll('[data-en-src]'), hrefs = document.querySelectorAll('[data-en-href]'), arias = document.querySelectorAll('[data-en-aria]'), sets = document.querySelectorAll('[data-en-srcset]'), btn = document.getElementById('lang');
   texts.forEach(function (e) { e.dataset.zh = e.textContent; });
   hrefs.forEach(function (e) { e.dataset.zhHref = e.getAttribute('href'); });
   imgs.forEach(function (e) { e.dataset.zhSrc = e.getAttribute('src'); e.dataset.zhAlt = e.alt; });
   arias.forEach(function (e) { e.dataset.zhAria = e.getAttribute('aria-label'); });
+  sets.forEach(function (e) { e.dataset.zhSrcset = e.getAttribute('srcset'); });
   function set(l) {
     var en = l === 'en';
     texts.forEach(function (e) { e.textContent = en ? e.dataset.en : e.dataset.zh; });
     hrefs.forEach(function (e) { e.href = en ? e.dataset.enHref : e.dataset.zhHref; });
     imgs.forEach(function (e) { e.src = en ? e.dataset.enSrc : e.dataset.zhSrc; e.alt = en ? e.dataset.enAlt : e.dataset.zhAlt; });
     arias.forEach(function (e) { e.setAttribute('aria-label', en ? e.dataset.enAria : e.dataset.zhAria); });
+    sets.forEach(function (e) { e.srcset = en ? e.dataset.enSrcset : e.dataset.zhSrcset; });
     document.documentElement.lang = en ? 'en' : 'zh-CN';
     document.title = en ? 'Campus Line, the Auckland student commute and rent map' : '校园线 Campus Line，奥克兰学生通勤和租房地图';
     btn.textContent = en ? '中' : 'EN';
