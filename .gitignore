@@ -1,6 +1,35 @@
+# Build caches and downloaded raw data (the nightly workflow re-downloads these)
 .cache/
+/site/
+*.pbf
+*.zip
+gtfs/
+
+# Local scratch at the repo root: only index.html is the published page
+/*.html
+!/index.html
+/*.csv
+dbg*.html
+*.before.*
+*.bak
+*.log
+
+# Python
 __pycache__/
-/site
-cbd_3bed_bond_rows.csv
-uoa-commute-map.html
-uoa-bus-map.html
+*.py[cod]
+venv/
+.venv/
+
+# Secrets and local settings
+.env
+.env.*
+*.pem
+*.key
+.claude/settings.local.json
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
