@@ -546,7 +546,6 @@ zh: {
   cmp_col_name: '地点 / 街区', cmp_col_leave: '最晚出门', cmp_col_door: '路上时间', cmp_col_walk: '走到车站', cmp_col_rent: '房租', cmp_col_fare: '车费', cmp_col_last: '末班回家', cmp_col_act: '', cmp_win: '这一项最好',
   cmp_show: '在地图上看', cmp_rm: '移除', cmp_walk_direct: '直接走', cmp_walk_home: '步行回家', cmp_over_walk: '超出设置',
   cmp_none_after: ce => `${ce} 后无车`, cmp_last_was: h => `末班 ${h}`, cmp_no_home: '无直达', cmp_per_wk: '/周', cmp_est_area: '街区估算',
-  pop_start_q: '从这里出发？', pop_start_btn: '从这里找路',
   hh_lbl: '几个人一起住', hh1: '1 人', hh2: '2 人', hh3: '3 人', hh4: '4 人', hh5: '5 人+',
   beds: n => n === 1 ? '租一整套 Studio 或一室（情侣也选这个）' : n === 5 ? '租一整套五室或更大的房子' : `租一整套${'两三四'[n - 2]}室的房子`,
   budget: '房租上限', maxlead: '通勤上限', rtype: '房子类型', rt_A: '不限', rt_P: '公寓', rt_H: '独立屋',
@@ -633,7 +632,7 @@ zh: {
   stops_h: n => `开往 City Campus 的 ${n} 个上车站`, ride_lbl: n => `乘车 ${n} 分`,
   board_by: '最晚上车', too_late: '赶不上', campus_end: 'City Campus', campus_sub: (n, m) => `在 ${n} 下车，步行约 ${m} 分`,
   route_hint: '点地图上的街区，只用这条线算出门时间；点站名看站点详情。',
-  kind_train: '火车站', kind_bus: '公交站', kind_ferry: '渡轮码头',
+  kind_train: '火车站', kind_bus: '公交站', kind_ferry: '渡轮码头', pc_shared: n => `这段路上有 ${n} 条线`, pc_tap_badge: '点线号看这条线', pc_more_zoom: n => `还有 ${n} 条，放大地图再点会更准`,
   ferry_warn: m => `不推荐：渡轮受天气影响（大风大浪会延误或停航），班次少，错过一班要等很久；下船后还要从 Downtown Ferry Terminal 走约 ${m} 分钟到学校。船票不按公交和火车的分区算，价格见 AT 渡轮票价页。`,
   ferry_alt: '渡轮 · 不推荐', mex_note: 'MEX 是私人运营的快巴（Mahu City Express），不能用 AT HOP，也没有学生价：单程 $19.50，周票 $140（7 天内 10 次）。',
   th_line: '线路', th_by: '最晚上车', th_campus: '到校', th_fl: '首 / 末', th_peak: '高峰', th_get: '下车站',
@@ -663,7 +662,6 @@ en: {
   cmp_col_name: 'Place / area', cmp_col_leave: 'Leave by', cmp_col_door: 'Commute', cmp_col_walk: 'Walk', cmp_col_rent: 'Rent', cmp_col_fare: 'Fare', cmp_col_last: 'Last home', cmp_col_act: '', cmp_win: 'Best in this column',
   cmp_show: 'Show on map', cmp_rm: 'Remove', cmp_walk_direct: 'Walk', cmp_walk_home: 'Walk home', cmp_over_walk: 'over limit',
   cmp_none_after: ce => `None after ${ce}`, cmp_last_was: h => `last ${h}`, cmp_no_home: 'No direct', cmp_per_wk: '/wk', cmp_est_area: 'area median',
-  pop_start_q: 'Start from here?', pop_start_btn: 'Plan a trip',
   hh_lbl: 'People living together', hh1: '1', hh2: '2', hh3: '3', hh4: '4', hh5: '5+',
   beds: n => n === 1 ? 'Whole studio or 1-bedroom (couples too)' : n === 5 ? 'Whole 5+ bedroom' : `Whole ${n}-bedroom`,
   budget: 'Rent up to', maxlead: 'Commute up to', rtype: 'Type', rt_A: 'All', rt_P: 'Apartment', rt_H: 'House',
@@ -750,7 +748,7 @@ en: {
   stops_h: n => `${n} stops towards City Campus`, ride_lbl: n => `${n} min ride`,
   board_by: 'board by', too_late: 'too late', campus_end: 'City Campus', campus_sub: (n, m) => `get off at ${n}, about ${m} min walk`,
   route_hint: 'Tap a street to plan with this line only. Tap a stop for its details.',
-  kind_train: 'Train station', kind_bus: 'Bus stop', kind_ferry: 'Ferry wharf',
+  kind_train: 'Train station', kind_bus: 'Bus stop', kind_ferry: 'Ferry wharf', pc_shared: n => `${n} lines on this stretch`, pc_tap_badge: 'tap a number for its line', pc_more_zoom: n => `${n} more; zoom in for a precise tap`,
   ferry_warn: m => `Not recommended: ferries are at the mercy of the weather (delays or cancellations in strong wind and swell), sail rarely, and a missed one means a long wait; from the Downtown Ferry Terminal it is still about ${m} min on foot to campus. Ferry fares are not part of the bus and train zones; see AT's ferry fares page.`,
   ferry_alt: 'ferry · not recommended', mex_note: 'MEX is a privately run express coach (Mahu City Express): no AT HOP and no student fares. Single $19.50, weekly pass $140 (10 trips in 7 days).',
   th_line: 'Line', th_by: 'Board by', th_campus: 'On campus', th_fl: 'First / last', th_peak: 'Peak', th_get: 'Get off at',
@@ -1620,8 +1618,18 @@ function bind() {
 }
 
 // ================= overview popups (line & empty map) =================
-function openRoutePopup(ri, latlng) {
+function openRoutePopup(ris, latlng) {
   if (innerWidth <= 900 && $('lgd')) $('lgd').open = false;
+  if (!Array.isArray(ris)) ris = [ris];
+  if (ris.length > 1) {
+    const rows = ris.slice(0, 6).map(i => { const r = R[i], x = routeStats(i, st.day).s;
+      return `<div class="r">${badge(i, 'button')}<div><b>${esc(rname(r).a)}</b><small>${x ? t('pc_meta', fmtT(x.first), fmtT(x.last), hwTxt(x.peak)) : t('nosvc')}</small></div></div>`; }).join('');
+    const pop = L.popup({ maxWidth: 300, autoPanPaddingTopLeft: [16, 60], autoPanPaddingBottomRight: [60, 16], offset: [0, -4] })
+      .setLatLng(latlng).setContent(`<div class="pc"><h4>${t('pc_shared', ris.length)}</h4><span class="id">${dayN(st.day)} · ${t('pc_tap_badge')}</span>${rows}${ris.length > 6 ? `<p class="id" style="margin:6px 0 0">${t('pc_more_zoom', ris.length - 6)}</p>` : ''}</div>`).openOn(map);
+    pop.getElement().querySelectorAll('[data-ri]').forEach(b => b.onclick = ev => { L.DomEvent.stopPropagation(ev); map.closePopup(); go('route', +b.dataset.ri); });
+    return;
+  }
+  const ri = ris[0];
   const r = R[ri], rs = routeStats(ri, st.day);
   const freq = rs.s ? t('pc_meta', fmtT(rs.s.first), fmtT(rs.s.last), hwTxt(rs.s.peak)) : t('nosvc');
   const html = `<div class="pc"><div class="pc-head">${badge(ri)}<h4>${esc(rname(r).a)}${viaTxt(rname(r)) ? `<small class="via">${esc(viaTxt(rname(r)))}</small>` : ''}</h4></div>
@@ -1634,13 +1642,22 @@ function openRoutePopup(ri, latlng) {
   const btn = pop.getElement().querySelector('[data-act=line]');
   if (btn) btn.onclick = ev => { L.DomEvent.stopPropagation(ev); map.closePopup(); go('route', ri); };
 }
-function openStartPopup(latlng) {
-  if (innerWidth <= 900 && $('lgd')) $('lgd').open = false;
-  const html = `<div class="pc"><h4>${t('pop_start_q')}</h4><div class="acts"><button type="button" data-act="start">${t('pop_start_btn')}</button></div></div>`;
-  const pop = L.popup({ maxWidth: 220, autoPanPaddingTopLeft: [16, 60], autoPanPaddingBottomRight: [60, 16], offset: [0, -4] }).setLatLng(latlng).setContent(html).openOn(map);
-  const btn = pop.getElement().querySelector('[data-act=start]');
-  if (btn) btn.onclick = ev => { L.DomEvent.stopPropagation(ev); map.closePopup(); clearSel(); go('find'); placePoint(latlng.lat, latlng.lng); covLayer.redraw(); styleMap(); render(); scrollInfo(); };
+// Which line is under the pointer? Hit-tested here rather than by Leaflet: the stop canvas sits above the line
+// canvas and swallows its clicks, so taps on a line used to fall through to "tapped the map".
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+function linesAt(latlng, tolPx) {
+  const p = map.latLngToLayerPoint(latlng), hit = [];
+  rLayers.forEach((l, i) => {
+    if (!l.options.interactive || !l._parts) return;
+    let bd = Infinity;
+    for (const part of l._parts) for (let k = 1; k < part.length; k++) bd = Math.min(bd, L.LineUtil.pointToSegmentDistance(p, part[k - 1], part[k]));
+    if (bd <= tolPx) hit.push([bd, i]);
+  });
+  hit.sort((a, b) => a[0] - b[0]);
+  const near = hit.length ? hit[0][0] + 4 : 0;          // lines on the same road: within 4 px of the nearest
+  return hit.filter(h => h[0] <= near).map(h => h[1]);
 }
+const lineAt = (latlng, tolPx) => { const h = linesAt(latlng, tolPx); return h.length ? h[0] : null; };
 
 // ================= stops: preview card on the map =================
 function openStop(si) {
@@ -1705,12 +1722,25 @@ function refresh() {
   if (st.pt) placePoint(st.pt.la, st.pt.lo, true);
   render(); covLayer.redraw(); styleMap(); rentStyle(); drawSavedMap(); legendUI(); save();
 }
+let hoverRaf = 0;
+map.on('mousemove', e => {
+  if (TOUCH || hoverRaf || !(st.view === 'home' || st.view === 'routes')) return;
+  hoverRaf = requestAnimationFrame(() => {
+    hoverRaf = 0;
+    const ri = lineAt(e.latlng, 8);
+    map.getContainer().style.cursor = ri != null ? 'pointer' : '';
+    if (popRoute == null && st.hl !== ri) { st.hl = ri; styleMap(); }
+  });
+});
+map.on('mouseout', () => { if (popRoute == null && st.hl != null) { st.hl = null; styleMap(); } map.getContainer().style.cursor = ''; });
 map.on('click', e => {
   const tg = e.originalEvent && e.originalEvent.target;
   if (tg && (!tg.isConnected || tg.closest('.leaflet-control, .leaflet-popup, .tagw'))) return;   // button inside a card/legend that just re-rendered or closed
   const v = st.view; map.closePopup();
   if (v === 'rent') { const a = areaAt(e.latlng.lat, e.latlng.lng); st.area = a; rentStyle(); render(); scrollInfo(); return; }
-  if (v === 'home' || v === 'routes' || v === 'compare') { openStartPopup(e.latlng); return; }
+  if (v === 'home' || v === 'routes' || v === 'compare') {   // a line: its card; anywhere else: nothing
+    const ris = linesAt(e.latlng, TOUCH ? 18 : 10); if (ris.length) openRoutePopup(ris, e.latlng); return;
+  }
   if (v === 'time') { clearSel(); go('find'); }
   else { st.stop = null; SP = null; }
   placePoint(e.latlng.lat, e.latlng.lng); covLayer.redraw(); styleMap(); render(); scrollInfo();
