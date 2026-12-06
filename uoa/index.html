@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UoA 通勤地图</title>
+<title>UoA 校园线</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
@@ -373,6 +373,7 @@ details.more summary{cursor:pointer;min-height:36px;display:flex;align-items:cen
   aside{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 }
 @media(max-width:420px){.seg{flex-wrap:wrap}.seg button{padding:0 4px;font-size:13px}}
+.home-link{display:inline-flex;align-items:center;gap:8px;color:inherit;text-decoration:none}.home-link:hover{color:var(--mag)}.home-link:focus-visible{outline:2px solid var(--mag);outline-offset:2px;border-radius:4px}
 </style>
 </head>
 <body>
@@ -827,7 +828,7 @@ const TRAIN_NAME = {
   en: { 'E-W': 'East–West Line: Swanson ↔ Manukau via Waitematā', 'S-C': 'Southern Line: Pukekohe ↔ City Centre via Newmarket' } };
 const I = {
 zh: {
-  title: 'UoA 通勤地图', loading: '正在载入路网与时刻表…',
+  title: 'UoA 校园线', all_campuses: '全部校区', loading: '正在载入路网与时刻表…',
   sub: (nb, nt, nf) => `${nb} 条公交、${nt} 条火车线不用换乘就能到 City Campus${nf ? `；另有 ${nf} 条渡轮航线（不推荐）` : ''}。`,
   search_ph: '搜地址、车站名或站号', search_btn: '搜索',
   e_find: '找路', e_find_d: '从住的地方到学校：最晚几点出门、坐哪一班',
@@ -887,7 +888,7 @@ zh: {
   a_jump: (a, b) => `注意：登记系统迁移后，这里的新租约从每季度约 ${a} 份突然变成约 ${b} 份，可能混进了别的街区登记过来的租约，这里的数字要谨慎看。`,
   a_prev: n => `近一年这里这种房子的租约太少，用前一年本区的 ${n} 份租约，按本区两室房租的涨幅换算。`,
   a_tm: (d, n, mn, p25, md, p75, wn, wlo, whi, wmd) => `市中心三室以上的押金登记里混有按单间出租的学生公寓，明显偏低（一、两室和 Trade Me 对得上）。这里按 ${d} Trade Me 市中心内城街区 ${n} 套在租房源的中位数校准（最便宜 $${mn}，中间一半在 $${p25}–$${p75}，中位数 $${md}），再按本区两室房租与内城中位数的比值做阻尼微调。` + (wn ? `滨水区和核心塔楼（Wynyard、Quay St、Commerce St、8 Albert St）另算：${wn} 套挂牌在 $${wlo}–$${whi}（中位数 $${wmd}）。` : ''), rent_more: '数据是怎么处理的',
-  rent_note: (f, p, b) => `租金：Tenancy Services 押金登记数据（${f} 至 ${p} 季度），按 Stats NZ 的 SA2 街区统计中位数，成交少于 5 份的街区官方不公布。1 卧的近一年数据因登记系统迁移而失真，改用 ${b} 的数据并按街区整体租金变化换算。租约少于 12 份、混有按单间签约的学生公寓、或“房间更多反而更便宜”的数字不采用，改按附近住房类型相近的区域估算（公寓区只看 1–2 km 内，取加权中位数；本区有相邻大小的房子时，再按相似街区的大小比例换算，两者取平均）。市中心三室及以上因押金普遍混有按间分租，按 Trade Me 市中心挂牌按街道拆成内城组与滨水组（Wynyard、Quay St、Commerce St 等滨水和核心塔楼放后一组，内城不按价格砍掉贵的）：内城街区取内城挂牌中位数并按本区两室租金水平做阻尼微调（系数封顶 0.85–1.15）；滨水街区若无本区足够租约，直接取滨水组中位数作粗估并给出无分布中位数置信区间。比全城和本区两室都便宜很多的“一室”（学生宿舍单间或公屋）不采用。近一年某种房子租约太少、但前一年够多的，用本区前一年的数据按两室涨幅换算（回测误差中位数 3.1%）。一年里新签租约不到 15 份的街区不显示房租。登记系统迁移后，公寓为主的街区有很多公寓被登记成独立屋，所以这些街区不显示“独立屋”房租。估算或校准的数字前面标“约”。每一步对照的学术文献见 <a href="https://github.com/wyb-070110/uoa-commute-map/blob/main/METHODS.md" target="_blank" rel="noopener">METHODS.md</a>。`,
+  rent_note: (f, p, b) => `租金：Tenancy Services 押金登记数据（${f} 至 ${p} 季度），按 Stats NZ 的 SA2 街区统计中位数，成交少于 5 份的街区官方不公布。1 卧的近一年数据因登记系统迁移而失真，改用 ${b} 的数据并按街区整体租金变化换算。租约少于 12 份、混有按单间签约的学生公寓、或“房间更多反而更便宜”的数字不采用，改按附近住房类型相近的区域估算（公寓区只看 1–2 km 内，取加权中位数；本区有相邻大小的房子时，再按相似街区的大小比例换算，两者取平均）。市中心三室及以上因押金普遍混有按间分租，按 Trade Me 市中心挂牌按街道拆成内城组与滨水组（Wynyard、Quay St、Commerce St 等滨水和核心塔楼放后一组，内城不按价格砍掉贵的）：内城街区取内城挂牌中位数并按本区两室租金水平做阻尼微调（系数封顶 0.85–1.15）；滨水街区若无本区足够租约，直接取滨水组中位数作粗估并给出无分布中位数置信区间。比全城和本区两室都便宜很多的“一室”（学生宿舍单间或公屋）不采用。近一年某种房子租约太少、但前一年够多的，用本区前一年的数据按两室涨幅换算（回测误差中位数 3.1%）。一年里新签租约不到 15 份的街区不显示房租。登记系统迁移后，公寓为主的街区有很多公寓被登记成独立屋，所以这些街区不显示“独立屋”房租。估算或校准的数字前面标“约”。每一步对照的学术文献见 <a href="https://github.com/wyb-070110/campus-line/blob/main/METHODS.md" target="_blank" rel="noopener">METHODS.md</a>。`,
   v_find: '找路', v_routes: '查线路', v_time: '按时间找', v_tmap: '最晚出门地图', v_route: '线路',
   c_arr: '几点要到', c_day: '哪天', c_buf: '想早到', c_walk: '走到车站', c_speed: '走路速度', c_modes: '坐什么车',
   d_w: '工作日', d_s: '周六', d_u: '周日',
@@ -943,7 +944,7 @@ zh: {
   rules: '直达：公交下车后步行 5 分钟内到校，火车出站后 9 分钟内。离学校沿街道 1.5 km 以内只算走路。商圈和工业区（City Centre 除外）不算出门时间。'
 },
 en: {
-  title: 'UoA Commute Map', loading: 'Loading street network and timetables…',
+  title: 'UoA Campus Line', all_campuses: 'All campuses', loading: 'Loading street network and timetables…',
   sub: (nb, nt, nf) => `${nb} bus and ${nt} train lines reach City Campus with no transfer${nf ? `, plus ${nf} ferry routes (not recommended)` : ''}.`,
   search_ph: 'Search an address, stop name or number', search_btn: 'Search',
   e_find: 'Plan a trip', e_find_d: 'From home to campus: the latest time to leave and which trip to take',
@@ -1003,7 +1004,7 @@ en: {
   a_jump: (a, b) => `Careful: since the bond system migration, new leases here went from about ${a} to about ${b} a quarter, possibly including leases filed from other areas. Treat these figures with care.`,
   a_prev: n => `Too few leases of this size here in the last year, so this uses the area's own ${n} leases from the year before, moved by its 2-bedroom rent change.`,
   a_tm: (d, n, mn, p25, md, p75, wn, wlo, whi, wmd) => `City Centre bond records for 3+ bedrooms include student flats let room by room and run low (1–2 bedrooms match Trade Me). This is calibrated to the median of ${n} inner-city listings on Trade Me on ${d} (cheapest $${mn}, middle half $${p25}–$${p75}, median $${md}), damped by how this area's 2-bedrooms compare with the inner-CBD median.` + (wn ? ` Waterfront and downtown towers (Wynyard, Quay St, Commerce St, 8 Albert St) are counted separately: ${wn} listings at $${wlo}–$${whi} (median $${wmd}).` : ''), rent_more: 'How the data is handled',
-  rent_note: (f, p, b) => `Rents: Tenancy Services bond data (quarters ${f} to ${p}), medians by Stats NZ SA2 area; areas with fewer than 5 bonds are withheld. One-bedroom data for the last year is distorted by the bond system migration, so it uses ${b} scaled by each area's overall rent change. Figures from fewer than 12 leases, mixed with per-room student leases, or where a bigger home is cheaper than a smaller one are replaced by an estimate from nearby areas with a similar housing mix (apartment areas only look 1–2 km out; weighted median, averaged with the area's own next size scaled by those areas' size ratio). In the City Centre, 3+ bedroom bonds mix in room-by-room student lets, so Trade Me listings are split by street into inner-city streets and a waterfront group (Wynyard, Quay St, Commerce St and other downtown towers; inner-city listings are not cut by price): inner-city areas take the inner-city median damped by each area's 2-bedroom rent ratio (capped to 0.85–1.15), while waterfront areas without enough clean leases of their own use the waterfront median directly as a rough estimate with a distribution-free confidence interval. "One-bedroom" figures far below the city's and the area's two-bedrooms (rooms in halls, social rents) are not used. Where a size has too few leases in the last year but enough the year before, the area's own previous year is used, moved by its 2-bedroom rent change (backtest median error 3.1%). Areas with fewer than 15 new leases a year show no rent. Since the bond system migration many apartments are filed as houses, so apartment areas show no "house" rents. Estimates are marked "~". The literature each step was checked against is in <a href="https://github.com/wyb-070110/uoa-commute-map/blob/main/METHODS.md" target="_blank" rel="noopener">METHODS.md</a>.`,
+  rent_note: (f, p, b) => `Rents: Tenancy Services bond data (quarters ${f} to ${p}), medians by Stats NZ SA2 area; areas with fewer than 5 bonds are withheld. One-bedroom data for the last year is distorted by the bond system migration, so it uses ${b} scaled by each area's overall rent change. Figures from fewer than 12 leases, mixed with per-room student leases, or where a bigger home is cheaper than a smaller one are replaced by an estimate from nearby areas with a similar housing mix (apartment areas only look 1–2 km out; weighted median, averaged with the area's own next size scaled by those areas' size ratio). In the City Centre, 3+ bedroom bonds mix in room-by-room student lets, so Trade Me listings are split by street into inner-city streets and a waterfront group (Wynyard, Quay St, Commerce St and other downtown towers; inner-city listings are not cut by price): inner-city areas take the inner-city median damped by each area's 2-bedroom rent ratio (capped to 0.85–1.15), while waterfront areas without enough clean leases of their own use the waterfront median directly as a rough estimate with a distribution-free confidence interval. "One-bedroom" figures far below the city's and the area's two-bedrooms (rooms in halls, social rents) are not used. Where a size has too few leases in the last year but enough the year before, the area's own previous year is used, moved by its 2-bedroom rent change (backtest median error 3.1%). Areas with fewer than 15 new leases a year show no rent. Since the bond system migration many apartments are filed as houses, so apartment areas show no "house" rents. Estimates are marked "~". The literature each step was checked against is in <a href="https://github.com/wyb-070110/campus-line/blob/main/METHODS.md" target="_blank" rel="noopener">METHODS.md</a>.`,
   v_find: 'Plan a trip', v_routes: 'Lines', v_time: 'Search by time', v_tmap: 'Leave-by map', v_route: 'Line',
   c_arr: 'Arrive by', c_day: 'Day', c_buf: 'Arrive early by', c_walk: 'Walk to stop', c_speed: 'Walking pace', c_modes: 'Travel by',
   d_w: 'Weekday', d_s: 'Saturday', d_u: 'Sunday',
@@ -1887,7 +1888,7 @@ function render() {
   document.querySelector('aside').appendChild(cond);
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'; document.title = t('title');
   $('lang').textContent = lang === 'zh' ? 'EN' : '中';
-  $('topL').innerHTML = v === 'home' ? `<h1><span class="brand">UoA</span>${t('title').replace(/^UoA ?/, '')}</h1>` : `<button type="button" class="back" id="back">${v === 'route' ? t('v_route') + ' ' + esc(R[st.route].n) : t('v_' + v)}</button>`;
+  $('topL').innerHTML = v === 'home' ? `<h1><a class="home-link" href="../" title="${esc(t('all_campuses'))}"><span class="brand">UoA</span>${t('title').replace(/^UoA ?/, '')}</a></h1>` : `<button type="button" class="back" id="back">${v === 'route' ? t('v_route') + ' ' + esc(R[st.route].n) : t('v_' + v)}</button>`;
   $('view').innerHTML = viewHTML();
   const slot = $('condSlot');
   if (slot && (v === 'time' || st.condOpen)) { slot.appendChild(cond); cond.hidden = false; cond.classList.toggle('boxed', v !== 'time'); } else cond.hidden = true;

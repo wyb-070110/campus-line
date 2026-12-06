@@ -20,7 +20,7 @@ CACHE, OUT = sys.argv[1], sys.argv[2]
 PAGE = "https://www.tenancy.govt.nz/about-tenancy-services/data-and-statistics/rental-bond-data/"
 SA2 = "https://services2.arcgis.com/vKb0s8tBIA3bdocZ/ArcGIS/rest/services/Statistical_Area_2_2018/FeatureServer/0/query"
 S, W, N, E = -37.15, 174.45, -36.38, 175.05
-UA = {"User-Agent": "Mozilla/5.0 (uoa-commute-map builder)"}
+UA = {"User-Agent": "Mozilla/5.0 (campus-line builder)"}
 
 
 def get(url):

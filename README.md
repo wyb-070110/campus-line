@@ -1,11 +1,11 @@
-# UoA Commute Map / UoA 通勤地图
+# Campus Line / 校园线
 
-An unofficial interactive map of the Auckland bus and train lines that reach the University of Auckland City Campus with no transfer, and of when to leave home to arrive on time.
+Campus Line starts with the University of Auckland; AUT and Massey are next. The UoA map is an unofficial interactive map of the Auckland bus and train lines that reach the University of Auckland City Campus with no transfer, and of when to leave home to arrive on time.
 
 一个非官方的互动地图：哪些奥克兰公交和火车线路不用换乘就能到奥克兰大学 City Campus，以及住在哪里、几点出门才赶得上。
 
-**Live site / 网址:** https://wyb-070110.github.io/uoa-commute-map/ (product page / 产品介绍)
-**UoA map / UoA 地图:** https://wyb-070110.github.io/uoa-commute-map/uoa/ (AUT and Massey are being connected / AUT 和 Massey 正在接入)
+**Live site / 网址:** https://wyb-070110.github.io/campus-line/ (product page / 产品介绍)
+**UoA map / UoA 地图:** https://wyb-070110.github.io/campus-line/uoa/ (AUT and Massey are being connected / AUT 和 Massey 正在接入)
 
 ## What it does / 功能
 

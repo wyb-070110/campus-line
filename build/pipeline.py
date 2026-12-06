@@ -38,7 +38,7 @@ OSM_FILES = ["ways.json", "campus.json", "base.json", "zones.json"]
 
 def fetch(url, out):
     print("download", url, flush=True)
-    req = urllib.request.Request(url, headers={"User-Agent": "uoa-commute-map-builder (GitHub Actions)"})
+    req = urllib.request.Request(url, headers={"User-Agent": "campus-line-builder (GitHub Actions)"})
     with urllib.request.urlopen(req, timeout=900) as r, open(out + ".part", "wb") as f:
         shutil.copyfileobj(r, f, 1 << 20)
     os.replace(out + ".part", out)

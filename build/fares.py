@@ -50,7 +50,7 @@ def zones_to_city():
 path = os.path.join(CACHE, "farezones.json")
 if not os.path.exists(path):
     q = {"where": "1=1", "outFields": "Name", "outSR": "4326", "f": "geojson", "maxAllowableOffset": "0.0002"}
-    req = urllib.request.Request(SVC + "?" + urllib.parse.urlencode(q), headers={"User-Agent": "uoa-commute-map builder"})
+    req = urllib.request.Request(SVC + "?" + urllib.parse.urlencode(q), headers={"User-Agent": "campus-line builder"})
     json.dump(json.loads(urllib.request.urlopen(req, timeout=300).read())["features"], open(path, "w"))
 feats = json.load(open(path))
 rings = []
