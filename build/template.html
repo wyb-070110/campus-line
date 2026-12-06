@@ -359,6 +359,8 @@ details.more summary{cursor:pointer;min-height:36px;display:flex;align-items:cen
   html,body{height:auto}
   .app,.app.cmp{display:flex;flex-direction:column;height:auto}
   #map{order:-1;height:52svh;flex:none;position:sticky;top:0;z-index:1}
+  #info{scroll-margin-top:54svh}
+  .app.cmp #info{scroll-margin-top:32svh}
   .app.cmp #map{height:30svh}
   .cmp-desk{display:none}
   .cmp-mob{display:grid}
@@ -374,6 +376,7 @@ details.more summary{cursor:pointer;min-height:36px;display:flex;align-items:cen
   aside{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 }
 @media(max-width:420px){.seg{flex-wrap:wrap}.seg button{padding:0 4px;font-size:13px}}
+.camps{margin:-4px 20px 12px;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--soft)}.camps a{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--mag);text-underline-offset:3px}.camps a:focus-visible{outline:2px solid var(--mag);outline-offset:2px}
 .home-link{display:inline-flex;align-items:center;gap:8px;color:inherit;text-decoration:none}.home-link:hover{color:var(--mag)}.home-link:focus-visible{outline:2px solid var(--mag);outline-offset:2px;border-radius:4px}
 </style>
 </head>
@@ -533,11 +536,11 @@ function countHour(row) { const x = row.d[st.day], T = target(); let n = 0; for 
 
 // ================= language =================
 const TRAIN_NAME = {
-  zh: { 'E-W': '东西线：Swanson ↔ Manukau，经 Waitematā', 'S-C': '南线：Pukekohe ↔ City Centre，经 Newmarket' },
-  en: { 'E-W': 'East–West Line: Swanson ↔ Manukau via Waitematā', 'S-C': 'Southern Line: Pukekohe ↔ City Centre via Newmarket' } };
+  zh: { 'E-W': '东西线：Swanson ↔ Manukau，经 Waitematā', 'S-C': '南线：Newmarket ↔ Pukekohe', 'O-W': 'Onehunga 西线：Onehunga ↔ Henderson，经 Newmarket' },
+  en: { 'E-W': 'East–West Line: Swanson ↔ Manukau via Waitematā', 'S-C': 'Southern Line: Newmarket ↔ Pukekohe', 'O-W': 'Onehunga–West Line: Onehunga ↔ Henderson via Newmarket' } };
 const I = {
 zh: {
-  title: CAMPUS.title.zh, all_campuses: '全部校区', loading: '正在载入路网与时刻表…',
+  title: CAMPUS.title.zh, all_campuses: '全部校区', other_campus: '换校区：', loading: '正在载入路网与时刻表…',
   sub: (nb, nt, nf) => `${nb} 条公交、${nt} 条火车线不用换乘就能到 ${CAMPUS.label.zh}${nf ? `；另有 ${nf} 条渡轮航线（不推荐）` : ''}。`,
   search_ph: '搜地址、车站名或站号', search_btn: '搜索',
   e_find: '找路', e_find_d: '从住的地方到学校：最晚几点出门、坐哪一班',
@@ -627,6 +630,7 @@ zh: {
   walk_meta: '最晚出门，走路去', walk_leg: (m, d) => `步行 ${m} 分 · 沿街道 ${d}`,
   walk_note: `离学校不到 ${WK_KM} km，只算走路，不考虑公交和火车。`,
   walk_far_note: '从这里走路去学校，不比坐任何一班车晚到，所以直接走。',
+  by_ride: '想坐车的话', walk_back: o => `改回走路（${o} 出门）`,
   zone_h: k => k ? '这里是工业区' : '这里是商圈', zone_note: n => `${n ? n + '：' : ''}这类用地没有住处，不算出门时间。点旁边的住宅街区试试。`,
   none_h: '这里赶不上', none_note: (m, d, a) => `走 ${m} 分钟以内，找不到能在${d} ${a} 前送你到校的直达班次。把到校时间调晚、换一天，或把交通方式改成“全部”。`,
   st_first: '首班', st_last: '末班', st_peak: '早高峰（7–9 点到校）', st_off: '平峰（9:30–15 点到校）', st_eve: '晚间（19 点后到校）', st_trips: '全天班次',
@@ -654,7 +658,7 @@ zh: {
   rules: `直达：公交下车后步行 ${WBUS_M} 分钟内到校，火车出站后 ${WTRN_M} 分钟内。离学校沿街道 ${WK_KM} km 以内只算走路。商圈和工业区（City Centre 除外）不算出门时间。`
 },
 en: {
-  title: CAMPUS.title.en, all_campuses: 'All campuses', loading: 'Loading street network and timetables…',
+  title: CAMPUS.title.en, all_campuses: 'All campuses', other_campus: 'Switch campus:', loading: 'Loading street network and timetables…',
   sub: (nb, nt, nf) => `${nb} bus and ${nt} train lines reach ${CAMPUS.label.en} with no transfer${nf ? `, plus ${nf} ferry routes (not recommended)` : ''}.`,
   search_ph: 'Address, stop name or number', search_btn: 'Search',
   e_find: 'Plan a trip', e_find_d: 'From home to campus: the latest time to leave and which trip to take',
@@ -744,6 +748,7 @@ en: {
   walk_meta: 'latest departure, on foot', walk_leg: (m, d) => `Walk ${m} min · ${d} along streets`,
   walk_note: `Less than ${WK_KM} km from campus, so only walking is shown.`,
   walk_far_note: 'Walking from here gets you to campus no later than any ride, so just walk.',
+  by_ride: 'If you would rather ride', walk_back: o => `Back to walking (leave ${o})`,
   zone_h: k => k ? 'Industrial area' : 'Shopping / commercial area', zone_note: n => `${n ? n + ': ' : ''}No homes here, so no departure time. Try a nearby residential street.`,
   none_h: "Can't make it from here", none_note: (m, d, a) => `No direct trip within a ${m}-minute walk gets you to campus by ${a} on a ${d}. Try a later time, another day, or all modes.`,
   st_first: 'First trip', st_last: 'Last trip', st_peak: 'Peak (arrive 7–9am)', st_off: 'Daytime (arrive 9:30–3pm)', st_eve: 'Evening (arrive after 7pm)', st_trips: 'Trips per day',
@@ -900,7 +905,7 @@ function pieces(arrW, arrT, Tm, walkOnly) {
 }
 
 // ---------- map
-const map = L.map('map', { preferCanvas: true, minZoom: 10, maxZoom: 17, maxBounds: [[-37.25, 174.35], [-36.30, 175.15]], maxBoundsViscosity: .85, zoomControl: false }).setView([-36.872, 174.77], innerWidth <= 900 ? 12 : 13);
+const map = L.map('map', { preferCanvas: true, minZoom: 10, maxZoom: 17, maxBounds: [[-37.25, 174.35], [-36.30, 175.15]], maxBoundsViscosity: .85, zoomControl: false }).setView([CAMPUS.centre[0] - .02, CAMPUS.centre[1] + .001], innerWidth <= 900 ? 12 : 13);   // a little south of campus: most homes are south
 L.control.zoom({ position: 'topright' }).addTo(map);
 let tilesOK = false, tileErr = 0, fallback = false;
 const esri = n => `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${n}/MapServer/tile/{z}/{y}/{x}`;
@@ -1062,7 +1067,7 @@ function walkPath(la, lo, sn) {   // street path from a snapped point to campus,
   while (campPrev[cur] !== -1 && guard++ < 6000) { const pe = campPrev[cur], fw = EU[pe] === cur; pts.push(...slice(pe, fw ? 0 : EL[pe], fw ? EL[pe] : 0)); cur = fw ? EV[pe] : EU[pe]; }
   return { m, pts };
 }
-const walkBeats = (m, o) => m < Infinity && (!o || st.arr - st.buf - Math.ceil(m / st.v) >= o.best.leave);
+const walkBeats = (m, o) => m < Infinity && !!o && st.arr - st.buf - Math.ceil(m / st.v) >= o.best.leave;   // only against a real ride
 function placePoint(la, lo, quiet) {
   const ex = quiet && st.pt ? st.pt.ex : false, label = quiet && st.pt ? st.pt.label : null, prevSi = quiet && st.pt && st.pt.opts[st.opt] ? st.pt.opts[st.opt].si : null;
   st.stop = null; SP = null;
@@ -1111,8 +1116,8 @@ function placePoint(la, lo, quiet) {
   const isF = o => R[o.best.ri].m === 'ferry';
   const list = inT.slice(0, 6).concat(inT.length < 3 ? outT.slice(0, 3 - inT.length) : []).sort((a, b) => isF(a) - isF(b) || b.best.leave - a.best.leave || a.w - b.w);
   const wk = walkPath(la, lo, sn);
-  if (wk.m > WALKZ && walkBeats(wk.m, list[0])) { st.pt = { la, lo, opts: [], walk: { ...wk, far: true }, ex, label }; drawPt(); return; }
-  st.pt = { la, lo, opts: list, homeStops, ex, label }; st.opt = Math.max(0, list.findIndex(o => o.si === prevSi));
+  st.pt = { la, lo, opts: list, homeStops, ex, label };
+  if (wk.m > WALKZ && walkBeats(wk.m, list[0])) st.pt.walk = { ...wk, far: true };   // rides stay listed, and the trip home st.opt = Math.max(0, list.findIndex(o => o.si === prevSi));
   drawPt();
 }
 function homeTrips(homeStops) {
@@ -1157,7 +1162,7 @@ function homeHTML(p) {
 function drawPt() {
   if (pin) map.removeLayer(pin); if (path) { map.removeLayer(path); path = null; }
   pin = L.marker([st.pt.la, st.pt.lo], { icon: L.divIcon({ className: '', html: '<div class="pin"></div>', iconSize: [18, 18], iconAnchor: [9, 22] }), interactive: false }).addTo(map);
-  const o = st.pt.walk || st.pt.opts[st.opt];
+  const o = (!st.pt.ride && st.pt.walk) || st.pt.opts[st.opt];
   if (o) path = L.polyline(o.pts, { color: C.mag, weight: 5, opacity: .95, dashArray: '0.1 9', lineCap: 'round', interactive: false }).addTo(map);
 }
 function prevTrip(r) { const x = r.row.d[st.day]; for (let k = r.k - 1; k >= 0; k--) { const c = x.dep[k] + x.ride[k] + awMin(alOf(x, k)); if (c <= target()) return x.dep[k]; } return null; }
@@ -1262,7 +1267,7 @@ function legendUI() {
       <li><span class="hs shop" style="width:11px;height:12px"></span><span class="hs ind" style="width:11px;height:12px;margin-left:-6px"></span>${t('k_zone')}</li><li>${dots('var(--mag)', 6)}${t('k_path')}</li></ul>${zoneBox}` +
       (v === 'tmap' ? `<p class="lgs">${lastStat}</p>` : '');
   } else {
-    b.innerHTML = `<p class="lgt">${t('lg_lines')}</p><ul class="keys"><li><span class="sw" style="background:linear-gradient(90deg,#97C93D 50%,#D52923 50%)"></span>${t('lg_train')}</li><li><svg width="22" height="8" aria-hidden="true"><line x1="2" y1="4" x2="20" y2="4" stroke="#00B1BF" stroke-width="3" stroke-dasharray="2 4" stroke-linecap="round"/></svg>${t('lg_ferry')}</li><li><span class="sw" style="background:linear-gradient(90deg,#E30613 33%,#56AF31 33% 66%,#F39200 66%)"></span>${t('lg_link')}</li><li style="align-items:flex-start"><span class="sw" style="margin-top:6px;background:linear-gradient(90deg,${['#1F6FD6', '#7048C8', '#8B5A2B', '#C9A000', '#0E9E8F'].map((c, i, a) => `${c} ${i / a.length * 100}% ${(i + 1) / a.length * 100}%`).join(',')})"></span>${t('lg_bus')}</li>
+    b.innerHTML = `<p class="lgt">${t('lg_lines')}</p><ul class="keys"><li><span class="sw" style="background:linear-gradient(90deg,#97C93D 50%,#D52923 50%)"></span>${t('lg_train')}</li>${R.some(r => r.m === 'ferry') ? `<li><svg width="22" height="8" aria-hidden="true"><line x1="2" y1="4" x2="20" y2="4" stroke="#00B1BF" stroke-width="3" stroke-dasharray="2 4" stroke-linecap="round"/></svg>${t('lg_ferry')}</li>` : ''}<li><span class="sw" style="background:linear-gradient(90deg,#E30613 33%,#56AF31 33% 66%,#F39200 66%)"></span>${t('lg_link')}</li><li style="align-items:flex-start"><span class="sw" style="margin-top:6px;background:linear-gradient(90deg,${['#1F6FD6', '#7048C8', '#8B5A2B', '#C9A000', '#0E9E8F'].map((c, i, a) => `${c} ${i / a.length * 100}% ${(i + 1) / a.length * 100}%`).join(',')})"></span>${t('lg_bus')}</li>
       <li><svg width="22" height="8" aria-hidden="true"><line x1="2" y1="4" x2="20" y2="4" stroke="var(--soft)" stroke-width="5" stroke-linecap="round"/></svg>${t('lg_thick')}</li></ul>` + (v === 'find' ? zoneBox : '');
   }
   const zt = $('zt'); if (zt) zt.onchange = () => { st.zones = zt.checked; save(); styleMap(); };
@@ -1281,7 +1286,7 @@ const searchHTML = () => `<form class="srch" id="sf" role="search"><input id="q"
 const sumHTML = () => `<button type="button" class="sum" id="sumBtn" aria-expanded="${st.condOpen}"><span>${t('summary', dayN(st.day), fmtT(st.arr), st.buf, st.T)}</span><i>${st.condOpen ? t('done') : t('edit')}</i></button><div id="condSlot"></div>`;
 
 // ================= save & compare =================
-const SAVED_KEY = 'uoaSaved', MAX_SAVED = 12;
+const SAVED_KEY = CAMPUS.id === 'uoa-city' ? 'uoaSaved' : 'uoaSaved:' + CAMPUS.id, MAX_SAVED = 12;   // each campus keeps its own list
 let saved = [];
 try {
   const arr = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
@@ -1535,12 +1540,13 @@ function resultHTML() {
   if (!p) return null;
   const pid = placeId(p.la, p.lo), saveBtn = !p.zone ? starBtnHTML('savePt', isSaved('place', pid)) : '';
   const head = `<div class="rh"><p class="kick">${t('arrive_kick', dayN(st.day), fmtT(st.arr))}${p.ex ? ' · ' + t('example') : ''}</p><div class="rh-acts">${saveBtn}${cmpLnkHTML()}<button type="button" class="lnk" id="clr">${t('clear')}</button></div></div>`;
-  if (p.walk) {
+  if (p.walk && !p.ride) {
     const wm = Math.ceil(p.walk.m / st.v), out = st.arr - st.buf - wm;
     return head + `<div class="board"><span class="tbig">${fmtT(out)}</span><span class="meta">${t('walk_meta')}</span></div>
       <ol class="tl"><li class="ev"><time>${fmtT(out)}</time><span class="mk"></span><div>${t('out')}</div></li>
       <li class="leg walk"><span></span><span class="mk"></span><div>${t('walk_leg', wm, km(p.walk.m))}</div></li>
-      <li class="ev end"><time>${fmtT(out + wm)}</time><span class="mk"></span><div>${t('arrive', st.buf)}</div></li></ol><p class="note">${t(p.walk.far ? 'walk_far_note' : 'walk_note')}</p><p class="note">${t('fare_walk')}</p>` + outHTML(p.la, p.lo);
+      <li class="ev end"><time>${fmtT(out + wm)}</time><span class="mk"></span><div>${t('arrive', st.buf)}</div></li></ol><p class="note">${t(p.walk.far ? 'walk_far_note' : 'walk_note')}</p><p class="note">${t('fare_walk')}</p>` +
+      (p.walk.far && p.opts.length ? `<div class="alts"><h3>${t('by_ride')}</h3>` + p.opts.map((q, i) => `<button type="button" class="alt" data-i="${i}" aria-pressed="false"><time>${fmtT(q.best.leave)}</time>${badge(q.best.ri)}<span class="nm">${esc(S[q.si].n)}<i>${t('alt_sub', q.wm, q.w > st.T * st.v, fmtT(q.best.campus))}</i></span></button>`).join('') + '</div>' + homeHTML(p) : '') + outHTML(p.la, p.lo);
   }
   if (p.zone) return head + `<h2>${t('zone_h', p.zone.k)}</h2><p class="note">${t('zone_note', p.zone.name ? esc(p.zone.name) : '')}</p>`;
   if (p.none || !p.opts.length) return head + `<h2>${t('none_h')}</h2><p class="note">${t('none_note', Math.round(MAXW / st.v), dayN(st.day), fmtT(T))}</p>`;
@@ -1560,6 +1566,7 @@ function resultHTML() {
     (wf != null ? `<p class="note">${t(FARES && FARES.private && FARES.private[R[b.ri].n] ? 'fare_wk_priv' : 'fare_wk', fmtMoney(wf))}</p>` : '') +
     (o.rs.length > 1 ? `<p class="note">${t('also')}${o.rs.slice(1, 4).map(r => `${badge(r.ri, 'button')} ${fmtT(r.dep)}`).join('　')}</p>` : '') +
     (p.opts.length > 1 ? `<div class="alts"><h3>${t('others')}</h3>` + p.opts.map((q, i) => `<button type="button" class="alt" data-i="${i}" aria-pressed="${i === st.opt}"><time>${fmtT(q.best.leave)}</time>${badge(q.best.ri)}<span class="nm">${esc(S[q.si].n)}<i>${t('alt_sub', q.wm, q.w > st.T * st.v, fmtT(q.best.campus))}${R[q.best.ri].m === 'ferry' ? ' · ' + t('ferry_alt') : ''}</i></span></button>`).join('') + '</div>' : '') +
+    (p.walk ? `<p class="note"><button type="button" class="lnk" id="walkBack">${t('walk_back', fmtT(st.arr - st.buf - Math.ceil(p.walk.m / st.v)))}</button></p>` : '') +
     homeHTML(p);
 }
 function routeHTML(ri) {
@@ -1589,6 +1596,7 @@ function routesHTML() {
 function viewHTML() {
   const v = st.view, nT = R.filter(r => r.m === 'train').length;
   if (v === 'home') return `<p class="sub">${t('sub', R.filter(r => r.m === 'bus').length, nT, R.filter(r => r.m === 'ferry').length)}</p><div class="pad" style="padding-top:0">${searchHTML()}</div>
+    ${(CAMPUS.others || []).length ? `<p class="camps">${t('other_campus')}${CAMPUS.others.map(c => `<a href="../${esc(c.path)}/">${esc(c.label[lang] || c.label.en)}</a>`).join('')}<a href="../">${t('all_campuses')}</a></p>` : ''}
     <div class="entries">${['find', 'routes', 'time', 'rent', 'compare'].map(k => `<button type="button" class="entry" data-go="${k}">${ICON[k]}<div><b>${t('e_' + k)}${k === 'compare' && saved.length ? ` (${saved.length})` : ''}</b><span>${k === 'compare' ? t('e_compare_d', saved.length) : t('e_' + k + '_d')}</span></div></button>`).join('')}</div>
     <div class="pad"><p class="foot">${t('foot', ymd(B.feed && B.feed.start), ymd(B.feed && B.feed.end), (B.feed && B.feed.built) || '', B.days.w, B.days.s, B.days.u)}</p><p class="foot">${t('rules')}</p></div>`;
   if (v === 'find') return `<div class="sec">${searchHTML()}<div style="margin-top:10px">${sumHTML()}</div></div><section class="pad" id="info" aria-live="polite">${resultHTML() || `<h2>${t('find_h')}</h2><p class="note">${t('find_d')}</p><ul class="get">${t('find_get').map(x => `<li>${x}</li>`).join('')}</ul>`}</section>`;
@@ -1624,7 +1632,8 @@ function bind() {
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
   document.querySelectorAll('.rrow').forEach(b => { b.onclick = () => go('route', +b.dataset.ri); b.onmouseenter = () => { st.hl = +b.dataset.ri; styleMap(); }; b.onmouseleave = () => { st.hl = null; styleMap(); }; });
   document.querySelectorAll('#view button.rn[data-ri]').forEach(b => b.onclick = () => go('route', +b.dataset.ri));
-  document.querySelectorAll('.alt').forEach(b => b.onclick = () => { st.opt = +b.dataset.i; drawPt(); styleMap(); render(); });
+  document.querySelectorAll('.alt').forEach(b => b.onclick = () => { st.opt = +b.dataset.i; if (st.pt && st.pt.walk) st.pt.ride = true; drawPt(); styleMap(); render(); });
+  const wb = $('walkBack'); if (wb) wb.onclick = () => { st.pt.ride = false; drawPt(); styleMap(); render(); };
   document.querySelectorAll('.strip [data-si]').forEach(b => b.onclick = () => { const si = +b.dataset.si; map.setView(S[si].p, Math.max(map.getZoom(), 15), { animate: false }); openStop(si); if (innerWidth <= 900) requestAnimationFrame(() => scrollTo(0, 0)); });
   document.querySelectorAll('.strip [data-end]').forEach(b => b.onclick = () => map.setView(CAMPUS.centre, 15));
   const sb = $('sumBtn'); if (sb) sb.onclick = () => { st.condOpen = !st.condOpen; render(); };
@@ -1726,7 +1735,7 @@ function go(v, ri, keep) {
   if (!keep) clearSel(); map.closePopup();
   st.view = v; if (v === 'route') st.route = ri; st.condOpen = false;
   const h = hashOf(); if (location.hash.slice(1) !== h) { skipHash = true; nav++; location.hash = h; }
-  refresh(); if (v === 'route') fitRoute(); if (v === 'compare') fitSaved(); if (v === 'rent' && st.area == null) map.setView([-36.88, 174.76], innerWidth <= 900 ? 11 : 12);
+  refresh(); if (v === 'route') fitRoute(); if (v === 'compare') fitSaved(); if (v === 'rent' && st.area == null) map.setView([CAMPUS.centre[0] - .028, CAMPUS.centre[1] - .009], innerWidth <= 900 ? 11 : 12);
   document.querySelector('aside').scrollTop = 0; if (innerWidth <= 900 && !keep) scrollTo(0, 0);
   if (keep) scrollInfo();
 }
@@ -1783,15 +1792,17 @@ $('lang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; try { localStora
 async function doSearch(ev) {
   ev.preventDefault(); const raw = $('q').value.trim(), q = raw.toLowerCase(), res = $('res'); if (!q) { res.innerHTML = ''; return; }
   const hits = S.map((s, i) => [s, i]).filter(([s]) => s.n.toLowerCase().includes(q) || s.id === q).slice(0, 6);
-  const show = (items, note) => { res.innerHTML = items.map((it, k) => `<button type="button" data-k="${k}"><span class="k">${it.k}</span>${esc(it.label)}</button>`).join('') + (note ? `<p>${esc(note)}</p>` : ''); res.querySelectorAll('button').forEach(b => b.onclick = () => items[+b.dataset.k].go()); };
+  if (doSearch.ac) doSearch.ac.abort(); const ac = doSearch.ac = new AbortController();
+  const show = (items, note) => { res.innerHTML = items.map((it, k) => `<button type="button" data-k="${k}"><span class="k">${it.k}</span>${esc(it.label)}</button>`).join('') + (note ? `<p>${esc(note)}</p>` : ''); res.querySelectorAll('button').forEach(b => b.onclick = () => { ac.abort(); const r2 = $('res'); if (r2) r2.innerHTML = ''; items[+b.dataset.k].go(); }); };
   const items = hits.map(([s, i]) => ({ k: s.t ? t('k_station') : t('k_stop'), label: `${s.n} #${s.id}`, go: () => { map.setView(s.p, 16); if (st.view !== 'find') go('find'); selectStop(i); openStop(i); } }));
   show(items, t('searching'));
   try {
-    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=nz&viewbox=174.4,-36.4,175.1,-37.2&bounded=1&q=${encodeURIComponent(raw)}`);
-    const js = await r.json();
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=nz&viewbox=174.4,-36.4,175.1,-37.2&bounded=1&q=${encodeURIComponent(raw)}`, { signal: ac.signal });
+    const js = await r.json(); if (ac.signal.aborted) return;
     show(items.concat(js.map(a => ({ k: t('k_addr'), label: a.display_name.replace(/, New Zealand$/, ''), go: () => { const la = +a.lat, lo = +a.lon; map.setView([la, lo], 16); if (st.view !== 'find') go('find'); placePoint(la, lo); if (st.pt) st.pt.label = a.display_name.split(',').slice(0, 2).join(', ').trim(); covLayer.redraw(); styleMap(); render(); scrollInfo(); } }))), items.length || js.length ? '' : t('notfound'));
-  } catch (e) { show(items, (items.length ? '' : t('notfound') + ' ') + t('offline')); }
+  } catch (e) { if (ac.signal.aborted) return; show(items, (items.length ? '' : t('notfound') + ' ') + t('offline')); }
 }
+document.addEventListener('input', e => { if (e.target.id === 'q' && !e.target.value.trim()) { if (doSearch.ac) doSearch.ac.abort(); const r = $('res'); if (r) r.innerHTML = ''; } });
 
 // ================= theme =================
 function applyTheme() { colours(); R.forEach(r => { if (r.ink) r.col = inkCol(); }); if (rentPolys) rentColours(); rentStyle(); drawSavedMap(); if (!fallback) { tiles.setUrl(tileURL()); refs.setUrl(refURL()); } campus.setStyle({ color: C.ink, fillColor: C.ink }); zst[0] = zoneStyle(0); zst[1] = zoneStyle(1); zonePolys.forEach(([k, p]) => p.setStyle(zst[k])); baseLayer.redraw(); covLayer.redraw(); styleMap(); legendUI(); if (path) drawPt(); }
@@ -1833,13 +1844,13 @@ function rentScore() {
   const fSeeds = [];
   for (let si = 0; si < S.length; si++) if (S[si].sn[0] >= 0 && S[si].E.some(r => A.has(r.ri) && R[r.ri].fq)) fSeeds.push(...seedsOf(S[si].sn));
   if (fSeeds.length) run(fSeeds, 5 * st.v, n => { freqNode[n] = 1; });
-  const leadAt = n => campW[n] <= WALKZ ? campW[n] / st.v : Math.min(covX[n], campW[n] / st.v);   // door-to-campus minutes, buffer not included; walk when it is no slower
+  const leadAt = n => campW[n] <= WALKZ ? campW[n] / st.v : covX[n] < Infinity ? Math.min(covX[n], campW[n] / st.v) : Infinity;   // door-to-campus minutes, buffer not included; walk when it is no slower
   AS = RA.map((a, i) => {
     const ns = areaNodes[i]; if (!ns.length) return { lead: Infinity, share: 0, rent: rentOf(i), ok: false, fare: null, walkOnly: false, lastHome: null, lateRisk: false, freqNear: false };
     const ls = ns.map(n => [leadAt(n), n]).sort((p, q) => p[0] - q[0]);
     const cov = ls.filter(x => x[0] < Infinity).length, lead = Math.round(ls[Math.floor(ls.length / 2)][0]), rent = rentOf(i);   // whole minutes: filter and labels agree
     const mid = ls[Math.floor(ls.length / 2)], rep = mid[0] < Infinity ? mid : ls[0], bn = rep[1];
-    const walkOnly = campW[bn] <= WALKZ || campW[bn] / st.v <= covX[bn];
+    const walkOnly = campW[bn] <= WALKZ || (covX[bn] < Infinity && campW[bn] / st.v <= covX[bn]);
     const fare = walkOnly ? 0 : (covS[bn] >= 0 ? weeklyFare(S[covS[bn]], stopR[covS[bn]]) : null);
     const priv = !walkOnly && covS[bn] >= 0 && !!(FARES && FARES.private && R[stopR[covS[bn]]] && FARES.private[R[stopR[covS[bn]]].n]);
     const lh = homeLast[bn] > -Infinity ? homeLast[bn] : null;

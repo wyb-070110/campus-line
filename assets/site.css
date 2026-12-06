@@ -40,7 +40,7 @@
 .hero { padding-top: var(--space-2xl); }
 .hero h1 { font-size: var(--text-display); font-weight: 800; line-height: 1.08; letter-spacing: var(--tracking-display); max-width: 14em; }
 .hero .lead { margin-top: var(--space-lg); font-size: var(--text-lead); color: var(--color-ink-2); max-width: 34em; }
-.hero .act { margin-top: var(--space-xl); }
+.hero .act { margin-top: var(--space-xl); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); }
 
 /* the campus line: three stops on one track */
 .line { list-style: none; margin: var(--space-2xl) 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -59,6 +59,8 @@
 .stop .where { display: block; margin-top: var(--space-2xs); color: var(--color-ink-2); }
 .stop .state { display: block; margin-top: var(--space-sm); font-size: var(--text-sm); color: var(--color-ink-2); }
 .stop.open .state { color: var(--color-accent); font-weight: 700; }
+.stop .go { display: inline-block; margin-top: var(--space-xs); font-size: var(--text-sm); font-weight: 600; color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-accent); text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
+.stop.open:hover .go { color: var(--color-accent); }
 .stop > a.stop-link { position: absolute; inset: 0; border-radius: var(--radius-input); }
 .stop > a.stop-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; }
 .stop.open:hover .name { text-decoration: underline; text-decoration-color: var(--color-accent); text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
@@ -66,6 +68,8 @@
 
 /* ---------- screenshots */
 .shot { margin: var(--space-2xl) 0 0; }
+.shot-link { display: block; border-radius: var(--radius-card); }
+.shot-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; }
 .shot img { width: 100%; border-radius: var(--radius-card); outline: 1px solid color-mix(in oklab, var(--color-ink) 12%, transparent); outline-offset: -1px; }
 .shot figcaption { margin-top: var(--space-sm); font-size: var(--text-sm); color: var(--color-ink-2); max-width: 60ch; }
 
@@ -109,6 +113,11 @@
   .does { grid-template-columns: minmax(0, 1fr); }
   .does .shot { position: static; }
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-xl); }
+}
+@media (min-width: 40.0625rem) and (max-width: 60rem) {
+  /* two stops a row: the track runs from each odd stop to its neighbour */
+  .line { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-xl); }
+  .line .stop:nth-child(2n)::before, .line .stop:nth-child(2n)::after { display: none; }
 }
 @media (max-width: 40rem) {
   .nav-links .hide-s { display: none; }

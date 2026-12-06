@@ -155,7 +155,9 @@ def main():
         cdir = os.path.join(CACHE, c["id"])
         os.makedirs(cdir, exist_ok=True)
         campus_json = os.path.join(cdir, "campus.json")
-        json.dump(c, open(campus_json, "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)
+        others = [{"path": o["path"], "label": {k: (o["brand"] + " " if o["brand"] != c["brand"] else "") + v for k, v in o["label"].items()}}
+                  for o in campus.load_all(published_only=True) if o["id"] != c["id"]]   # the campus switch on the map
+        json.dump({**c, "others": others}, open(campus_json, "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)
         bundle = os.path.join(cdir, "bundle.json")
         run(os.path.join(HERE, "build2.py"), CACHE, bundle, "--campus", c["id"])
         fares = os.path.join(cdir, "fares.json")
