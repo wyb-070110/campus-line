@@ -565,6 +565,11 @@ zh: {
   a_hint: '点地图上任何一块区域，看房租和通勤；也可以直接点上面的列表。',
   lg_rent: (n, b) => `每周房租，按你的预算 $${b} 分档（${n}）`, lg_out: '路上太久（超过通勤上限）', lg_near: '差一点（多 10% 以内的房租或 10 分钟以内）', lg_under: '← 预算内', lg_over: '超预算 →', cmp_rt: '房子类型', home_pm_cmp: '回家班次只收录 15:00 以后的，下课比这早的话按 15:00 算。', lg_nd: '没有足够数据 / 几乎没人租房', lg_sel: '你选中的区域',
   rent_short: '房租是 Tenancy Services 近一年押金登记里每个街区的中位数；前面标“约”的是估算的。市中心三室及以上按 Trade Me 在租房源校准过。',
+  a_thin: (b, n, pr, lo, hi, cov) => `市中心${b}的房子很少：Trade Me 现在只有 ${n} 套在租（${pr}）。样本太少，这个价格只是粗估：按这几套算，中位价有 ${cov}% 的把握落在 $${lo}–$${hi} 之间，实际可能差几百块。`,
+  bed_name: h => h >= 5 ? '五室及以上' : h === 4 ? '四室' : h === 3 ? '三室' : h + '室',
+  sug_h: '更合适的选择', sug_d: '符合你现在条件（预算、通勤上限）、市中心以外的区域：', sug_none: '按现在的条件，市中心以外也没有合适的区域。可以这样改：',
+  sug_few: n => `全奥克兰有这种大小房租数据的区域只有 ${n} 个，按现在的条件都不合适。有数据的区域里离学校最近的：`, sug_smaller: '人数选“4 人”看看四室：四室的房子多得多',
+  sug_bud: (x, m) => `预算提到 $${x}/周：通勤 ${m} 分钟内就有 3 个区域`, sug_lead: (m, b) => `通勤上限放到 ${m} 分钟：$${b} 以内就有 3 个区域`,
   a_prev: n => `近一年这里这种房子的租约太少，用前一年本区的 ${n} 份租约，按本区两室房租的涨幅换算。`,
   a_tm: (d, n, mn, p25, md) => `市中心三室以上的押金登记里混有按单间出租的学生公寓，明显偏低（一、两室和 Trade Me 对得上）。这里按 ${d} Trade Me 市中心 ${n} 套在租房源校准：最便宜 $${mn}，四分之一在 $${p25} 以下，一半在 $${md} 以下。`, rent_more: '数据是怎么处理的',
   rent_note: (f, p, b) => `租金：Tenancy Services 押金登记数据（${f} 至 ${p} 季度），按 Stats NZ 的 SA2 街区统计中位数，成交少于 5 份的街区官方不公布。1 卧的近一年数据因登记系统迁移而失真，改用 ${b} 的数据并按街区整体租金变化换算。租约少于 12 份、混有按单间签约的学生公寓、或“房间更多反而更便宜”的数字不采用，改按附近住房类型相近的区域估算（公寓区只看 1–2 km 内，取加权中位数；本区有相邻大小的房子时，再按相似街区的大小比例换算，两者取平均）。比全城和本区两室都便宜很多的“一室”（学生宿舍单间或公屋）不采用。近一年某种房子租约太少、但前一年够多的，用本区前一年的数据按两室涨幅换算（回测误差中位数 3.1%）。一年里新签租约不到 15 份的街区不显示房租。登记系统迁移后，公寓为主的街区有很多公寓被登记成独立屋，所以这些街区不显示“独立屋”房租。估算的数字前面标“约”。`,
@@ -668,6 +673,11 @@ en: {
   a_hint: 'Tap an area on the map for its rent and commute, or pick one from the list.',
   lg_rent: (n, b) => `Weekly rent against your $${b} budget · ${n}`, lg_out: 'Commute longer than your limit', lg_near: 'Almost (up to 10% over budget or 10 min over)', lg_under: '← within budget', lg_over: 'over budget →', cmp_rt: 'Type', home_pm_cmp: 'Trips home are only listed from 15:00; earlier class ends are treated as 15:00.', lg_nd: 'No data / almost no rentals', lg_sel: 'Selected area',
   rent_short: 'Rents are each area\'s median from the last year of Tenancy Services bond records; figures marked "~" are estimated. City Centre 3+ bedrooms are checked against Trade Me listings.',
+  a_thin: (b, n, pr, lo, hi, cov) => `Few ${b} homes in the City Centre: Trade Me lists only ${n} right now (${pr}). That is too few for a firm figure, so this is a rough guess: from these listings there is a ${cov}% chance the median rent lies between $${lo} and $${hi}, and the real figure may be hundreds off.`,
+  bed_name: h => h >= 5 ? '5+ bedroom' : h + '-bedroom',
+  sug_h: 'Better options', sug_d: 'Areas outside the City Centre that fit your budget and commute limit:', sug_none: 'Nothing outside the City Centre fits these settings either. You could:',
+  sug_few: n => `Only ${n} areas in Auckland have rent data for this size, and none fits these settings. The closest ones that do:`, sug_smaller: 'Try "4" people to see 4-bedroom homes: there are far more of them',
+  sug_bud: (x, m) => `raise the budget to $${x}/wk: 3 areas within ${m} min`, sug_lead: (m, b) => `allow ${m} min to campus: 3 areas within $${b}`,
   a_prev: n => `Too few leases of this size here in the last year, so this uses the area's own ${n} leases from the year before, moved by its 2-bedroom rent change.`,
   a_tm: (d, n, mn, p25, md) => `City Centre bond records for 3+ bedrooms include student flats let room by room and run low (1-2 bedrooms match Trade Me). This is checked against ${n} City Centre listings on Trade Me on ${d}: cheapest $${mn}, a quarter at or under $${p25}, half at or under $${md}.`, rent_more: 'How the data is handled',
   rent_note: (f, p, b) => `Rents: Tenancy Services bond data (quarters ${f} to ${p}), medians by Stats NZ SA2 area; areas with fewer than 5 bonds are withheld. One-bedroom data for the last year is distorted by the bond system migration, so it uses ${b} scaled by each area's overall rent change. Figures from fewer than 12 leases, mixed with per-room student leases, or where a bigger home is cheaper than a smaller one are replaced by an estimate from nearby areas with a similar housing mix (apartment areas only look 1–2 km out; weighted median, averaged with the area's own next size scaled by those areas' size ratio). "One-bedroom" figures far below the city's and the area's two-bedrooms (rooms in halls, social rents) are not used. Where a size has too few leases in the last year but enough the year before, the area's own previous year is used, moved by its 2-bedroom rent change (backtest median error 3.1%). Areas with fewer than 15 new leases a year show no rent. Since the bond system migration many apartments are filed as houses, so apartment areas show no "house" rents. Estimates are marked "~".`,
@@ -1760,6 +1770,27 @@ function rentLegend() {
     <ul class="keys"><li><span class="sw" style="background:var(--q2);opacity:.18;height:12px"></span>${t('lg_out')}</li><li><span class="sw" style="height:12px;background:none;border:1.5px dashed var(--soft)"></span>${t('lg_near')}</li><li><span class="hs nd" style="width:22px;height:12px"></span>${t('lg_nd')}</li>
     <li><span class="sw" style="height:12px;background:none;box-shadow:inset 0 0 0 2px var(--mag)"></span>${t('lg_sel')}</li></ul>`;
 }
+// big households looking at the City Centre: what fits outside it, or which setting to change
+function suggestHTML() {
+  const br = rentBreaks(), out = AS.map((s2, i) => [s2, i]).filter(([s2, i]) => !RA[i].nr && !(RA[i].tm && RA[i].tm[1] === 'city-centre'));
+  const fits = out.filter(([s2]) => s2.ok).sort((a, b) => a[0].score - b[0].score).slice(0, 3);
+  const row = ([s2, i]) => `<button type="button" class="arow" data-a="${i}"><i style="background:var(--q${rentCls(s2.rent[0], br)})"></i><span>${esc(RA[i].n)}<small>${t('lead_out', Math.max(1, Math.round(s2.lead)))}</small></span><span class="n2">${s2.rent[4] >= 2 ? `<span class="apx">${t('approx')}</span>` : ''}${t('wk', s2.rent[0])}<small>${st.hh > 1 ? t('pp', Math.round(s2.rent[0] / st.hh)) : ''}</small></span></button>`;
+  let h = `<div class="hsec"><h3 class="h3">${t('sug_h')}</h3>`;
+  if (fits.length) h += `<p class="note" style="margin:0 0 4px">${t('sug_d')}</p>` + fits.map(row).join('');
+  if (fits.length < 3) {
+    const third = xs => xs.length >= 3 ? xs[2] : null;
+    const bud = third(out.filter(([s2]) => s2.rent && s2.lead <= st.maxLead).map(([s2]) => s2.rent[0]).sort((a, b) => a - b));
+    const lead = third(out.filter(([s2]) => s2.rent && s2.rent[0] <= st.budget && s2.lead < Infinity).map(([s2]) => Math.ceil(s2.lead)).sort((a, b) => a - b));
+    const tips = [bud && bud > st.budget ? t('sug_bud', Math.ceil(bud / 10) * 10, st.maxLead) : '', lead && lead > st.maxLead ? t('sug_lead', lead, st.budget) : ''].filter(Boolean);
+    if (tips.length) h += `<p class="note" style="margin:${fits.length ? '10px' : '0'} 0 4px">${fits.length ? '' : t('sug_none')}</p><ul class="get">${tips.map(x => `<li>${x}</li>`).join('')}</ul>`;
+    else if (!fits.length) {   // hardly any data for this size anywhere: the closest areas that have some, and a smaller size
+      const have = out.filter(([s2]) => s2.rent && s2.lead < Infinity);
+      h += `<p class="note" style="margin:0 0 4px">${t('sug_few', have.length + out.filter(([s2]) => s2.rent && s2.lead === Infinity).length)}</p>` + have.sort((a, b) => a[0].lead - b[0].lead).slice(0, 3).map(row).join('') +
+        (st.hh >= 5 ? `<ul class="get"><li>${t('sug_smaller')}</li></ul>` : '');
+    }
+  }
+  return h + `</div>`;
+}
 function rentHTML() {
   const ranked = AS.map((s2, i) => [s2, i]).filter(([s2]) => s2.ok).sort((a, b) => a[0].score - b[0].score);
   const pp = Math.round(st.budget / Math.max(1, st.hh === 1 ? 1 : st.hh)), br = rentBreaks();
@@ -1788,8 +1819,9 @@ function rentHTML() {
       `<div><dt>${t('a_lead')}</dt><dd>${s2.lead < Infinity ? t('lead_out', Math.max(1, Math.round(s2.lead))) : t('cant_most')}<small>${s2.best < Infinity ? (s2.walkOnly ? t('a_lead_walk', Math.max(1, Math.round(s2.best))) : t('a_lead_sub', Math.max(1, Math.round(s2.best)), Math.round(s2.share * 100))) : ''}</small></dd></div></dl>` +
       (!r && s2.fare != null ? `<p class="note">${s2.walkOnly ? t('fare_walk') : t('fare_wk', fmtMoney(s2.fare))}</p>` : '') +
       lastHomeLine +
-      (r ? `<p class="note">${r[4] === 4 && RENT.tm_cbd && RENT.tm_cbd.beds[String(Math.min(st.hh, 5))] ? (x => t('a_tm', RENT.tm_cbd.checked, x.n, x.min, x.p25, x.med))(RENT.tm_cbd.beds[String(Math.min(st.hh, 5))]) : r[4] === 5 ? t('a_prev', r[3]) : r[4] === 3 ? t('a_near', r[3]) : t('a_bonds', r[3], r[4] === 2)}</p>` : '') +
+      (r ? `<p class="note">${r[4] === 6 && RENT.tm_cbd && RENT.tm_cbd.beds[String(Math.min(st.hh, 5))] ? (x => t('a_thin', t('bed_name', st.hh), x.n, x.prices.map(v => '$' + v).join('、'), x.ci[0], x.ci[1], Math.round(x.ci_cov * 100)))(RENT.tm_cbd.beds[String(Math.min(st.hh, 5))]) : r[4] === 4 && RENT.tm_cbd && RENT.tm_cbd.beds[String(Math.min(st.hh, 5))] ? (x => t('a_tm', RENT.tm_cbd.checked, x.n, x.min, x.p25, x.med))(RENT.tm_cbd.beds[String(Math.min(st.hh, 5))]) : r[4] === 5 ? t('a_prev', r[3]) : r[4] === 3 ? t('a_near', r[3]) : t('a_bonds', r[3], r[4] === 2)}</p>` : '') +
       (s2.walkOnly && s2.bestNode != null ? outHTML(nla[s2.bestNode], nlo[s2.bestNode]) : '') +
+      (st.hh >= 4 && a.tm && a.tm[1] === 'city-centre' ? suggestHTML() : '') +
       (s2.best < Infinity ? `<button type="button" class="cta" id="ago">${t('a_go')}</button>` : '') +
       (tm && !a.nr ? `<a class="cta2" href="${esc(tm)}" target="_blank" rel="noopener">${t('tm_btn')}</a><p class="note">${t('tm_ask')}</p><ul class="get">${t(ap != null && ap >= .5 ? 'tm_q_apt' : 'tm_q').map(x => `<li>${x}</li>`).join('')}</ul>` : '');
   } else {
