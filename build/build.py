@@ -197,6 +197,14 @@ for c in city:
             camp_nodes += [n for n, _ in seeds_of(sn)]
 print("campus nodes", len(set(camp_nodes)))
 dcamp = dijkstra([(n, 0) for n in set(camp_nodes)], max(CAMPUS["walk"].values()) + 100)
+# door_walk: walking times count to the campus destination (dest.p, the library door), not the campus edge
+# (dest.doors: the building's other entrances)
+ddoor = None
+if CAMPUS.get("door_walk"):
+    _doors = [s for s in (snap(tuple(p), 150) for p in [CAMPUS["dest"]["p"], *CAMPUS["dest"].get("doors", [])]) if s]
+    if not _doors:
+        raise SystemExit(f"{CAMPUS['id']}: no street within 150 m of dest.p")
+    ddoor = dijkstra([x for s in _doors for x in seeds_of(s)], 4000)
 
 # ---------------------------------------------------------------- GTFS
 G = f"{D}/gtfs"

@@ -7,7 +7,7 @@ Campus Line covers the University of Auckland, AUT, Massey University (Albany) a
 **Live site / 网址:** https://wyb-070110.github.io/campus-line/ (product page / 产品介绍)
 **UoA City Campus map / 地图:** https://wyb-070110.github.io/campus-line/uoa/
 **UoA Grafton Campus map / 地图:** https://wyb-070110.github.io/campus-line/uoa-grafton/
-**Newer maps, still being checked / 新开通，数据核对中:** [AUT City](https://wyb-070110.github.io/campus-line/aut/), [AUT North](https://wyb-070110.github.io/campus-line/aut-north/), [AUT South](https://wyb-070110.github.io/campus-line/aut-south/), [Massey Albany](https://wyb-070110.github.io/campus-line/massey/), [UP Education](https://wyb-070110.github.io/campus-line/up-cbd/)
+**Other campus maps / 其他校区地图:** [AUT City](https://wyb-070110.github.io/campus-line/aut/), [AUT North](https://wyb-070110.github.io/campus-line/aut-north/), [AUT South](https://wyb-070110.github.io/campus-line/aut-south/), [Massey Albany](https://wyb-070110.github.io/campus-line/massey/), [UP Education](https://wyb-070110.github.io/campus-line/up-cbd/)
 
 ## What it does / 功能
 

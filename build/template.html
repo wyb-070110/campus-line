@@ -429,7 +429,7 @@ const STATIONS = (() => { try { return JSON.parse(document.getElementById('stati
 const HALLS = (() => { try { const h = JSON.parse(document.getElementById('halls').textContent); return h && h.halls ? h : { halls: [] }; } catch (e) { return { halls: [] }; } })();
 const FARES = (() => { try { return JSON.parse(document.getElementById('fares').textContent); } catch (e) { return null; } })();
 const CAMPUS = JSON.parse(document.getElementById('campus').textContent);
-const WK_KM = +(CAMPUS.walk_only / 1000).toFixed(2), WBUS_M = Math.round(CAMPUS.walk.bus / 80), WTRN_M = Math.round(CAMPUS.walk.train / 80);
+const WK_KM = +(CAMPUS.walk_only / 1000).toFixed(2), WBUS_M = Math.round(CAMPUS.walk.bus / 80), WTRN_M = Math.round(CAMPUS.walk.train / 80), DOOR_M = CAMPUS.door_walk ? Math.round(CAMPUS.door_walk / 80) : 0;
 const MAXW = B.keepWalk;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -636,7 +636,7 @@ zh: {
   leave_meta: c => `最晚出门 · <b>${c}</b> 到校`, out: '出门',
   walkleg: (m, d, far) => `步行 ${m} 分 · ${d}${far ? ' · 超出你设的步行时间' : ''}`,
   board: '上车', ride: (n, p) => `乘坐 ${n} 分${p ? ' · 前一班 ' + p : ' · 赶得上的最后一班'}`,
-  alight: '下车', walk2: n => `步行 ${n} 分`, arrive: b => `<b>到校</b> · 提前量 ${b} 分`,
+  alight: '下车', walk2: n => `步行 ${n} 分${DOOR_M ? '到' + CAMPUS.dest.name.zh : ''}`, arrive: b => `<b>到校</b> · 提前量 ${b} 分`,
   also: '同站还能坐：', others: '其他车站（按最晚出门排序）',
   alt_sub: (m, far, c) => `步行 ${m} 分${far ? ' · 超出设置' : ''} · ${c} 到校`,
   walk_meta: '最晚出门，走路去', walk_leg: (m, d) => `步行 ${m} 分 · 沿街道 ${d}`,
@@ -667,7 +667,7 @@ zh: {
   notfound: '没找到匹配的车站或地址。地名请用英文。', offline: '地址搜索需要联网。',
   fallback: '简图 © OpenStreetMap（在线底图无法加载）',
   foot: (a, b, k, w, sa, su) => `时刻取自 Auckland Transport 公开时刻表（有效期 ${a} 至 ${b}，${k} 更新）：工作日以 ${w} 为例，周六 ${sa}，周日 ${su}。步行沿 OpenStreetMap 真实街道计算。非官方工具，出行以 AT 信息为准。`,
-  rules: `直达：公交下车后步行 ${WBUS_M} 分钟内到校，火车出站后 ${WTRN_M} 分钟内。离学校沿街道 ${WK_KM} km 以内只算走路。商圈和工业区（City Centre 除外）不算出门时间。`
+  rules: `${DOOR_M ? `直达：公交或火车下车后，步行 ${DOOR_M} 分钟内到${CAMPUS.dest.name.zh}。到校时间也算到这里。` : `直达：公交下车后步行 ${WBUS_M} 分钟内到校，火车出站后 ${WTRN_M} 分钟内。`}离学校沿街道 ${WK_KM} km 以内只算走路。商圈和工业区（City Centre 除外）不算出门时间。`
 },
 en: {
   title: CAMPUS.title.en, all_campuses: 'All campuses', other_campus: 'Switch campus:', loading: 'Loading street network and timetables…',
@@ -754,7 +754,7 @@ en: {
   leave_meta: c => `latest departure · on campus <b>${c}</b>`, out: 'Leave home',
   walkleg: (m, d, far) => `Walk ${m} min · ${d}${far ? ' · beyond your walking limit' : ''}`,
   board: 'board', ride: (n, p) => `Ride ${n} min${p ? ' · previous trip ' + p : ' · last one that makes it'}`,
-  alight: 'get off', walk2: n => `Walk ${n} min`, arrive: b => `<b>On campus</b> · ${b} min buffer`,
+  alight: 'get off', walk2: n => `Walk ${n} min${DOOR_M ? ' to ' + CAMPUS.dest.name.en : ''}`, arrive: b => `<b>On campus</b> · ${b} min buffer`,
   also: 'Also from this stop: ', others: 'Other stops (latest departure first)',
   alt_sub: (m, far, c) => `Walk ${m} min${far ? ' · over limit' : ''} · on campus ${c}`,
   walk_meta: 'latest departure, on foot', walk_leg: (m, d) => `Walk ${m} min · ${d} along streets`,
@@ -785,7 +785,7 @@ en: {
   notfound: 'No matching stop or address.', offline: 'Address search needs an internet connection.',
   fallback: 'Simplified map © OpenStreetMap (online basemap unavailable)',
   foot: (a, b, k, w, sa, su) => `Times from Auckland Transport open timetable data (valid ${a} to ${b}, updated ${k}): weekday based on ${w}, Saturday ${sa}, Sunday ${su}. Walking follows real streets from OpenStreetMap. Unofficial tool: check AT before you travel.`,
-  rules: `Direct means: off the bus within a ${WBUS_M}-minute walk of campus, or out of the station within ${WTRN_M} minutes. Within ${WK_KM} km of campus only walking is shown. Shopping and industrial areas (outside the city centre) get no departure time.`
+  rules: `${DOOR_M ? `Direct means: off the bus or train within a ${DOOR_M}-minute walk of ${CAMPUS.dest.name.en}; arrival times count to there too. ` : `Direct means: off the bus within a ${WBUS_M}-minute walk of campus, or out of the station within ${WTRN_M} minutes. `}Within ${WK_KM} km of campus only walking is shown. Shopping and industrial areas (outside the city centre) get no departure time.`
 } };
 let lang = (() => { try { const l = localStorage.getItem('uoaLang'); if (l === 'zh' || l === 'en') return l; } catch (e) {} return /^zh/i.test(navigator.language || '') ? 'zh' : 'en'; })();
 const t = (k, ...a) => { const v = I[lang][k] !== undefined ? I[lang][k] : I.zh[k]; return typeof v === 'function' ? v(...a) : v; };
@@ -1063,6 +1063,9 @@ const WALKZ = CAMPUS.walk_only, WALKF = Math.max(WALKZ + 300, 3000), campW = new
   for (const r of B.campus) for (const [la, lo] of r) { if (la < cS) cS = la; if (la > cN) cN = la; if (lo < cW) cW = lo; if (lo > cE) cE = lo; }
   for (let i = 0; i < N; i++) if (nla[i] >= cS && nla[i] <= cN && nlo[i] >= cW && nlo[i] <= cE && B.campus.some(r => pip(nla[i], nlo[i], r))) seeds.push([i, 0]);
   for (const r of B.campus) for (const q of r) { const sn = snap(q[0], q[1], 60); if (sn) seeds.push([EU[sn.e], sn.off], [EV[sn.e], EL[sn.e] - sn.off]); }
+  // door_walk: count to the library door (dest.doors: its other entrances), not the campus edge
+  const doors = CAMPUS.door_walk ? [CAMPUS.dest.p, ...(CAMPUS.dest.doors || [])].map(p => snap(p[0], p[1], 150)).filter(Boolean) : [];
+  if (doors.length) { seeds.length = 0; for (const d of doors) seeds.push([EU[d.e], d.sd + d.off], [EV[d.e], d.sd + EL[d.e] - d.off]); }
   run(seeds, WALKF, (n, c) => { campW[n] = c; campPrev[n] = prev[n]; });
 }
 const wzE = new Uint8Array(M), wzList = [];
@@ -1161,7 +1164,7 @@ function homeTripsWithin(homeStops, lim) {
       }
     }
   }
-  const next = Array.from(byTrip.values()).sort((a, b) => a.dep - b.dep || a.arrHome - b.arrHome).slice(0, 3);
+  const next = Array.from(byTrip.values()).sort((a, b) => a.arrHome - b.arrHome || b.dep - a.dep).slice(0, 3);   // home earliest first
   return { next, last };
 }
 function homeHTML(p) {
@@ -1184,7 +1187,7 @@ function prevTrip(r) { const x = r.row.d[st.day]; for (let k = r.k - 1; k >= 0; 
 // ================= map layers =================
 const campus = L.polygon(B.campus.map(r => [r]), { color: C.ink, weight: 1, fillColor: C.ink, fillOpacity: .78, interactive: false }).addTo(map);
 L.tooltip({ permanent: true, direction: 'center', className: 'camp' }).setLatLng(CAMPUS.marker).setContent(esc(CAMPUS.brand)).addTo(map);
-const uLayer = L.layerGroup(U.filter(u => u.w <= Math.max(CAMPUS.walk.bus, CAMPUS.walk.train)).map(u => L.circleMarker(u.p, { radius: 3, color: C.ink, weight: 1, fillColor: C.ink, fillOpacity: 1, bubblingMouseEvents: false }).bindTooltip(() => t('tip_alight', esc(u.n), Math.ceil(u.w / st.v)))));
+const uLayer = L.layerGroup(U.filter(u => u.w <= (CAMPUS.door_walk || Math.max(CAMPUS.walk.bus, CAMPUS.walk.train))).map(u => L.circleMarker(u.p, { radius: 3, color: C.ink, weight: 1, fillColor: C.ink, fillOpacity: 1, bubblingMouseEvents: false }).bindTooltip(() => t('tip_alight', esc(u.n), Math.ceil(u.w / st.v)))));
 const uSync = () => { const on = map.getZoom() >= 15 && st.view !== 'rent' && st.view !== 'compare'; if (on !== map.hasLayer(uLayer)) on ? uLayer.addTo(map) : map.removeLayer(uLayer); };
 map.on('zoomend', uSync); uSync();   // drop-off stops only when zoomed in: at city zoom they merge into a black blob
 const isTrain = i => R[i].m === 'train';
@@ -1932,7 +1935,7 @@ function hallEval() {
 const LIB = CAMPUS.dest.p;
 let libD = null;
 function libWalk(h) {
-  if (!libD) { libD = new Float64Array(N).fill(Infinity); const s0 = snap(LIB[0], LIB[1]); if (s0) run([[EU[s0.e], s0.sd + s0.off], [EV[s0.e], s0.sd + EL[s0.e] - s0.off]], 4000, (n, c) => { libD[n] = c; }); }
+  if (!libD) { libD = new Float64Array(N).fill(Infinity); const ds = [LIB, ...(CAMPUS.dest.doors || [])].map(p => snap(p[0], p[1])).filter(Boolean); if (ds.length) run(ds.flatMap(d => [[EU[d.e], d.sd + d.off], [EV[d.e], d.sd + EL[d.e] - d.off]]), 4000, (n, c) => { libD[n] = c; }); }
   const sn = snap(h.lat, h.lon); if (!sn) return Infinity;
   return Math.min(libD[EU[sn.e]] + sn.off, libD[EV[sn.e]] + EL[sn.e] - sn.off) + sn.sd;
 }

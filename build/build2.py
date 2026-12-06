@@ -72,8 +72,9 @@ for tid, rid, sid, hs, shp in alltrips:
         trips[tid] = (routes[rid], hs, shp, days)
 print("trips", len(trips))
 
-# alighting stops near campus
-uoa = {}
+# alighting stops near campus: edge = walk to the campus edge (decides what counts as direct),
+# uoa = the walk shown and timed (to the campus door when the campus sets door_walk, else the edge)
+uoa, edge = {}, {}
 centre = tuple(CAMPUS["centre"])
 stop_radius = CAMPUS["stop_radius"]
 for sid, s in stops.items():
@@ -83,9 +84,16 @@ for sid, s in stops.items():
         if sn:
             w = dist_at(dcamp, sn)
             if w <= MAX_CAMPUS_WALK:
-                uoa[sid] = w
+                edge[sid] = w
+                uoa[sid] = dist_at(ddoor, sn) if ddoor else w
+                if uoa[sid] > 4000:
+                    del uoa[sid], edge[sid]
 uoa_ids = sorted(uoa)
 uidx = {s: i for i, s in enumerate(uoa_ids)}
+
+
+def near_campus(sid, mode):
+    return sid in uoa and edge[sid] <= WALK_LIM[mode] and (not ddoor or mode == "ferry" or uoa[sid] <= CAMPUS["door_walk"])
 
 
 def secs(t):
@@ -102,10 +110,9 @@ events = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
 heads = defaultdict(Counter); shapes = defaultdict(Counter); used_alight = set()
 for tid, seq in tt.items():
     seq.sort(); (rn, mode, col), hs, shp, days = trips[tid]
-    lim = WALK_LIM[mode]
     best = None; out = []
     for _, sid, arr, dep, pu, do in reversed(seq):
-        if sid in uoa and uoa[sid] <= lim:
+        if near_campus(sid, mode):
             if do != "1":
                 c = (arr + uoa[sid] / WALK_SPEED * 60, arr, sid)
                 if best is None or c[0] < best[0]:
@@ -155,20 +162,20 @@ for tid, seq in tt.items():
     if k not in ridx:
         continue
     _, mode, _ = k
-    lim = WALK_LIM[mode]
     board = None
     for _, sid, arr, dep, pu, do in seq:
-        if sid in uoa and uoa[sid] <= lim:
-            if pu != "1":
-                if board is None or dep >= board[0]:
-                    board = (dep, sid)
+        if near_campus(sid, mode):
+            if pu != "1":   # the stop that lets you leave class latest; on a tie, the shorter walk
+                c = (dep - uoa[sid] / WALK_SPEED * 60, -uoa[sid], dep, sid)
+                if board is None or c > board:
+                    board = c
             continue
         if board and do != "1":
-            dep_min = board[0] // 60
+            dep_min = board[2] // 60
             if dep_min >= 900:
                 arr_min = arr // 60
                 for d in days:
-                    home_events[sid][k][d].append((dep_min, arr_min, uidx[board[1]]))
+                    home_events[sid][k][d].append((dep_min, arr_min, uidx[board[3]]))
 
 HOME = []
 hnev = 0
