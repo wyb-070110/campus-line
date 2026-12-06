@@ -16,6 +16,14 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 
+def halls_json():
+    """student halls: a hand-checked file in build/ (official sites only); empty list if missing"""
+    p = os.path.join(HERE, "halls.json")
+    if not os.path.exists(p):
+        p = os.path.join(CACHE, "halls_empty.json"); open(p, "w").write('{"halls": []}')
+    return p
+
+
 def today():
     return datetime.now(ZoneInfo("Pacific/Auckland")).date()   # GitHub runners are on UTC
 
@@ -80,7 +88,7 @@ def main():
     fares = os.path.join(CACHE, "fares.json")
     run(os.path.join(HERE, "fares.py"), CACHE, bundle, fares)
     run(os.path.join(HERE, "assemble2.py"), os.path.join(HERE, "template.html"), os.path.join(ROOT, "index.html"),
-        "DATA=" + bundle, "BASE=" + os.path.join(CACHE, "base.json"), "ZONES=" + os.path.join(CACHE, "zones.json"), "RENT=" + rent, "FARES=" + fares)
+        "DATA=" + bundle, "BASE=" + os.path.join(CACHE, "base.json"), "ZONES=" + os.path.join(CACHE, "zones.json"), "RENT=" + rent, "FARES=" + fares, "HALLS=" + halls_json())
 
     days = json.load(open(bundle))["days"]
     json.dump({"sha256": sha, "rent_sha256": rsha, "weekday": days["w"], "days": days, "built": today().isoformat()},
