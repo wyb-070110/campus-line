@@ -291,6 +291,34 @@ for v in areas.values():
                 prev, prev_k = med, k
 print("dropped cells:", dict(dropped))
 
+# Too few leases of a size here in the last year, but enough clean ones the year before: use the area's own
+# previous year, moved by its own 2-bedroom rent change (2-bedrooms were not touched by the migration
+# misfiling), rather than borrowing from neighbours. Quay St-Customs St 3-bed: none in the last year,
+# 15 in Jan-Jun 2025 at $1,000-1,100. Flag 5; slot 3 holds the number of leases.
+prev_q = set(qs[-8:-4])
+from_prev = 0
+for a_, v in areas.items():
+    if v.get("nr"):
+        continue
+    r = v["r"]
+    n2, o2 = pool(rows_in((a_, "2", "A"), set(recent))), pool(rows_in((a_, "2", "A"), prev_q))
+    g = n2[0] / o2[0] if n2 and o2 and n2[3] >= 10 and o2[3] >= 10 else g_akl
+    g = min(1.2, max(0.85, g))
+    for ty in "APH":
+        if ty == "H" and (v.get("ap") or 0) >= 0.6 and bad & set(recent):
+            continue
+        one = r.get("1" + ty, r.get("1A", [one_akl]))[0]
+        for bed in "2345":
+            k = bed + ty
+            if k in r:
+                continue
+            old = pool(rows_in((a_, bed, ty), prev_q))
+            if not old or old[3] < MIN_BONDS or old[1] < one * 0.95:     # too few, or room lets mixed in
+                continue
+            r[k] = [round(x * g) for x in old[:3]] + [old[3], 5]
+            from_prev += 1
+print("filled from the area's own previous year:", from_prev)
+
 
 def km(a, b):
     return math.hypot((a[0] - b[0]) * 110.574, (a[1] - b[1]) * 111.32 * math.cos(math.radians(-36.85)))
@@ -398,7 +426,7 @@ for v in areas.values():
             ks = [b + ty for b in "12345" if b + ty in r]
             for lo_k, hi_k in zip(ks, ks[1:]):
                 if r[hi_k][0] < r[lo_k][0]:
-                    est = [x for x in (lo_k, hi_k) if r[x][4] == 3]
+                    est = [x for x in (lo_k, hi_k) if r[x][4] in (3, 5)]
                     if not est:
                         continue
                     del r[est[-1]]; ladder_fix += 1; changed = True
@@ -453,6 +481,9 @@ if os.path.exists(snap_path):
     if age > 180:
         print("Trade Me CBD snapshot is", age, "days old: not used - refresh build/tm_cbd_snapshot.json")
     else:
+        cbd_twos = sorted(v["r"]["2A"][0] for v in areas.values() if v.get("tm") == ["auckland-city", "city-centre"] and "2A" in v["r"] and v["r"]["2A"][4] == 1)
+        cbd_two = cbd_twos[len(cbd_twos) // 2] if cbd_twos else None
+        filled_cbd = 0
         tm_cal = {"checked": snap["checked"], "beds": {b: {k: x[k] for k in ("n", "min", "p25", "med", "p75")} for b, x in snap["beds"].items() if int(b) >= snap.get("apply_from_beds", 3) and x["n"] >= 7}}
         for v in areas.values():
             if v.get("nr") or v.get("tm") != ["auckland-city", "city-centre"]:
@@ -461,15 +492,34 @@ if os.path.exists(snap_path):
                 for ty in "AP":
                     k = b + ty
                     if k in v["r"] and v["r"][k][0] < x["p25"]:
-                        med, lq, uq = x["p25"], max(v["r"][k][1], x["min"]), max(v["r"][k][2], x["p75"])   # range: cheapest to upper quartile of listings
+                        med, lq, uq = x["p25"], max(v["r"][k][1], x["min"]), max(v["r"][k][2], x["med"])   # range: cheapest to median listing (the top quartile is luxury towers)
                         v["r"][k] = [med, min(lq, med), max(uq, med), x["n"], 4]
                         calibrated += 1
-            for ty in "AP":           # sizes stay in order: drop estimates now cheaper than a calibrated smaller size
-                ks = [bd + ty for bd in "12345" if bd + ty in v["r"]]
-                for lo_k, hi_k in zip(ks, ks[1:]):
-                    if hi_k in v["r"] and v["r"][hi_k][0] < v["r"][lo_k][0] and v["r"][hi_k][4] == 3:
-                        del v["r"][hi_k]
-        print("City Centre 3+ bedroom figures raised to Trade Me's lower quartile:", calibrated)
+            # a size with no figure at all: only where Trade Me has enough listings (3-bed, 22), scaled by how much
+            # this area's own 2-bedrooms cost against the City Centre's (Wynyard dearer, Hobson Ridge cheaper)
+            two = v["r"].get("2A")
+            prem = min(1.5, max(0.85, two[0] / cbd_two)) if two and two[4] == 1 and cbd_two else 1.0
+            for b, x in tm_cal["beds"].items():
+                k = b + "A"
+                lower = v["r"].get(str(int(b) - 1) + "A")
+                if k not in v["r"] and x["n"] >= 15 and lower:
+                    med = max(round(x["p25"] * prem), x["p25"], lower[0])
+                    v["r"][k] = [med, min(med, max(x["min"], round(x["min"] * prem))), max(med, round(x["med"] * prem)), x["n"], 4]
+                    if (v.get("ap") or 0) >= 0.6 and b + "P" not in v["r"]:
+                        v["r"][b + "P"] = list(v["r"][k])
+                    filled_cbd += 1
+            for ty in "AP":           # sizes stay in order: drop estimates now cheaper than a kept smaller size
+                prev = None
+                for bd in "12345":
+                    k = bd + ty
+                    if k not in v["r"]:
+                        continue
+                    if prev is not None and v["r"][k][0] < prev and v["r"][k][4] in (3, 5):
+                        del v["r"][k]
+                    else:
+                        prev = v["r"][k][0]
+        print("City Centre 3+ bedroom figures raised to Trade Me's lower quartile:", calibrated, "; filled where missing:", filled_cbd,
+              "; 4-bed City Centre figures now:", sum(1 for v in areas.values() if v.get("tm") == ["auckland-city", "city-centre"] and "4A" in v["r"]))
 
 for v in areas.values():
     v.pop("c", None)
