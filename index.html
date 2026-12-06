@@ -57,7 +57,8 @@ aside{overflow-y:auto;background:var(--panel);border-right:1px solid var(--rule)
 
 /* top bar */
 .top{display:flex;align-items:center;gap:6px;padding:10px 12px 0 20px;min-height:52px}
-.top h1{font-size:20px;line-height:1.2;font-weight:800;margin:0;flex:1}
+.top h1{font-size:20px;line-height:1.2;font-weight:800;margin:0;flex:1;display:flex;align-items:center;gap:8px}
+.brand{font-size:13px;line-height:1;padding:5px 6px 4px;border-radius:4px;background:var(--ink);color:var(--panel);letter-spacing:.02em}
 .top .back{display:flex;align-items:center;gap:6px;border:0;background:none;min-height:44px;padding:0 10px 0 4px;margin-left:-8px;font-weight:600;flex:1;text-align:left}
 .top .back::before{content:"";width:9px;height:9px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-left:6px}
 .lang{border:0;background:var(--tint);border-radius:8px;min-height:36px;min-width:44px;padding:0 10px;font-size:13px;font-weight:800}
@@ -154,6 +155,10 @@ button.rn{cursor:pointer}
 .alt[aria-pressed=true]{background:var(--sel)}
 .alt[aria-pressed=true] time{color:var(--mag)}
 
+.get{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px;font-size:14px}
+.get li{display:flex;gap:10px;align-items:baseline}
+.get li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--ink);transform:translateY(-1px)}
+
 /* route list */
 .grp{padding:12px 20px 4px;font-size:13px;color:var(--soft);font-weight:600;display:flex;align-items:center;gap:8px}
 .grp i{width:12px;height:12px;border-radius:3px;flex:none}
@@ -164,6 +169,7 @@ button.rn{cursor:pointer}
 
 /* route page */
 .rhead{display:flex;gap:12px;align-items:flex-start}
+.rhead h2{text-wrap:balance}
 .rhead .rn{flex:none;font-size:18px;line-height:32px;padding:0 10px;border-radius:6px}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin:14px 0 4px}
 .stats div{display:grid;gap:1px}
@@ -267,6 +273,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .leaflet-popup-tip{background:var(--raise)}
 .leaflet-popup-content{margin:12px 14px;font:13px/1.45 var(--font);width:260px!important}
 .pc h4{margin:0;font-size:15px;line-height:1.3}
+.pc h4 .via{display:block;font-size:12px;font-weight:400;color:var(--soft)}
 .pc .pc-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
 .pc .pc-head .rn{flex:none}
 .pc .pc-freq{margin:6px 0 0;color:var(--soft);font-size:12px;line-height:1.45}
@@ -538,7 +545,8 @@ zh: {
   summary: (d, a, b, w) => `<b>${d}</b> <b>${a}</b> 前到学校 · 早到 ${b} 分钟 · 走到车站不超过 ${w} 分钟`,
   edit: '修改', done: '收起', gen: '生成地图',
   time_h: '几点要到学校？', time_d: '填好后生成地图，再在图上点你住的地方。',
-  find_h: '在地图上点你住的地方', find_d: '或在上面搜索地址。会算出最晚几点出门、走到哪个站、坐哪一班。',
+  find_h: '在地图上点你住的地方', find_d: '或在上面搜索地址。点完会告诉你：',
+  find_get: ['最晚几点出门，坐哪一班', '走到哪个站、要走几分钟', '下课后还有几班车回家', '每周大概花多少车费'],
   tmap_h: '在地图上点你住的地方', tmap_d: '街道颜色就是要比到校时间提前几分钟出门。',
   routes_h: '下面每条线都能直达 City Campus。点一条看详情。',
   sec_train: '火车', sec_central: '中区', sec_north: '北岸', sec_east: '东区', sec_link: 'Link 环线',
@@ -563,7 +571,7 @@ zh: {
   every: n => `每 ${n} 分`, about: n => `约每 ${n} 分`, nosvc: '无班次', once: '仅 1 班', trips: n => `${n} 班`,
   p_clock: m => `平峰按固定时刻发车：每小时 <b>${m}</b>。记住这几个分钟数就行。`,
   p_regular: h => `平峰大约每 <b>${h}</b> 分钟一班，间隔稳定，但不是每小时同一分钟。`,
-  p_irregular: '平峰发车时间不规律，出门前最好查一下实时到站。',
+  p_sparse: '这条线班次很少，平峰基本没车。出门前一定先看好时刻表。', p_irregular: '平峰发车时间不规律，出门前最好查一下实时到站。',
   ref_note: (n, d) => `时刻按 ${n} 站、${d}计算，方向：开往 City Campus。`,
   stops_h: n => `开往 City Campus 的 ${n} 个上车站`, ride_lbl: n => `乘车 ${n} 分`,
   board_by: '最晚上车', too_late: '赶不上', campus_end: 'City Campus', campus_sub: (n, m) => `在 ${n} 下车，步行约 ${m} 分`,
@@ -633,7 +641,8 @@ en: {
   summary: (d, a, b, w) => `<b>${d}</b>, on campus by <b>${a}</b> · ${b} min early · walk up to ${w} min to the stop`,
   edit: 'Edit', done: 'Done', gen: 'Show the map',
   time_h: 'When do you need to be on campus?', time_d: 'Fill these in and show the map, then tap where you live.',
-  find_h: 'Tap where you live on the map', find_d: 'Or search for an address above. You get the latest time to leave, the stop to walk to and the trip to catch.',
+  find_h: 'Tap where you live on the map', find_d: 'Or search for an address above. You will see:',
+  find_get: ['The latest time to leave and the trip to catch', 'Which stop to walk to, and how long it takes', 'Trips home after class', 'Roughly what you spend on fares each week'],
   tmap_h: 'Tap where you live on the map', tmap_d: 'Street colour shows how many minutes before class you need to leave.',
   routes_h: 'Every line below reaches City Campus directly. Tap one for details.',
   sec_train: 'Trains', sec_central: 'Central', sec_north: 'North Shore', sec_east: 'East', sec_link: 'Link buses',
@@ -658,7 +667,7 @@ en: {
   every: n => `every ${n} min`, about: n => `about every ${n} min`, nosvc: 'no service', once: '1 trip', trips: n => `${n}`,
   p_clock: m => `Clock-face daytime timetable: leaves at <b>${m}</b> past every hour.`,
   p_regular: h => `Steady daytime frequency, about every <b>${h}</b> min, though not at the same minutes each hour.`,
-  p_irregular: 'Daytime departures are irregular. Check live times before you leave.',
+  p_sparse: 'Few trips on this line, and almost none off-peak. Check the timetable before you leave.', p_irregular: 'Daytime departures are irregular. Check live times before you leave.',
   ref_note: (n, d) => `Times at ${n} on a ${d}, heading to City Campus.`,
   stops_h: n => `${n} stops towards City Campus`, ride_lbl: n => `${n} min ride`,
   board_by: 'board by', too_late: 'too late', campus_end: 'City Campus', campus_sub: (n, m) => `get off at ${n}, about ${m} min walk`,
@@ -700,6 +709,21 @@ const lum = h => { const n = parseInt(h.slice(1), 16); return (.299 * (n >> 16) 
 const txtOn = h => lum(h) > .55 ? '#14202b' : '#fff';
 const badge = (ri, tag) => `<${tag || 'span'} class="rn"${tag ? ` data-ri="${ri}" type="button"` : ''} style="background:${R[ri].col};color:${txtOn(R[ri].col)}">${esc(R[ri].n)}</${tag || 'span'}>`;
 const disp = r => r.m === 'train' ? (TRAIN_NAME[lang][r.n] || r.head[0].replace(/ \d+\b/g, '')) : r.head.find(h => /\bTo (the )?(City|Auckland Univ|Univ|Britomart|Civic|Mayoral|Wynyard|Parnell|Newmarket|Waitemata|Te Waihorotiu|St Lukes)/i.test(h)) || r.head.find(h => /Link|Clockwise/i.test(h)) || r.head[0] || '';
+
+// "New Lynn To City Centre Via New North Rd" -> { a: 'New Lynn → 市中心', via: 'New North Rd' }
+const NAMEFIX = [[/ R$/, ' Rd'], [/ Panm$/, ' Panmure'], [/ Motor$/, ' Motorway'], [/\bStn\b/g, 'Station'], [/ Express\b/, '']];
+const PLACE_ZH = [[/\bCity \(Mayoral Dr\)/g, '市中心 (Mayoral Dr)'], [/\bCity Centre\b/g, '市中心'], [/\b(University of Auckland|Auckland Universit(y|ies))\b/g, '奥克兰大学'], [/^City\b/, '市中心']];
+function rname(r) {
+  let s = disp(r), a, via;
+  if (r.m === 'train') { [a, via] = s.split(lang === 'zh' ? '，经 ' : ' via '); return { a, via: via || '' }; }
+  NAMEFIX.forEach(([x, y]) => { s = s.replace(x, y); });
+  s = s.replace(/ to /g, ' To ').replace(/ via /g, ' Via ').replace(/ and /gi, ' & ');
+  [a, ...via] = s.split(' Via '); via = via.join(' Via ');
+  a = a.replace(' To ', ' → ');
+  if (lang === 'zh') PLACE_ZH.forEach(([x, y]) => { a = a.replace(x, y); via = via.replace(x, y); });
+  return { a, via };
+}
+const viaTxt = n => n.via ? (lang === 'zh' ? '经 ' : 'via ') + n.via : '';
 
 // per-route stops and timetable statistics
 const RS = R.map(() => []);
@@ -1007,7 +1031,8 @@ function prevTrip(r) { const x = r.row.d[st.day]; for (let k = r.k - 1; k >= 0; 
 // ================= map layers =================
 const campus = L.polygon(B.campus.map(r => [r]), { color: C.ink, weight: 1, fillColor: C.ink, fillOpacity: .78, interactive: false }).addTo(map);
 L.tooltip({ permanent: true, direction: 'center', className: 'camp' }).setLatLng([-36.8515, 174.7700]).setContent('UoA').addTo(map);
-const uLayer = L.layerGroup(U.map(u => L.circleMarker(u.p, { radius: 2.5, color: C.ink, weight: 1, fillColor: C.ink, fillOpacity: 1, bubblingMouseEvents: false }).bindTooltip(() => t('tip_alight', esc(u.n), Math.ceil(u.w / st.v))))).addTo(map);
+const uLayer = L.layerGroup(U.map(u => L.circleMarker(u.p, { radius: 3, color: C.ink, weight: 1, fillColor: C.ink, fillOpacity: 1, bubblingMouseEvents: false }).bindTooltip(() => t('tip_alight', esc(u.n), Math.ceil(u.w / st.v)))));
+{ const sync = () => { const on = map.getZoom() >= 15; if (on !== map.hasLayer(uLayer)) on ? uLayer.addTo(map) : map.removeLayer(uLayer); }; map.on('zoomend', sync); sync(); }   // drop-off stops only when zoomed in: at city zoom they merge into a black blob
 const isTrain = i => R[i].m === 'train';
 let popRoute = null;
 map.createPane('lines').style.zIndex = 398;
@@ -1113,7 +1138,7 @@ const ICON = {
   routes: '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="8" fill="var(--tint)"/><path d="M9 29c6 0 6-18 12-18s5 12 10 12" fill="none" stroke="#2AA9E0" stroke-width="4" stroke-linecap="round"/><circle cx="9" cy="29" r="3.5" fill="#fff" stroke="var(--ink)" stroke-width="2"/><circle cx="21" cy="11" r="3.5" fill="#fff" stroke="var(--ink)" stroke-width="2"/><circle cx="31" cy="23" r="3.5" fill="#fff" stroke="var(--ink)" stroke-width="2"/></svg>',
   rent: '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="8" fill="var(--tint)"/><path d="M9 20l11-9 11 9v10H9z" fill="var(--q2)"/><rect x="17" y="23" width="6" height="7" fill="var(--panel)"/></svg>',
   time: '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="8" fill="var(--tint)"/><circle cx="20" cy="20" r="11" fill="none" stroke="var(--ink)" stroke-width="2.5"/><path d="M20 13v7l5 3" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/></svg>',
-  compare: '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="8" fill="var(--tint)"/><path d="M20 9.5l3.1 6.4 7 1-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-1z" fill="var(--r1)"/></svg>' };
+  compare: '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="8" fill="var(--tint)"/><path d="M20 9.5l3.1 6.4 7 1-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-1z" fill="var(--mag)"/></svg>' };
 const searchHTML = () => `<form class="srch" id="sf" role="search"><input id="q" type="search" placeholder="${esc(t('search_ph'))}" autocomplete="off" aria-label="${esc(t('search_ph'))}"><button type="submit">${t('search_btn')}</button></form><div id="res"></div>`;
 const sumHTML = () => `<button type="button" class="sum" id="sumBtn" aria-expanded="${st.condOpen}"><span>${t('summary', dayN(st.day), fmtT(st.arr), st.buf, st.T)}</span><i>${st.condOpen ? t('done') : t('edit')}</i></button><div id="condSlot"></div>`;
 
@@ -1344,14 +1369,14 @@ function routeHTML(ri) {
   const stats = s ? `<dl class="stats"><div><dt>${t('st_first')}</dt><dd>${fmtT(s.first)}</dd></div><div><dt>${t('st_last')}</dt><dd>${fmtT(s.last)}</dd></div>
       <div><dt>${t('st_peak')}</dt><dd>${hwTxt(s.peak)}</dd></div><div><dt>${t('st_off')}</dt><dd>${hwTxt(s.off)}</dd></div>
       <div><dt>${t('st_eve')}</dt><dd>${hwTxt(s.eve)}</dd></div><div><dt>${t('st_trips')}</dt><dd>${t('trips', s.n)}</dd></div></dl>
-      <p class="pattern">${s.clock ? t('p_clock', s.clock.map(m => ':' + String(m).padStart(2, '0')).join(' ')) : s.off.n >= 3 && s.off.hi - s.off.lo <= 4 ? t('p_regular', s.off.med) : s.off.n >= 3 ? t('p_irregular') : ''}</p>
+      <p class="pattern">${s.clock ? t('p_clock', s.clock.map(m => ':' + String(m).padStart(2, '0')).join(' ')) : s.off.n >= 3 && s.off.hi - s.off.lo <= 4 ? t('p_regular', s.off.med) : s.off.n >= 3 ? t('p_irregular') : t('p_sparse')}</p>
       <p class="note">${t('ref_note', esc(S[ref].n), dayN(st.day))}</p>` : `<p class="note">${t('nosvc')} · ${dayN(st.day)}</p>`;
   const alightIdx = (() => { const c = {}; for (const [si] of ord) { const l = latest(rowOf(si, ri)); if (l) c[l.al] = (c[l.al] || 0) + 1; } const k = Object.keys(c).sort((a, b) => c[b] - c[a])[0]; return k != null ? +k : null; })();
   const items = ord.map(([si, mr]) => { const l = latest(rowOf(si, ri)), s2 = S[si];
     return `<li class="${l ? '' : 'na'}"${st.stop === si ? ' aria-current="true"' : ''}><button type="button" data-si="${si}"><span class="dot"></span><span class="nm">${esc(s2.n)}<small>#${esc(s2.id)} · ${t('ride_lbl', mr)}</small></span><span class="tm">${l ? fmtT(l.dep) : t('too_late')}<small>${l ? t('board_by') : ''}</small></span></button></li>`; }).join('');
   const end = alightIdx != null ? `<li class="end"><button type="button" data-end="1"><span class="dot"></span><span class="nm"><b>${t('campus_end')}</b><small>${t('campus_sub', esc(U[alightIdx].n), awMin(alightIdx))}</small></span><span class="tm"></span></button></li>` : '';
   const res = resultHTML();
-  return `<div class="sec"><div class="rhead">${badge(ri)}<div><h2 style="margin:0">${esc(disp(r))}</h2><p class="kick">${t('sec_' + r.sec)}${r.fq ? ' · ' + t('freq') : ''} · ${t('stops_n', ord.length)}</p></div></div>${stats}<div style="margin-top:12px">${sumHTML()}</div></div>
+  return `<div class="sec"><div class="rhead">${badge(ri)}<div><h2 style="margin:0">${esc(rname(r).a)}</h2><p class="kick">${viaTxt(rname(r)) ? esc(viaTxt(rname(r))) + ' · ' : ''}${t('sec_' + r.sec)}${r.fq ? ' · ' + t('freq') : ''} · ${t('stops_n', ord.length)}</p></div></div>${stats}<div style="margin-top:12px">${sumHTML()}</div></div>
     <section class="pad" id="info" aria-live="polite" style="border-bottom:1px solid var(--rule)">${res || `<p class="note" style="margin:0">${t('route_hint')}</p>`}</section>
     <p class="h3" style="padding:14px 20px 4px">${t('stops_h', ord.length)}</p><ol class="strip" style="--rc:${r.col}">${items}${end}</ol>`;
 }
@@ -1360,7 +1385,7 @@ function routesHTML() {
     const list = R.map((r, i) => [r, i]).filter(([r]) => r.sec === sec); if (!list.length) return '';
     list.sort((a, b) => a[0].n.localeCompare(b[0].n, 'en', { numeric: true }));
     return `<div class="grp"><i style="background:${sec === 'link' ? '#56AF31' : sec === 'train' ? '#D52923' : SECTC[sec]}"></i>${t('sec_' + sec)}</div>` + list.map(([r, i]) => { const rs = routeStats(i, 'w');
-      return `<button type="button" class="rrow" data-ri="${i}">${badge(i)}<span>${esc(disp(r))}<small>${r.fq ? t('freq') + ' · ' : ''}${t('stops_n', RS[i].length)}</small></span><span class="fq">${rs.s ? t('peak_short', hwTxt(rs.s.peak)) : ''}</span></button>`; }).join('');
+      return `<button type="button" class="rrow" data-ri="${i}">${badge(i)}<span>${esc(rname(r).a)}<small>${viaTxt(rname(r)) ? esc(viaTxt(rname(r))) + ' · ' : ''}${r.fq ? t('freq') + ' · ' : ''}${t('stops_n', RS[i].length)}</small></span><span class="fq">${rs.s ? t('peak_short', hwTxt(rs.s.peak)) : ''}</span></button>`; }).join('');
   }).join('');
 }
 function viewHTML() {
@@ -1368,7 +1393,7 @@ function viewHTML() {
   if (v === 'home') return `<p class="sub">${t('sub', R.length - nT, nT)}</p><div class="pad" style="padding-top:0">${searchHTML()}</div>
     <div class="entries">${['find', 'routes', 'time', 'rent', 'compare'].map(k => `<button type="button" class="entry" data-go="${k}">${ICON[k]}<div><b>${t('e_' + k)}${k === 'compare' && saved.length ? ` (${saved.length})` : ''}</b><span>${k === 'compare' ? t('e_compare_d', saved.length) : t('e_' + k + '_d')}</span></div></button>`).join('')}</div>
     <div class="pad"><p class="foot">${t('foot', ymd(B.feed && B.feed.start), ymd(B.feed && B.feed.end), (B.feed && B.feed.built) || '', B.days.w, B.days.s, B.days.u)}</p><p class="foot">${t('rules')}</p></div>`;
-  if (v === 'find') return `<div class="sec">${searchHTML()}<div style="margin-top:10px">${sumHTML()}</div></div><section class="pad" id="info" aria-live="polite">${resultHTML() || `<h2>${t('find_h')}</h2><p class="note">${t('find_d')}</p>`}</section>`;
+  if (v === 'find') return `<div class="sec">${searchHTML()}<div style="margin-top:10px">${sumHTML()}</div></div><section class="pad" id="info" aria-live="polite">${resultHTML() || `<h2>${t('find_h')}</h2><p class="note">${t('find_d')}</p><ul class="get">${t('find_get').map(x => `<li>${x}</li>`).join('')}</ul>`}</section>`;
   if (v === 'routes') return routesHTML();
   if (v === 'rent') return rentHTML();
   if (v === 'compare') return compareHTML();
@@ -1391,7 +1416,7 @@ function render() {
   document.querySelector('aside').appendChild(cond);
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'; document.title = t('title');
   $('lang').textContent = lang === 'zh' ? 'EN' : '中';
-  $('topL').innerHTML = v === 'home' ? `<h1>${t('title')}</h1>` : `<button type="button" class="back" id="back">${v === 'route' ? t('v_route') + ' ' + esc(R[st.route].n) : t('v_' + v)}</button>`;
+  $('topL').innerHTML = v === 'home' ? `<h1><span class="brand">UoA</span>${t('title').replace(/^UoA ?/, '')}</h1>` : `<button type="button" class="back" id="back">${v === 'route' ? t('v_route') + ' ' + esc(R[st.route].n) : t('v_' + v)}</button>`;
   $('view').innerHTML = viewHTML();
   const slot = $('condSlot');
   if (slot && (v === 'time' || st.condOpen)) { slot.appendChild(cond); cond.hidden = false; cond.classList.toggle('boxed', v !== 'time'); } else cond.hidden = true;
@@ -1421,7 +1446,7 @@ function openRoutePopup(ri, latlng) {
   if (innerWidth <= 900 && $('lgd')) $('lgd').open = false;
   const r = R[ri], rs = routeStats(ri, st.day);
   const freq = rs.s ? t('pc_meta', fmtT(rs.s.first), fmtT(rs.s.last), hwTxt(rs.s.peak)) : t('nosvc');
-  const html = `<div class="pc"><div class="pc-head">${badge(ri)}<h4>${esc(disp(r))}</h4></div>
+  const html = `<div class="pc"><div class="pc-head">${badge(ri)}<h4>${esc(rname(r).a)}${viaTxt(rname(r)) ? `<small class="via">${esc(viaTxt(rname(r)))}</small>` : ''}</h4></div>
     <span class="id">${esc(t('sec_' + r.sec))}${r.fq ? ' · ' + t('freq') : ''} · ${dayN(st.day)}</span>
     <p class="pc-freq">${freq}</p>
     <div class="acts"><button type="button" data-act="line">${t('pc_line')}</button></div></div>`;
