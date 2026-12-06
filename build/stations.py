@@ -1,6 +1,6 @@
 """Train stations near campus and the lines that stop there, for "where can I go from here".
 
-Usage: python stations.py <gtfs_dir> <sample_weekday YYYYMMDD> <out_json>
+Usage: python stations.py <gtfs_dir> <sample_weekday YYYYMMDD> <out_json> [--campus <id>]
 
 The commute bundle only keeps stops where you would board to get to campus, so the stations inside
 the walking zone (Waitematā, Te Waihorotiu, Karanga-a-Hape...) are not in it. Output:
@@ -9,9 +9,11 @@ the walking zone (Waitematā, Te Waihorotiu, Karanga-a-Hape...) are not in it. O
 """
 import csv, json, math, os, sys
 from collections import defaultdict
+import campus
 
-G, DAY, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
-CAMPUS, RADIUS = (-36.8520, 174.7690), 2500
+CAMPUS_CFG, _args = campus.from_argv(sys.argv[1:])
+G, DAY, OUT = _args[0], _args[1], _args[2]
+CAMPUS, RADIUS = tuple(CAMPUS_CFG["centre"]), CAMPUS_CFG["stations"]["radius"]
 rd = lambda f: csv.DictReader(open(os.path.join(G, f), encoding="utf-8-sig"))
 dist = lambda la, lo: math.hypot((la - CAMPUS[0]) * 110574, (lo - CAMPUS[1]) * 111320 * math.cos(math.radians(36.85)))
 
@@ -59,16 +61,16 @@ def peak(by_dir):
     return max(out) if out else None
 
 
-CITY = {"Waitemata", "Te Waihorotiu", "Karanga-a-Hape", "The Strand Auckland", "The Strand", "Britomart"}
+EXCLUDE = set(CAMPUS_CFG["stations"]["exclude"])
 import re
 from collections import Counter
 def ends(hs):
     """far ends of a line from its headsigns: 'Manukau 1 To Swanson 1 Via Waitemata 4' -> Manukau, Swanson"""
     c = Counter()
-    for h in hs:
+    for h in sorted(hs):                                # sorted: ties break the same way every run
         for part in re.split(r" To ", re.sub(r" Via .*| Direct| (Anti )?Clockwise", "", h)):
             name = re.sub(r"\s+\d+$", "", part.strip())
-            if name and name not in CITY:
+            if name and name not in EXCLUDE:
                 c[name] += 1
     return [n for n, _ in c.most_common(2)]
 

@@ -29,7 +29,20 @@ pip install osmium==4.3.2
 python build/pipeline.py --force
 ```
 
-`build/` holds the scripts, the page template (`template.html`) and the BusService route shapes (`bus.geojson`).
+`build/` holds the scripts, the page template (`template.html`), the campus list (`campuses.json`) and the BusService route shapes (`bus.geojson`).
+
+## Adding a campus
+
+Each campus is one object in `build/campuses.json`:
+
+- Required: `id`, `path` (output folder), `centre` (`[lat, lon]`), `brand` (short tag on the map/header), `title` (`{zh, en}`), `label` (`{zh, en}`), `publish` (`true` to build and commit nightly).
+- Optional (defaults in `build/campus.py`): `walk` (`{bus: 400, train: 700, ferry: 1600}` m), `walk_only` (`1500` m), `stop_radius` (`1800` m), `osm` (`{name_has: ["Auckland", "Universit"], exclude: [], radius: 600, bbox: null, min_area: 2000}`), `dest` (`{p: centre, name: label}`), `marker` (`centre`), `stations` (`{radius: 2500, exclude: [...]}`).
+
+Build one campus locally (even if `publish: false`):
+
+```
+python build/pipeline.py --offline --campus <id>
+```
 
 ## Data / 数据来源
 

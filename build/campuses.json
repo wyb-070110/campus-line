@@ -1,0 +1,60 @@
+[
+  {
+    "id": "uoa-city",
+    "path": "uoa",
+    "centre": [-36.852, 174.769],
+    "brand": "UoA",
+    "title": {
+      "zh": "UoA 校园线",
+      "en": "UoA Campus Line"
+    },
+    "label": {
+      "zh": "City Campus",
+      "en": "City Campus"
+    },
+    "publish": true,
+    "walk": {
+      "bus": 400,
+      "train": 700,
+      "ferry": 1600
+    },
+    "walk_only": 1500,
+    "stop_radius": 1800,
+    "osm": {
+      "name_has": ["Auckland", "Universit"],
+      "exclude": ["Technology"],
+      "bbox": [-36.856, 174.764, -36.846, 174.776],
+      "min_area": 15000
+    },
+    "dest": {
+      "p": [-36.85165, 174.76935],
+      "name": {
+        "zh": "总图书馆",
+        "en": "the General Library"
+      },
+      "official": true
+    },
+    "marker": [-36.8515, 174.77]
+  },
+  {
+    "id": "uoa-grafton",
+    "path": "uoa-grafton",
+    "centre": [-36.86191, 174.7682],
+    "brand": "UoA",
+    "title": {
+      "zh": "UoA Grafton 校园线",
+      "en": "UoA Grafton Campus Line"
+    },
+    "label": {
+      "zh": "Grafton Campus",
+      "en": "Grafton Campus"
+    },
+    "publish": false,
+    "walk": {
+      "bus": 550
+    },
+    "osm": {
+      "radius": 250
+    }
+  }
+]

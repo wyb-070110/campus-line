@@ -1,19 +1,21 @@
-"""Rebuild uoa/index.html (the UoA map) from the latest Auckland Transport timetable.
+"""Rebuild campus map pages (<path>/index.html) from the latest Auckland Transport timetable.
 
-Usage:  python build/pipeline.py [--force]
+Usage:  python build/pipeline.py [--force] [--offline] [--campus <id>]
 
-1. Download AT's GTFS feed.
-2. Stop if it is the same feed as last time and the sample weekday has not passed
-   (state kept in build/state.json), unless --force.
+1. Download AT's GTFS feed (skipped with --offline).
+2. Stop if it is the same feed, rents and campuses.json as last time and the sample weekday
+   has not passed (state kept in build/state.json), unless --force, --offline, or --campus.
 3. Make sure the OpenStreetMap extracts exist in .cache/ (streets, campus, coastline,
    land use). If not, download the New Zealand extract and rebuild them (needs pyosmium).
-4. Fetch rents by area (rent.py), build the data bundle and write uoa/index.html.
+4. Fetch rents by area (rent.py, skipped with --offline), then build the data bundle, fares,
+   stations and <path>/index.html for each published campus (or the single --campus <id>).
 
 Sets `changed=true|false` in $GITHUB_OUTPUT when run inside GitHub Actions.
 """
 import hashlib, json, os, shutil, subprocess, sys, urllib.request, zipfile
 from datetime import datetime
 from zoneinfo import ZoneInfo
+import campus
 
 
 def halls_json():
@@ -55,47 +57,104 @@ def output(key, val):
             f.write(f"{key}={val}\n")
 
 
+def parse_args(argv):
+    force = offline = False
+    cid = None
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a == "--force":
+            force = True; i += 1
+        elif a == "--offline":
+            offline = True; i += 1
+        elif a == "--campus":
+            if i + 1 >= len(argv):
+                raise SystemExit("--campus requires a value")
+            cid = argv[i + 1]; i += 2
+        elif a.startswith("--campus="):
+            cid = a.split("=", 1)[1]; i += 1
+        else:
+            raise SystemExit(f"unknown argument: {a}")
+    return force, offline, cid
+
+
+def sha256_file(path):
+    return hashlib.sha256(open(path, "rb").read()).hexdigest() if os.path.exists(path) else ""
+
+
 def main():
-    force = "--force" in sys.argv
-    os.makedirs(CACHE, exist_ok=True)
-    z = os.path.join(CACHE, "gtfs.zip")
-    fetch(GTFS_URL, z)
-    sha = hashlib.sha256(open(z, "rb").read()).hexdigest()
-    state = json.load(open(STATE)) if os.path.exists(STATE) else {}
-    fresh = state.get("weekday", "") >= today().isoformat()
-    rent = os.path.join(CACHE, "rent.json")
-    run(os.path.join(HERE, "rent.py"), CACHE, rent)      # rents are published monthly
-    rsha = hashlib.sha256(open(rent, "rb").read()).hexdigest()
-    if sha == state.get("sha256") and rsha == state.get("rent_sha256") and fresh and not force:
-        print("timetable unchanged, nothing to do")
+    force, offline, cid = parse_args(sys.argv[1:])
+    targets = [campus.get(cid)] if cid else campus.load_all(published_only=True)
+    if not targets:
+        print("no campuses to build")
         output("changed", "false")
         return
-    g = os.path.join(CACHE, "gtfs")
-    shutil.rmtree(g, ignore_errors=True)
-    zipfile.ZipFile(z).extractall(g)
 
-    if not all(os.path.exists(os.path.join(CACHE, f)) for f in OSM_FILES):
-        pbf = os.path.join(CACHE, "nz.osm.pbf")
-        fetch(PBF_URL, pbf)
-        run(os.path.join(HERE, "osm_extract.py"), pbf, CACHE)
-        run(os.path.join(HERE, "osm_base.py"), pbf, os.path.join(CACHE, "base.json"))
-        run(os.path.join(HERE, "osm_zones.py"), pbf, os.path.join(CACHE, "zones.json"))
-        os.remove(pbf)
+    os.makedirs(CACHE, exist_ok=True)
+    z = os.path.join(CACHE, "gtfs.zip")
+    rent = os.path.join(CACHE, "rent.json")
+    csha = sha256_file(campus.CONFIG_PATH)
 
-    shutil.copy(os.path.join(HERE, "bus.geojson"), os.path.join(CACHE, "bus.geojson"))
-    bundle = os.path.join(CACHE, "bundle.json")
-    run(os.path.join(HERE, "build2.py"), CACHE, bundle)
-    fares = os.path.join(CACHE, "fares.json")
-    run(os.path.join(HERE, "fares.py"), CACHE, bundle, fares)
-    stations = os.path.join(CACHE, "stations.json")   # train stations near campus, for "where can I go from here"
-    run(os.path.join(HERE, "stations.py"), os.path.join(CACHE, "gtfs"), json.load(open(bundle))["days"]["w"].replace("-", ""), stations)
-    run(os.path.join(HERE, "assemble2.py"), os.path.join(HERE, "template.html"), os.path.join(ROOT, "uoa", "index.html"),
-        "DATA=" + bundle, "BASE=" + os.path.join(CACHE, "base.json"), "ZONES=" + os.path.join(CACHE, "zones.json"), "RENT=" + rent, "FARES=" + fares, "HALLS=" + halls_json(), "STATIONS=" + stations)
+    if offline:
+        sha = sha256_file(z)
+        rsha = sha256_file(rent)
+    else:
+        fetch(GTFS_URL, z)
+        sha = sha256_file(z)
+        state = json.load(open(STATE)) if os.path.exists(STATE) else {}
+        fresh = state.get("weekday", "") >= today().isoformat()
+        run(os.path.join(HERE, "rent.py"), CACHE, rent)      # rents are published monthly
+        rsha = sha256_file(rent)
+        if (sha == state.get("sha256") and rsha == state.get("rent_sha256")
+                and csha == state.get("campuses_sha256") and fresh and not force and not cid):
+            print("timetable unchanged, nothing to do")
+            output("changed", "false")
+            return
+        g = os.path.join(CACHE, "gtfs")
+        shutil.rmtree(g, ignore_errors=True)
+        zipfile.ZipFile(z).extractall(g)
 
-    days = json.load(open(bundle))["days"]
-    json.dump({"sha256": sha, "rent_sha256": rsha, "weekday": days["w"], "days": days, "built": today().isoformat()},
+        if not all(os.path.exists(os.path.join(CACHE, f)) for f in OSM_FILES):
+            pbf = os.path.join(CACHE, "nz.osm.pbf")
+            fetch(PBF_URL, pbf)
+            run(os.path.join(HERE, "osm_extract.py"), pbf, CACHE)
+            run(os.path.join(HERE, "osm_base.py"), pbf, os.path.join(CACHE, "base.json"))
+            run(os.path.join(HERE, "osm_zones.py"), pbf, os.path.join(CACHE, "zones.json"))
+            os.remove(pbf)
+
+    bus_cache = os.path.join(CACHE, "bus.geojson")
+    if not offline or not os.path.exists(bus_cache):
+        shutil.copy(os.path.join(HERE, "bus.geojson"), bus_cache)
+
+    last_bundle = None
+    built_paths = []
+    for c in targets:
+        cdir = os.path.join(CACHE, c["id"])
+        os.makedirs(cdir, exist_ok=True)
+        campus_json = os.path.join(cdir, "campus.json")
+        json.dump(c, open(campus_json, "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)
+        bundle = os.path.join(cdir, "bundle.json")
+        run(os.path.join(HERE, "build2.py"), CACHE, bundle, "--campus", c["id"])
+        fares = os.path.join(cdir, "fares.json")
+        run(os.path.join(HERE, "fares.py"), CACHE, bundle, fares, "--campus", c["id"])
+        stations = os.path.join(cdir, "stations.json")   # train stations near campus, for "where can I go from here"
+        run(os.path.join(HERE, "stations.py"), os.path.join(CACHE, "gtfs"),
+            json.load(open(bundle))["days"]["w"].replace("-", ""), stations, "--campus", c["id"])
+        out_html = os.path.join(ROOT, c["path"], "index.html")
+        os.makedirs(os.path.dirname(out_html), exist_ok=True)
+        run(os.path.join(HERE, "assemble2.py"), os.path.join(HERE, "template.html"), out_html,
+            "DATA=" + bundle, "BASE=" + os.path.join(CACHE, "base.json"),
+            "ZONES=" + os.path.join(CACHE, "zones.json"), "RENT=" + rent,
+            "FARES=" + fares, "HALLS=" + halls_json(), "STATIONS=" + stations,
+            "CAMPUS=" + campus_json)
+        last_bundle = bundle
+        built_paths.append(f"{c['path']}/index.html")
+
+    days = json.load(open(last_bundle))["days"]
+    json.dump({"sha256": sha, "rent_sha256": rsha, "campuses_sha256": csha,
+               "weekday": days["w"], "days": days, "built": today().isoformat()},
               open(STATE, "w"), indent=2)
-    print("uoa/index.html rebuilt for", days)
+    print(", ".join(built_paths), "rebuilt for", days)
     output("changed", "true")
 
 

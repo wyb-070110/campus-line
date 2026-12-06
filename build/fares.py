@@ -1,6 +1,6 @@
-"""Tertiary-student fare from every stop to UoA City Campus (City zone).
+"""Tertiary-student fare from every stop to a campus's fare zone.
 
-Usage: python fares.py <cache_dir> <bundle.json> <out_json>
+Usage: python fares.py <cache_dir> <bundle.json> <out_json> [--campus <id>]
 
 Fares: https://at.govt.nz/bus-train-ferry/fares-and-discounts/bus-and-train-fares
 (checked 2026-12-06, page last updated 17/11/2026). Tertiary AT HOP = 40% off adult,
@@ -10,8 +10,10 @@ areas where 2 zones meet; a trip starting there is charged from the cheaper side
 """
 import json, os, sys, urllib.parse, urllib.request
 from collections import deque
+import campus
 
-CACHE, BUNDLE, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
+CAMPUS, _args = campus.from_argv(sys.argv[1:])
+CACHE, BUNDLE, OUT = _args[0], _args[1], _args[2]
 SVC = "https://services2.arcgis.com/JkPEgZJGxhSjYOo0/arcgis/rest/services/FareZones/FeatureServer/1/query"
 FARES = {
     "checked": "2026-12-06", "source": "https://at.govt.nz/bus-train-ferry/fares-and-discounts/bus-and-train-fares",
@@ -37,8 +39,8 @@ ADJ = {
 }
 
 
-def zones_to_city():
-    d, q = {"City": 1}, deque(["City"])
+def zones_from(starts):
+    d, q = {z: 1 for z in starts}, deque(starts)
     while q:
         z = q.popleft()
         for n in ADJ.get(z, []):
@@ -81,7 +83,8 @@ def zone_names(lat, lon):
     return out
 
 
-dist = zones_to_city()
+cz = sorted(z for z in zone_names(*CAMPUS["centre"]) if z in ADJ) or ["City"]
+dist = zones_from(cz)
 b = json.load(open(BUNDLE))
 res, miss = {}, 0
 for s in b["stops"] + b.get("home", []):

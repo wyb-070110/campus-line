@@ -1,18 +1,17 @@
 """v2 bundle: per-trip timetables (weekday/Sat/Sun), buses + trains, for arrive-by planning.
-Usage: python build2.py <data_dir> <out_json>
+Usage: python build2.py <data_dir> <out_json> [--campus <id>]
 Reuses the graph + campus part of build.py."""
-import sys, os
+import re, sys, os
 _here = os.path.dirname(os.path.abspath(__file__))
 _src = open(os.path.join(_here, "build.py")).read().split("# ---------------------------------------------------------------- GTFS")[0]
 exec(compile(_src, "build.py", "exec"))
 
-UOA_WALK_BUS, UOA_WALK_TRAIN = 400, 700
-# ferries land at the Downtown Ferry Terminal, 1.0-1.3 km from campus: allowed a ~20 min walk, and the page always
-# marks them "not recommended" (weather cancellations, few sailings, the walk). Commuter routes only - no tourist
-# or vehicle ferries (Rangitoto, Tiritiri, Rakino, harbour cruise, Sealink car ferries).
-UOA_WALK_FERRY = 1600
+WALK_LIM = CAMPUS["walk"]
+UOA_WALK_BUS, UOA_WALK_TRAIN, UOA_WALK_FERRY = WALK_LIM["bus"], WALK_LIM["train"], WALK_LIM["ferry"]
+MAX_CAMPUS_WALK = max(WALK_LIM.values())
+# Commuter ferry routes only - no tourist or vehicle ferries (Rangitoto, Tiritiri, Rakino, harbour cruise, Sealink car ferries).
+# Ferries are automatically excluded for campuses with no wharf within walk.ferry.
 FERRY_OK = {"DEV", "BAYS", "BIRK", "HOBS", "WSTH", "HMB", "PINE", "GULF", "MTIA", "MTID", "MTAR"}
-WALK_LIM = {"bus": UOA_WALK_BUS, "train": UOA_WALK_TRAIN, "ferry": UOA_WALK_FERRY}
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 TODAY = datetime.now(ZoneInfo("Pacific/Auckland")).date()   # GitHub runners are on UTC
@@ -23,6 +22,8 @@ gj = json.load(open(_geo)) if os.path.exists(_geo) else {"features": []}   # opt
 stops = {r["stop_id"]: r for r in csv.DictReader(open(f"{G}/stops.txt", encoding="utf-8-sig")) if r["location_type"] in ("", "0")}
 routes = {}
 for r in csv.DictReader(open(f"{G}/routes.txt", encoding="utf-8-sig")):
+    if re.fullmatch(r"RB[A-Z]", r["route_short_name"]):   # rail replacement buses run only on works days
+        continue
     if r["route_type"] in ("2", "3"):
         routes[r["route_id"]] = (r["route_short_name"], "train" if r["route_type"] == "2" else "bus", r["route_color"])
     elif r["route_type"] == "4" and r["route_short_name"] in FERRY_OK:
@@ -73,13 +74,15 @@ print("trips", len(trips))
 
 # alighting stops near campus
 uoa = {}
+centre = tuple(CAMPUS["centre"])
+stop_radius = CAMPUS["stop_radius"]
 for sid, s in stops.items():
     p = (float(s["stop_lat"]), float(s["stop_lon"]))
-    if dist(p, (-36.852, 174.769)) < 1800:
+    if dist(p, centre) < stop_radius:
         sn = snap(p)
         if sn:
             w = dist_at(dcamp, sn)
-            if w <= UOA_WALK_FERRY:
+            if w <= MAX_CAMPUS_WALK:
                 uoa[sid] = w
 uoa_ids = sorted(uoa)
 uidx = {s: i for i, s in enumerate(uoa_ids)}

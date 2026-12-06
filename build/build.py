@@ -1,15 +1,17 @@
-"""Build the data bundle for the UoA direct-bus walking map.
-Usage: python build.py <data_dir> <out_json>
+"""Build the data bundle for a campus direct-bus walking map.
+Usage: python build.py <data_dir> <out_json> [--campus <id>]
 Needs: data_dir/ways.json, campus.json (from osm_extract.py), gtfs/ (AT GTFS), bus.geojson
 """
-import csv, heapq, json, math, sys
+import csv, heapq, json, math, os, sys
 from collections import defaultdict, Counter
+import campus
 
-D, OUT = sys.argv[1], sys.argv[2]
+CAMPUS, _args = campus.from_argv(sys.argv[1:])
+D, OUT = _args[0], _args[1]
 DATE = "20270309"            # a Tuesday in semester 1, inside the GTFS validity window
 WEEKDAY = "tuesday"
 WALK_SPEED = 80.0            # m/min (4.8 km/h)
-UOA_WALK = 400               # m: alight stop within ~5 min walk of campus
+UOA_WALK = CAMPUS["walk"]["bus"]   # m: alight stop walk limit for buses
 MAX_WALK = 1200              # m: 15 min coverage
 KEEP_WALK = 1500             # m: graph kept for click routing
 LAT0 = -36.85
@@ -157,9 +159,14 @@ def pip(pt, ring):
     return inside
 
 
+osm = CAMPUS["osm"]
+s_, w_, n_, e_ = osm["bbox"]
 rings = [c for c in json.load(open(f"{D}/campus.json"))]
-city = [c for c in rings if "Technology" not in c["name"] and -36.856 < sum(p[0] for p in c["ring"]) / len(c["ring"]) < -36.846
-        and 174.764 < sum(p[1] for p in c["ring"]) / len(c["ring"]) < 174.776]
+city = [c for c in rings
+        if all(p in c["name"] for p in osm["name_has"])
+        and not any(ex in c["name"] for ex in osm["exclude"])
+        and s_ < sum(p[0] for p in c["ring"]) / len(c["ring"]) < n_
+        and w_ < sum(p[1] for p in c["ring"]) / len(c["ring"]) < e_]
 def ring_area(r):
     A = 0
     for i in range(len(r)):
@@ -167,10 +174,18 @@ def ring_area(r):
     return abs(A) / 2 * KX * KY
 
 
-city = [c for c in city if ring_area(c["ring"]) > 15000]   # core teaching blocks only
-print("city campus rings", [(c["name"], len(c["ring"])) for c in city])
-camp_nodes = [i for i, p in enumerate(NODES) if comp[i] in good and -36.86 < p[0] < -36.845
-              and any(pip(p, c["ring"]) for c in city)]
+city = [c for c in city if ring_area(c["ring"]) > osm["min_area"]]   # core teaching blocks only
+print("campus rings", [(c["name"], len(c["ring"])) for c in city])
+if city:
+    clat0 = min(p[0] for c in city for p in c["ring"])
+    clat1 = max(p[0] for c in city for p in c["ring"])
+    clon0 = min(p[1] for c in city for p in c["ring"])
+    clon1 = max(p[1] for c in city for p in c["ring"])
+    camp_nodes = [i for i, p in enumerate(NODES) if comp[i] in good
+                  and clat0 <= p[0] <= clat1 and clon0 <= p[1] <= clon1
+                  and any(pip(p, c["ring"]) for c in city)]
+else:
+    camp_nodes = []
 # also nodes on the campus edge (streets bounding it)
 for c in city:
     for p in c["ring"][::3]:
@@ -178,7 +193,7 @@ for c in city:
         if sn:
             camp_nodes += [n for n, _ in seeds_of(sn)]
 print("campus nodes", len(set(camp_nodes)))
-dcamp = dijkstra([(n, 0) for n in set(camp_nodes)], 1700)   # 1.7 km: ferries land 1.0-1.3 km away (bus/train limits are applied later)
+dcamp = dijkstra([(n, 0) for n in set(camp_nodes)], max(CAMPUS["walk"].values()) + 100)
 
 # ---------------------------------------------------------------- GTFS
 G = f"{D}/gtfs"
@@ -211,7 +226,7 @@ stop_snap = {}
 uoa_walk = {}
 for sid, s in stops.items():
     p = (float(s["stop_lat"]), float(s["stop_lon"]))
-    if dist(p, (-36.852, 174.769)) < 1200:
+    if dist(p, tuple(CAMPUS["centre"])) < 1200:
         sn = snap(p)
         if sn:
             w = dist_at(dcamp, sn)
@@ -321,7 +336,7 @@ for st in STOPS:
 print("kept nodes", len(keep_n), "edges", len(keep_e))
 
 # ---------------------------------------------------------------- route lines from the user's GeoJSON
-UOA = (-36.852, 174.769)
+UOA = tuple(CAMPUS["centre"])
 def flat_geom(g):
     return [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
 RL = defaultdict(list)

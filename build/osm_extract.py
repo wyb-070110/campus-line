@@ -1,9 +1,12 @@
-"""Extract walkable street network (Auckland bbox) + UoA campus polygon from a NZ .osm.pbf.
+"""Extract walkable street network (Auckland bbox) + university campus polygons from a NZ .osm.pbf.
 Usage: python osm_extract.py <in.pbf> <out_dir>
 Outputs: ways.json  -> {"nodes": {id: [lat, lon]}, "ways": [[nid, ...], ...]}
-         campus.json -> list of polygons (outer rings, [[lat, lon], ...]) for amenity=university named Auckland University
+         campus.json -> list of polygons (outer rings, [[lat, lon], ...]) for amenity=university matching configured campuses
 """
 import json, sys, osmium
+import campus
+
+NAME_RULES = campus.all_osm_name_rules()
 
 S, W, N, E = -37.35, 174.30, -36.25, 175.35
 WALK = {"footway", "path", "pedestrian", "steps", "living_street", "residential", "service",
@@ -54,7 +57,7 @@ for obj in fp:
             ways.append(refs)
     elif obj.is_area():
         name = (obj.tags.get("name") or "")
-        if "Auckland" not in name or "Universit" not in name:
+        if not any(all(p in name for p in rule) for rule in NAME_RULES):
             continue
         for ring in obj.outer_rings():
             pts = [(round(n.lat, 6), round(n.lon, 6)) for n in ring]
