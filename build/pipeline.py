@@ -125,20 +125,20 @@ def prune_data(pages):
 
 
 def site_stats(bundles):
-    """Keep the product page's figures in step with the build: <span data-stat="lines:<campus id>"> and data-stat="halls"."""
+    """Keep the product page's figures in step with the build: <span data-stat="...">
+    lines:all (bus + train lines reaching any campus; only when every campus was built), campuses, halls."""
     p = os.path.join(ROOT, "index.html")
     if not os.path.exists(p):
         return
     s = open(p, encoding="utf-8").read()
-    def lines(m):
-        b = bundles.get(m.group(2))
-        if not b:
-            return m.group(0)
-        ms = [r["m"] for r in json.load(open(b))["routes"]]
-        return f'{m.group(1)}{ms.count("bus")} + {ms.count("train")}{m.group(3)}'
-    t = re.sub(r'(<span [^>]*data-stat="lines:([\w-]+)"[^>]*>)[^<]*(</span>)', lines, s)
-    nh = len(json.load(open(os.path.join(HERE, "halls.json")))["halls"])
-    t = re.sub(r'(<span [^>]*data-stat="halls"[^>]*>)[^<]*(</span>)', lambda m: f"{m.group(1)}{nh}{m.group(2)}", t)
+    ids = {c["id"] for c in campus.load_all(published_only=True)}
+    stats = {"campuses": len(ids), "halls": len(json.load(open(os.path.join(HERE, "halls.json")))["halls"])}
+    if ids <= set(bundles):
+        ms = [m for m, _ in {(r["m"], r["n"]) for i in ids for r in json.load(open(bundles[i]))["routes"]}]
+        stats["lines:all"] = f'{ms.count("bus")} + {ms.count("train")}'
+    t = s
+    for k, v in stats.items():
+        t = re.sub(rf'(<span [^>]*data-stat="{k}"[^>]*>)[^<]*(</span>)', lambda m: f"{m.group(1)}{v}{m.group(2)}", t)
     if t != s:
         open(p, "w", encoding="utf-8").write(t)
         print("index.html figures updated")

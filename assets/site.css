@@ -40,10 +40,10 @@
 .hero { padding-top: var(--space-2xl); }
 .hero h1 { font-size: var(--text-display); font-weight: 800; line-height: 1.08; letter-spacing: var(--tracking-display); max-width: 14em; }
 .hero .lead { margin-top: var(--space-lg); font-size: var(--text-lead); color: var(--color-ink-2); max-width: 34em; }
-.hero .act { margin-top: var(--space-xl); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); }
 
 /* the campus line: one stop per school, on one track */
-.line { list-style: none; margin: var(--space-2xl) 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); scroll-margin-top: var(--space-lg); }
+.hero .pick { margin: var(--space-2xl) 0 0; font-size: var(--text-title); line-height: 1.2; scroll-margin-top: var(--space-lg); }
+.line { list-style: none; margin: var(--space-lg) 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .stop { position: relative; padding-top: 44px; padding-right: var(--space-lg); min-width: 0; }
 .stop::before { content: ""; position: absolute; left: 0; right: 0; top: 13px; border-top: 6px solid var(--color-ink); }
 .stop:last-child::before { display: none; }
@@ -105,13 +105,15 @@
 .foot p + p { margin-top: var(--space-xs); }
 
 /* ---------- smaller screens */
+@media (max-width: 64rem) { .line { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-xl); } }
 @media (max-width: 60rem) {
   .does { grid-template-columns: minmax(0, 1fr); }
   .does .shot { position: static; }
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-xl); }
 }
 @media (max-width: 52rem) {
-  .line { grid-template-columns: minmax(0, 1fr); margin-top: var(--space-xl); }
+  .line { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+  .hero .pick { margin-top: var(--space-xl); }
   .stop { padding: 0 0 var(--space-lg) 44px; }
   .stop::before { left: 9px; right: auto; top: 12px; bottom: 0; border-top: 0; border-left: 6px solid var(--color-ink); }
   .stop .stop-mark { top: 0; }
