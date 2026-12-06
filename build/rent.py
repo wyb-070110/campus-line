@@ -66,6 +66,16 @@ def rings_of(g):
     return [p[0] for p in polys if p and len(p[0]) >= 4]
 
 
+def centroid(ring):
+    """area-weighted centroid of a [lon, lat] ring (shoelace); vertex average if degenerate"""
+    A = cx = cy = 0.0
+    for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1]):
+        c = x1 * y2 - x2 * y1; A += c; cx += (x1 + x2) * c; cy += (y1 + y2) * c
+    if abs(A) < 1e-12:
+        return sum(c[1] for c in ring) / len(ring), sum(c[0] for c in ring) / len(ring)
+    return cy / (3 * A), cx / (3 * A)
+
+
 def enc(ring):
     out, pa, pb = [], 0, 0
     for lo, la in ring:
@@ -81,7 +91,7 @@ for f in feats:
     rs = rings_of(g)
     if not rs:
         continue
-    big = max(rs, key=len); cla = sum(c[1] for c in big) / len(big); clo = sum(c[0] for c in big) / len(big)
+    big = max(rs, key=len); cla, clo = centroid(big)
     if not (S <= cla <= N and W <= clo <= E):
         continue
     areas[str(p["SA22018_V1_00"])] = {"id": str(p["SA22018_V1_00"]), "n": p["SA22018_V1_NAME"], "rings": [enc(r) for r in rs], "r": {}, "c": (cla, clo)}
@@ -151,7 +161,7 @@ for (a_, bed, ty) in list(rows):
         old = pool(rows_in((a_, bed, ty), set(clean)))
         if not old or old[3] < 5:
             continue
-        n_, o_ = pool([x for x in allrows.get((a_, ty), []) if x[0] in recent]), pool([x for x in allrows.get((a_, ty), []) if x[0] in clean])
+        n_, o_ = pool([x for x in allrows.get((a_, "A"), []) if x[0] in recent]), pool([x for x in allrows.get((a_, "A"), []) if x[0] in clean])
         g = n_[0] / o_[0] if n_ and o_ and n_[3] >= 10 and o_[3] >= 10 else g_akl
         g = min(1.2, max(0.85, g))
         areas[a_]["r"][bed + ty] = [round(v * g) for v in old[:3]] + [old[3], 2]
@@ -162,6 +172,7 @@ for (a_, bed, ty) in list(rows):
 latest = qs[-1]
 
 # ---- housing mix per area and areas with (almost) no private rentals
+import math
 mix = defaultdict(lambda: defaultdict(float))     # (area, window) -> dwelling type -> bonds
 first_bad = min(bad) if bad else None
 pre = [q for q in qs if first_bad is None or q < first_bad][-8:]   # two years before the migration
@@ -174,27 +185,85 @@ for r in csv.DictReader(open(csv_path, encoding="utf-8-sig")):
     for win, qset in (("pre", pre), ("rec", recent)):
         if qk in qset:
             mix[(a, win)][r["Dwelling Type"]] += b
-NONRES = 15          # fewer new leases than this in a whole year: campus, industrial or retail land
+
+
+def apt_share(m_):
+    """apartments among apartments + houses: rooms and boarding houses (55% of leases in some student
+    areas) are left out, or a street of apartment blocks would look like a mixed suburb"""
+    ah = m_.get("Apartment", 0) + m_.get("House", 0)
+    return round(m_.get("Apartment", 0) / ah, 2) if ah else None
+
+
+# share of an area covered by industrial / retail land (OSM, from the map build), sampled on a grid
+def zone_cover(ring, zones):
+    xs = [c[0] for c in ring]; ys = [c[1] for c in ring]; n = hit = 0; N = 14
+    for i in range(N):
+        for j in range(N):
+            x = min(xs) + (max(xs) - min(xs)) * (i + .5) / N; y = min(ys) + (max(ys) - min(ys)) * (j + .5) / N
+            if not inside(x, y, ring):
+                continue
+            n += 1
+            hit += any(bb[0] <= x <= bb[1] and bb[2] <= y <= bb[3] and inside(x, y, zr) for zr, bb in zones)
+    return hit / n if n else 0
+
+
+def inside(x, y, ring):
+    c = False
+    for i in range(len(ring)):
+        x1, y1 = ring[i]; x2, y2 = ring[i - 1]
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+            c = not c
+    return c
+
+
+zones = []
+zpath = os.path.join(CACHE, "zones.json")
+if os.path.exists(zpath):
+    for z in json.load(open(zpath)):
+        la = lo = 0; ring = []
+        for i in range(0, len(z[3]), 2):
+            la += z[3][i]; lo += z[3][i + 1]; ring.append((lo / 1e5, la / 1e5))
+        xs = [c[0] for c in ring]; ys = [c[1] for c in ring]
+        zones.append((ring, (min(xs), max(xs), min(ys), max(ys))))
+rings_ll = {str(f["properties"]["SA22018_V1_00"]): max(rings_of(f["geometry"]), key=len) for f in feats if f.get("geometry") and rings_of(f["geometry"])}
+NONRES, NONRES_ZONED = 15, 30   # leases a year: below 15 anywhere, or below 30 where industry / retail covers 45%+
 nonres = 0
 for a, v in areas.items():
     rec_all = mix[(a, "rec")].get("ALL", 0)
-    m_ = mix[(a, "pre")] if mix[(a, "pre")].get("ALL", 0) >= 20 else mix[(a, "rec")]
-    v["ap"] = round(m_.get("Apartment", 0) / m_["ALL"], 2) if m_.get("ALL") else None
-    if rec_all < NONRES:
+    pa = mix[(a, "pre")]
+    v["ap"] = apt_share(pa if pa.get("Apartment", 0) + pa.get("House", 0) >= 30 else mix[(a, "rec")])
+    zoned = zones and rec_all < NONRES_ZONED and zone_cover(rings_ll[a], zones) >= 0.45
+    if rec_all < NONRES or zoned:
         v["nr"] = 1; v["r"] = {}; nonres += 1
     elif bad & set(recent) and v["ap"] is not None and v["ap"] >= 0.6:
-        # since the migration many apartments here are filed as houses: "house" figures would be apartments
+        # since the migration many apartments here are filed as houses: "house" figures would be apartments,
+        # and the "apartment" ones are short of leases - an apartment area's all-types figure is an apartment figure
         for k in [k for k in v["r"] if k.endswith("H")]:
             del v["r"][k]
+        for bed in "12345":
+            if bed + "A" in v["r"] and bed + "P" not in v["r"]:
+                v["r"][bed + "P"] = list(v["r"][bed + "A"])
 print("areas with almost no private rentals:", nonres)
 
-# ---- clean-up: drop cells that cannot be whole-unit rents, then fill gaps from nearby areas
-# In the CBD many student flats lease each room separately while the bond still says
-# "3-bedroom apartment", so per-room rents land in the whole-unit figures.
+# ---- clean-up: drop cells that cannot be whole-unit rents, then fill gaps from similar areas nearby
 MIN_BONDS = 12
 one_all = sorted(v["r"]["1A"][0] for v in areas.values() if "1A" in v["r"])
-one_akl = one_all[len(one_all) // 2] if one_all else 450
+one_akl0 = one_all[len(one_all) // 2] if one_all else 450
 dropped = Counter()
+# 1-bedrooms far below the city's or the area's own 2-bedrooms are rooms in student halls or income-related
+# social rents filed as 1-bed units (Epsom North $278, Point England $127): nobody can rent a whole flat there
+for v in areas.values():
+    r = v["r"]
+    for ty in "APH":
+        k = "1" + ty
+        if k in r:
+            two = r.get("2" + ty, r.get("2A"))
+            if r[k][0] < one_akl0 * 0.65 or (two and two[4] == 1 and r[k][0] < two[0] * 0.6):
+                del r[k]; dropped["one_bed_rooms"] += 1
+one_all = sorted(v["r"]["1A"][0] for v in areas.values() if "1A" in v["r"])
+one_akl = one_all[len(one_all) // 2] if one_all else 450
+# In the CBD many student flats lease each room separately while the bond still says
+# "3-bedroom apartment", so per-room rents land in the whole-unit figures.
 for v in areas.values():
     r = v["r"]
     for ty in "APH":
@@ -221,27 +290,32 @@ for v in areas.values():
             else:
                 prev, prev_k = med, k
 print("dropped cells:", dict(dropped))
-import math
+
+
 def km(a, b):
     return math.hypot((a[0] - b[0]) * 110.574, (a[1] - b[1]) * 111.32 * math.cos(math.radians(-36.85)))
-def wquant(vals, ws, q):
-    """weighted quantile (midpoint rule): one expensive waterfront area cannot drag the value like a mean would"""
-    p = sorted(zip(vals, ws)); tot = sum(w for _, w in p); acc = 0; xs = []
+
+
+def wmedian(vals, ws):
+    """weighted (lower) median: monotone - if every a_j <= b_j then wmedian(a) <= wmedian(b) - and one
+    expensive waterfront area cannot drag it like a mean would"""
+    p = sorted(zip(vals, ws)); half = sum(ws) / 2; acc = 0
     for v_, w_ in p:
-        xs.append(((acc + w_ / 2) / tot, v_)); acc += w_
-    if q <= xs[0][0]:
-        return xs[0][1]
-    for (c0, v0), (c1, v1) in zip(xs, xs[1:]):
-        if c0 <= q <= c1:
-            return v0 + (v1 - v0) * (q - c0) / ((c1 - c0) or 1)
-    return xs[-1][1]
+        acc += w_
+        if acc >= half:
+            return v_
+    return p[-1][0]
 
 
 # Estimate a missing cell from similar areas nearby. The CBD sits next to inner suburbs of houses
-# (Ponsonby, Freemans Bay, Parnell) whose 3-bedrooms cost far more, so neighbours are weighted by
-# distance x similar housing mix x number of leases, apartment areas only look 1-1.5 km out,
-# and the weighted median is used.
-filled, refused = 0, 0
+# (Ponsonby, Freemans Bay, Parnell) whose 3-bedrooms cost far more, so:
+# - only neighbours with a similar housing mix count (apartment share within ~0.3), weighted by
+#   distance x similarity x number of leases; apartment areas look 1 / 1.5 / 2 km out, others 2.5 km;
+# - where the area has its own figure for the next size down (or up), scale that by the neighbours'
+#   size ratio, so a pricey waterfront area stays pricey and a student area stays cheap;
+# - otherwise take the neighbours' weighted median directly.
+measured = lambda o, k: k in o["r"] and o["r"][k][4] != 3
+filled, refused, by_ratio = 0, 0, 0
 for v in areas.values():
     if v.get("nr"):
         continue
@@ -249,29 +323,74 @@ for v in areas.values():
     for bed in "12345":
         for ty in "APH":
             k = bed + ty
-            if k in v["r"]:
+            if k in v["r"] or (ty == "H" and ai is not None and ai >= 0.6 and bad & set(recent)):
                 continue
-            cand = [(o, km(v["c"], o["c"])) for o in areas.values()
-                    if o is not v and not o.get("nr") and k in o["r"] and o["r"][k][4] != 3]
-            nb = []
-            for rad in ((1.0, 1.5) if ai is not None and ai >= 0.6 else (2.5,)):
-                nb = [x for x in cand if x[1] <= rad]
-                if len(nb) >= 3:
+            refs = [rb + ty for rb in (str(int(bed) - 1), str(int(bed) + 1)) if rb in "12345" and measured(v, rb + ty)]
+
+            def pick(need):
+                cand = []
+                for o in areas.values():
+                    if o is v or o.get("nr") or not all(measured(o, x) for x in need):
+                        continue
+                    aj = o.get("ap")
+                    sim = math.exp(-((ai - aj) ** 2) / (2 * 0.2 ** 2)) if ai is not None and aj is not None else 0.6
+                    if sim >= 0.3:
+                        cand.append((o, km(v["c"], o["c"]), sim))
+                for rad in ((1.0, 1.5, 2.0) if ai is not None and ai >= 0.6 else (2.5,)):
+                    nb = [x for x in cand if x[1] <= rad]
+                    if len(nb) >= 3:
+                        return nb
+                return None
+
+            wts_of = lambda nb: [sim * min(1.0, math.log1p(o["r"][k][3]) / math.log1p(50)) / (d + 0.2) ** 2 for o, d, sim in nb]
+            nb = pick([k])
+            direct = None
+            if nb:
+                ws = wts_of(nb); direct = wmedian([o["r"][k][0] for o, _, _ in nb], ws)
+            ratio = None
+            for rk in refs:                       # the area's own next size, scaled by similar areas' size ratio
+                nbr = pick([k, rk])
+                if nbr:
+                    ratio = v["r"][rk][0] * wmedian([o["r"][k][0] / o["r"][rk][0] for o, _, _ in nbr], wts_of(nbr))
                     break
-            if len(nb) < 3:
-                continue
-            ws, wts = [], []
-            for o, d in nb:
-                aj = o.get("ap")
-                wt_ = math.exp(-((ai - aj) ** 2) / (2 * 0.2 ** 2)) if ai is not None and aj is not None else 1.0
-                conf = min(1.0, math.log1p(o["r"][k][3]) / math.log1p(50))
-                ws.append(wt_ * conf / (d + 0.2) ** 2); wts.append(wt_)
-            if sum(wts) < 0.5:          # only unlike areas around: better no figure than a misleading one
+            if direct is None and ratio is None:
                 refused += 1
                 continue
-            v["r"][k] = [round(wquant([o["r"][k][i] for o, _ in nb], ws, 0.5)) for i in range(3)] + [len(nb), 3]
+            # leave-one-out on 360 measured cells: direct 3.1% median error, ratio 5.5%, their mean 3.9% but
+            # with the smallest large errors (p90 10.6%; in apartment areas 15.4% vs 31% for direct alone)
+            med = (direct + ratio) / 2 if direct is not None and ratio is not None else direct if direct is not None else ratio
+            by_ratio += ratio is not None
+            src = nb or nbr
+            ws = wts_of(src)
+            lq = med * wmedian([o["r"][k][1] / o["r"][k][0] for o, _, _ in src], ws)   # spread as in similar areas
+            uq = med * wmedian([o["r"][k][2] / o["r"][k][0] for o, _, _ in src], ws)
+            nb = src
+            v["r"][k] = [round(med), round(min(lq, med)), round(max(uq, med)), len(nb), 3]
             filled += 1
-print("filled from similar nearby areas:", filled, "; left empty (only unlike areas nearby):", refused)
+# apartment areas: the all-types figure (measured or estimated) is an apartment figure - since the migration the
+# "apartment" rows alone are short of leases there, so without this the apartment filter would grey out the CBD
+for v in areas.values():
+    if bad & set(recent) and not v.get("nr") and (v.get("ap") or 0) >= 0.6:
+        for bed in "12345":
+            if bed + "A" in v["r"] and bed + "P" not in v["r"]:
+                v["r"][bed + "P"] = list(v["r"][bed + "A"])
+# estimates must keep sizes in order: a bigger home never cheaper than a smaller one in the same area
+ladder_fix = 0
+for v in areas.values():
+    r = v["r"]
+    for ty in "APH":
+        changed = True
+        while changed:
+            changed = False
+            ks = [b + ty for b in "12345" if b + ty in r]
+            for lo_k, hi_k in zip(ks, ks[1:]):
+                if r[hi_k][0] < r[lo_k][0]:
+                    est = [x for x in (lo_k, hi_k) if r[x][4] == 3]
+                    if not est:
+                        continue
+                    del r[est[-1]]; ladder_fix += 1; changed = True
+                    break
+print("filled from similar nearby areas:", filled, "(", by_ratio, "also scaled from the area's own next size ); left empty:", refused, "; estimates dropped to keep sizes in order:", ladder_fix)
 # ---- Trade Me suburb for each area (for a "see listings" link). Trade Me localities API is public.
 import unicodedata
 # Trade Me blocks requests from cloud runners, so a copy of the (rarely changing) list ships in build/.
@@ -293,10 +412,11 @@ CBD = ("hobson ridge", "queen street", "symonds street", "the strand", "shortlan
 SUFFIX = r"( (north|south|east|west|central|north east|north west|south east|south west|inner|outer|upper|lower|east coast|ridge|heights|park|village))+$"
 matched = 0
 for v in areas.values():
-    n = norm(v["n"]); hit = None
+    n = norm(re.sub(r"\s*\([^)]*\)", "", v["n"])); hit = None
+    head = norm(re.sub(r"\s*\([^)]*\)", "", v["n"]).split("-")[0])
     if any(n.startswith(c) for c in CBD) and "city centre" in SUB:
         hit = SUB["city centre"]
-    for cand in (n, re.sub(SUFFIX, "", n), n.split(" ")[0] + " " + n.split(" ")[1] if " " in n else n):
+    for cand in (n, re.sub(SUFFIX, "", n), head, re.sub(SUFFIX, "", head), n.split(" ")[0] + " " + n.split(" ")[1] if " " in n else n, n.split(" ")[0]):
         if not hit and cand in SUB:
             hit = SUB[cand]
     if hit:

@@ -107,7 +107,8 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--ink);backgr
 .f>label{white-space:nowrap}
 html[lang=en] .f,html[lang=en] .f:has(.stp){grid-template-columns:100px auto minmax(0,1fr)}
 html[lang=en] .f:not(:has(.stp)){grid-template-columns:100px minmax(0,1fr) auto}
-@media(max-width:420px){.stp{gap:4px}.stp button{width:40px}.stp input{width:3.2em}}
+@media(max-width:420px){.stp{gap:4px}.stp button{width:40px}.stp input{width:3.2em}
+  .f:has(.stp) output.u{grid-column:2/4;grid-row:2;margin-top:-4px;padding-bottom:4px}}
 .seg{display:flex;padding:3px;gap:3px;background:var(--tint);border-radius:8px}
 .seg button{flex:1;min-height:38px;border:0;border-radius:6px;background:none;font-size:14px;color:var(--soft);white-space:nowrap;padding:0 6px}
 .seg button[aria-pressed=true]{background:var(--raise);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
@@ -237,8 +238,10 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kpi dd small{display:block;font-weight:400;font-size:12px;color:var(--soft)}
 @media(hover:hover){.arow:hover,.cta2:hover{background:var(--tint)}.arow[aria-pressed=true]:hover{background:var(--sel)}}
 .foot+.foot{margin-top:8px}
+details.more summary{cursor:pointer;min-height:36px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:3px}
 .hs{width:28px;height:16px;border-radius:3px;flex:none;display:inline-block}
 .hs.shop{background:repeating-linear-gradient(-45deg,var(--shop) 0 1.5px,transparent 1.5px 5px),color-mix(in oklch,var(--shop) 14%,transparent)}
+.hs.nd{background:repeating-linear-gradient(-45deg,var(--soft) 0 1px,transparent 1px 5px);opacity:.55}
 .hs.ind{background:repeating-linear-gradient(-45deg,var(--ind) 0 1.5px,transparent 1.5px 5px),repeating-linear-gradient(45deg,var(--ind) 0 1.5px,transparent 1.5px 5px)}
 
 /* map legend */
@@ -255,6 +258,9 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ramp i:first-child{border-radius:4px 0 0 4px}
 .ramp i:nth-child(5){border-radius:0 4px 4px 0}
 .ramp span{font-size:12px;color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums;padding-top:2px}
+.ramp.seams span{justify-self:end;transform:translateX(50%);font-size:11px;grid-row:2}
+.ramp.seams span b{color:var(--ink)}
+.lgs2{display:flex;justify-content:space-between;margin:2px 0 0;font-size:11px;color:var(--soft)}
 .keys{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
 .keys li{display:flex;align-items:center;gap:8px}
 .keys svg{flex:none}
@@ -534,7 +540,7 @@ zh: {
   fq_only: '只看 5 分钟内有高频线路的区域', fq_badge: '高频线路 5 分钟内',
   late_risk: '晚上 10 点后没车回',
   a_last_home: h => `最晚 <b>${h}</b> 还能坐车回来`, a_walk_home: '离校很近，步行就能回家', a_no_home: d => `${d}没有从学校直达回家的车`,
-  a_fare: v => `学生车费约 ${v}/周`, a_fare_walk: '走路上学，不花车费', fare_short: v => `车费 ${v}`,
+  a_fare: v => `每人车费约 ${v}/周`, a_fare_walk: '走路上学，不花车费', fare_short: v => `车费 ${v}`,
   fare_wk: v => `每周车费约 ${v}（学生 HOP 卡）`, fare_walk: '走路上学，不花车费',
   fare_note: (u, d, cap) => `车费按已注册大学生优惠的 AT HOP 卡、每周 5 个工作日往返（10 次，周封顶 $${cap}）估算。数据来源：<a href="${u}" target="_blank" rel="noopener">Auckland Transport 票价表</a>（${d} 核对）。`,
   tm_btn: '去 Trade Me 看房源', tm_ask: '看房时问清楚：', tm_q: ['房租包不包水费、网费', '带不带家具', '有没有草坪要自己打理'], approx: '约 ', walk_short: '走路上学',
@@ -550,12 +556,13 @@ zh: {
   est: '估算', nodata: '没有足够数据', cant_most: '大部分地方坐车赶不上',
   a_kick: '区域', a_rent: '一般每周房租', a_range: (l, u) => `大多数在 $${l}–$${u}`, a_bonds: (n, est) => est ? `根据 ${n} 份一室租约估算` : `根据近一年 ${n} 份租约`,
   a_lead: '从这里去学校', a_lead_sub: (b, c) => `近的地方 ${b} 分钟 · ${c}% 的地方能坐车准时到`, a_go: '看具体怎么走', a_near: n => `这里这种房子的租约太少，或混有按单间签的学生公寓，所以按附近 ${n} 个住房类型相近的区域估算`, a_none: '这里这种大小的房子租约太少，没有可靠的房租数据。',
-  a_nr: '这里一年里新签的租约不到 15 份（多是工业区、商业区或乡村），几乎没有私人租房，所以不显示房租。可以看看相邻的街区。', nr_short: '几乎没人租房',
+  a_nr: '这里近一年新签的私人租约很少（常见于工业区、商业区、乡村，或以公屋为主的街区），没有可靠的房租，所以不显示。可以看看相邻的街区。', nr_short: '几乎没人租房',
   mix_apt: p => `多是公寓（约 ${p}%）`, mix_house: '多是独立屋', mix_both: p => `公寓和独立屋都有（公寓约 ${p}%）`,
   tm_q_apt: ['房租包不包水费、网费', '车位是不是另外收费（市中心很常见）', '电是不是走楼里的内部电网（embedded network），能不能自己选电力公司'],
   a_hint: '点地图上任何一块区域，看房租和通勤；也可以直接点上面的列表。',
-  lg_rent: (n, b) => `每周房租，按你的预算 $${b} 分档（${n}）`, lg_out: '太贵或太远（虚线：差一点）', lg_nd: '没有足够数据 / 几乎没人租房', lg_sel: '你选中的区域',
-  rent_note: (f, p, b) => `租金：Tenancy Services 押金登记数据（${f} 至 ${p} 季度），按 Stats NZ 的 SA2 街区统计中位数，成交少于 5 份的街区官方不公布。1 卧的近一年数据因登记系统迁移而失真，改用 ${b} 的数据并按街区整体租金变化换算。租约少于 12 份、混有按单间签约的学生公寓、或“房间更多反而更便宜”的数字不采用，改按附近住房类型相近的区域估算（公寓区只看 1–1.5 km 内，用加权中位数）。一年里新签租约不到 15 份的街区不显示房租。登记系统迁移后，公寓为主的街区有很多公寓被登记成独立屋，所以这些街区不显示“独立屋”房租。估算的数字前面标“约”。`,
+  lg_rent: (n, b) => `每周房租，按你的预算 $${b} 分档（${n}）`, lg_out: '太贵或太远（虚线：差一点）', lg_under: '← 预算内', lg_over: '超预算 →', cmp_rt: '房子类型', home_pm_cmp: '回家班次只收录 15:00 以后的，下课比这早的话按 15:00 算。', lg_nd: '没有足够数据 / 几乎没人租房', lg_sel: '你选中的区域',
+  rent_short: '房租是 Tenancy Services 近一年押金登记里每个街区的中位数；前面标“约”的是按附近相似街区估算的。', rent_more: '数据是怎么处理的',
+  rent_note: (f, p, b) => `租金：Tenancy Services 押金登记数据（${f} 至 ${p} 季度），按 Stats NZ 的 SA2 街区统计中位数，成交少于 5 份的街区官方不公布。1 卧的近一年数据因登记系统迁移而失真，改用 ${b} 的数据并按街区整体租金变化换算。租约少于 12 份、混有按单间签约的学生公寓、或“房间更多反而更便宜”的数字不采用，改按附近住房类型相近的区域估算（公寓区只看 1–2 km 内，取加权中位数；本区有相邻大小的房子时，再按相似街区的大小比例换算，两者取平均）。比全城和本区两室都便宜很多的“一室”（学生宿舍单间或公屋）不采用。一年里新签租约不到 15 份的街区不显示房租。登记系统迁移后，公寓为主的街区有很多公寓被登记成独立屋，所以这些街区不显示“独立屋”房租。估算的数字前面标“约”。`,
   v_find: '找路', v_routes: '查线路', v_time: '按时间找', v_tmap: '最晚出门地图', v_route: '线路',
   c_arr: '几点要到', c_day: '哪天', c_buf: '想早到', c_walk: '走到车站', c_speed: '走路速度', c_modes: '坐什么车',
   d_w: '工作日', d_s: '周六', d_u: '周日',
@@ -633,7 +640,7 @@ en: {
   fq_only: 'Only areas with a frequent line within 5 min', fq_badge: 'Frequent line ≤ 5 min',
   late_risk: 'No ride home after 10pm',
   a_last_home: h => `Last ride home <b>${h}</b>`, a_walk_home: 'Close to campus: you can walk home any time', a_no_home: d => `No direct ride home on a ${d}`,
-  a_fare: v => `+ ${v}/wk tertiary fare`, a_fare_walk: 'Walk to campus, no fares', fare_short: v => `+ ${v} fare`,
+  a_fare: v => `+ ${v}/wk fare each`, a_fare_walk: 'Walk to campus, no fares', fare_short: v => `+ ${v} fare`,
   fare_wk: v => `Weekly fare about ${v} (tertiary AT HOP card)`, fare_walk: 'Walk to campus, no fares',
   fare_note: (u, d, cap) => `Fares assume a registered tertiary AT HOP card, 5 weekdays return (10 trips, capped at $${cap}/week). Source: <a href="${u}" target="_blank" rel="noopener">Auckland Transport fares</a> (checked ${d}).`,
   tm_btn: 'Listings on Trade Me', tm_ask: 'Ask when viewing:', tm_q: ['Does the rent include water or internet?', 'Is it furnished?', 'Is there a lawn you have to mow?'], approx: '~', walk_short: 'walk to campus',
@@ -649,12 +656,13 @@ en: {
   est: 'est.', nodata: 'no data', cant_most: 'most streets too late',
   a_kick: 'Area', a_rent: 'Median weekly rent', a_range: (l, u) => `half between $${l} and $${u}`, a_bonds: (n, est) => est ? `estimated from ${n} one-bedroom leases` : `${n} leases in the last year`,
   a_lead: 'Getting to campus', a_lead_sub: (b, c) => `${b} min from the closest streets · ${c}% of streets can get there on time`, a_go: 'See the commute', a_near: n => `Too few leases of this kind here, or mixed with per-room student leases, so this is estimated from ${n} nearby areas with a similar housing mix`, a_none: 'Not enough leases of this size here to show a rent.',
-  a_nr: 'Fewer than 15 new leases here in a year (mostly industrial, retail or rural land), so there is no rent to show. Try a neighbouring area.', nr_short: 'almost no rentals',
+  a_nr: 'Very few new private leases here in the last year (typical of industrial, retail or rural land, or areas mostly of state housing), so there is no reliable rent to show. Try a neighbouring area.', nr_short: 'almost no rentals',
   mix_apt: p => `Mostly apartments (about ${p}%)`, mix_house: 'Mostly houses', mix_both: p => `Apartments and houses (about ${p}% apartments)`,
   tm_q_apt: ['Does the rent include water or internet?', 'Is a car park included, or charged separately (common in the city centre)?', "Is power on the building's embedded network, or can you choose your own retailer?"],
   a_hint: 'Tap an area on the map for its rent and commute, or pick one from the list.',
-  lg_rent: (n, b) => `Weekly rent against your $${b} budget · ${n}`, lg_out: 'Too dear or too far (dashed: almost)', lg_nd: 'No data / almost no rentals', lg_sel: 'Selected area',
-  rent_note: (f, p, b) => `Rents: Tenancy Services bond data (quarters ${f} to ${p}), medians by Stats NZ SA2 area; areas with fewer than 5 bonds are withheld. One-bedroom data for the last year is distorted by the bond system migration, so it uses ${b} scaled by each area's overall rent change. Figures from fewer than 12 leases, mixed with per-room student leases, or where a bigger home is cheaper than a smaller one are replaced by an estimate from nearby areas with a similar housing mix (apartment areas only look 1–1.5 km out; weighted median). Areas with fewer than 15 new leases a year show no rent. Since the bond system migration many apartments are filed as houses, so apartment areas show no "house" rents. Estimates are marked "~".`,
+  lg_rent: (n, b) => `Weekly rent against your $${b} budget · ${n}`, lg_out: 'Too dear or too far (dashed: almost)', lg_under: '← within budget', lg_over: 'over budget →', cmp_rt: 'Type', home_pm_cmp: 'Trips home are only listed from 15:00; earlier class ends are treated as 15:00.', lg_nd: 'No data / almost no rentals', lg_sel: 'Selected area',
+  rent_short: 'Rents are each area\'s median from the last year of Tenancy Services bond records; figures marked "~" are estimated from similar nearby areas.', rent_more: 'How the data is handled',
+  rent_note: (f, p, b) => `Rents: Tenancy Services bond data (quarters ${f} to ${p}), medians by Stats NZ SA2 area; areas with fewer than 5 bonds are withheld. One-bedroom data for the last year is distorted by the bond system migration, so it uses ${b} scaled by each area's overall rent change. Figures from fewer than 12 leases, mixed with per-room student leases, or where a bigger home is cheaper than a smaller one are replaced by an estimate from nearby areas with a similar housing mix (apartment areas only look 1–2 km out; weighted median, averaged with the area's own next size scaled by those areas' size ratio). "One-bedroom" figures far below the city's and the area's two-bedrooms (rooms in halls, social rents) are not used. Areas with fewer than 15 new leases a year show no rent. Since the bond system migration many apartments are filed as houses, so apartment areas show no "house" rents. Estimates are marked "~".`,
   v_find: 'Plan a trip', v_routes: 'Lines', v_time: 'Search by time', v_tmap: 'Leave-by map', v_route: 'Line',
   c_arr: 'Arrive by', c_day: 'Day', c_buf: 'Arrive early by', c_walk: 'Walk to stop', c_speed: 'Walking pace', c_modes: 'Travel by',
   d_w: 'Weekday', d_s: 'Saturday', d_u: 'Sunday',
@@ -1153,6 +1161,7 @@ if (innerWidth > 900) $('lgd').open = true;
 let lastStat = '';
 function legendUI() {
   const v = st.view, b = $('lgb'); $('lgs').textContent = t('legend');
+  $('lgd').hidden = v === 'compare';
   const zoneBox = `<label class="zt"><input type="checkbox" id="zt"${st.zones ? ' checked' : ''}>${t('lg_zone')}</label>`;
   const dots = (c, gap) => `<svg width="22" height="8" aria-hidden="true"><line x1="3" y1="4" x2="20" y2="4" stroke="${c}" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.01 ${gap}"/></svg>`;
   if (v === 'rent') { b.innerHTML = rentLegend(); }
@@ -1267,6 +1276,8 @@ function evalArea(item) {
   const ai = RA.findIndex(a => String(a.id) === String(item.id));
   if (ai < 0) return { missing: true };
   const s2 = AS[ai] || {}, rent = rentOf(ai), bn = s2.bestNode, walkOnly = !!s2.walkOnly;
+  // leave time, walk, line, fare and ride home all from the area's typical street, so they describe the same trip
+  if (bn != null) { const ev = evalPlace(nla[bn], nlo[bn]); if (!ev.zone && !ev.none) return { ...ev, ai, rent, areaName: RA[ai].n }; }
   const doorMin = s2.lead < Infinity ? Math.max(1, Math.round(s2.lead)) : null;
   let leave = null, walkMin = null;
   if (walkOnly && doorMin != null) { leave = st.arr - st.buf - doorMin; walkMin = doorMin; }
@@ -1288,7 +1299,7 @@ function compareRowData(it) {
   const fareHtml = ev.fare != null ? `${fmtMoney(ev.fare)}${t('cmp_per_wk')}${ev.walkOnly ? `<span class="subm">${t('walk_short')}</span>` : ''}` : '–';
   let lastHtml;
   if (ev.walkOnly) lastHtml = t('cmp_walk_home');
-  else if (it.kind === 'place') {
+  else if (ev.ht) {
     const ht = ev.ht;
     if (ht && ht.next.length && ht.last) lastHtml = `<b>${fmtT(ht.last.dep)}</b> ${badge(ht.last.ri)}${ht.last.dep < 1320 ? `<span class="subm">${t('late_risk')}</span>` : ''}`;
     else if (ht && ht.last) lastHtml = `<span class="subm">${t('cmp_none_after', fmtT(st.classEnd))}</span><span class="subm">${t('cmp_last_was', fmtT(ht.last.dep))}</span>`;
@@ -1298,14 +1309,15 @@ function compareRowData(it) {
     else if (ev.lastHome != null) lastHtml = `<span class="subm">${t('cmp_none_after', fmtT(st.classEnd))}</span><span class="subm">${t('cmp_last_was', fmtT(ev.lastHome))}</span>`;
     else lastHtml = `<span class="subm">${t('cmp_no_home')}</span>`;
   }
-  const lastV = ev.walkOnly ? Infinity : it.kind === 'place' ? (ev.ht && ev.ht.next.length && ev.ht.last ? ev.ht.last.dep : null) : (ev.lastHome != null && ev.lastHome >= ce ? ev.lastHome : null);
+  const lastV = ev.walkOnly ? 1e9 : ev.ht ? (ev.ht && ev.ht.next.length && ev.ht.last ? ev.ht.last.dep : null) : (ev.lastHome != null && ev.lastHome >= ce ? ev.lastHome : null);
   const v = { leave: ev.leave, door: ev.doorMin, rent: r ? r[0] : null, fare: ev.fare, last: lastV };
   return { ev, v, leaveHtml, doorHtml, walkHtml, rentHtml, fareHtml, lastHtml };
 }
 function compareHTML() {
   const ctl = `<div class="sec">${sumHTML()}<div class="cmp-ctl">
     <p class="kick" style="margin:4px 0 0">${t('hh_lbl')}</p><div class="seg" role="group" aria-label="${esc(t('hh_lbl'))}">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-hh="${n}" aria-pressed="${st.hh === n}">${t('hh' + n)}</button>`).join('')}</div>
-    <div class="f homef"><label for="ce">${t('c_end')}</label><input type="time" id="ce" value="${fmtT(st.classEnd)}" step="300"></div></div></div>`;
+    <p class="kick" style="margin:4px 0 0">${t('cmp_rt')}</p><div class="seg" role="group" aria-label="${esc(t('cmp_rt'))}">${['A', 'P', 'H'].map(k => `<button type="button" data-rt="${k}" aria-pressed="${st.rtype === k}">${t('rt_' + k)}</button>`).join('')}</div>
+    <div class="f homef"><label for="ce">${t('c_end')}</label><input type="time" id="ce" value="${fmtT(st.classEnd)}" step="300"></div>${st.classEnd >= 300 && st.classEnd < 900 ? `<p class="note" style="margin:0">${t('home_pm_cmp')}</p>` : ''}</div></div>`;
   if (!saved.length) return ctl + `<section class="pad" id="info" aria-live="polite"><p class="note" style="margin:0">${t('cmp_empty')}</p></section>`;
   const rows = saved.map((it, idx) => ({ it, idx, ...compareRowData(it) }));
   // mark the winner of each column (only when there is something to choose between)
@@ -1701,9 +1713,9 @@ function rentStyle() {
   });
 }
 function rentLegend() {
-  const br = rentBreaks(), lab = [`<$${br[0]}`, `$${br[1]}`, `<b>$${br[2]}</b>`, `$${br[3]}`, `>$${br[3]}`];
-  return `<p class="lgt">${t('lg_rent', t('beds', st.hh), st.budget)}</p><div class="ramp">${[0, 1, 2, 3, 4].map(i => `<i style="background:var(--q${i})"></i>`).join('')}${lab.map(l => `<span>${l}</span>`).join('')}</div>
-    <ul class="keys"><li><span class="sw" style="background:var(--q2);opacity:.18;height:12px"></span>${t('lg_out')}</li><li><span class="hs ind" style="width:22px;height:12px;opacity:.6"></span>${t('lg_nd')}</li>
+  const br = rentBreaks();
+  return `<p class="lgt">${t('lg_rent', t('beds', st.hh), st.budget)}</p><div class="ramp seams">${[0, 1, 2, 3, 4].map(i => `<i style="background:var(--q${i})"></i>`).join('')}${br.map((x, i) => `<span style="grid-column:${i + 1}">${i === 2 ? `<b>$${x}</b>` : x}</span>`).join('')}</div><p class="lgs2"><span>${t('lg_under')}</span><span>${t('lg_over')}</span></p>
+    <ul class="keys"><li><span class="sw" style="background:var(--q2);opacity:.18;height:12px"></span>${t('lg_out')}</li><li><span class="hs nd" style="width:22px;height:12px"></span>${t('lg_nd')}</li>
     <li><span class="sw" style="height:12px;background:none;box-shadow:inset 0 0 0 2px var(--mag)"></span>${t('lg_sel')}</li></ul>`;
 }
 function rentHTML() {
@@ -1747,10 +1759,10 @@ function rentHTML() {
           return `<button type="button" class="arow" data-a="${i}"><i style="background:var(--q${rentCls(r[0], br)});opacity:.5"></i><span>${esc(RA[i].n)}<small>${over.join(' · ')}</small>${rowTags(s2)}</span><span class="n2">${r[4] >= 2 ? `<span class="apx">${t('approx')}</span>` : ''}${t('wk', r[0])}<small>${t('lead_out', Math.max(1, Math.round(s2.lead)))}${s2.walkOnly ? ' · ' + t('walk_short') : s2.fare != null ? ' · ' + t('fare_short', fmtMoney(s2.fare)) : ''}</small></span></button>`; }).join('') + '</div>'; })() +
       `<p class="note" style="margin-top:12px">${t('a_hint')}</p>`;
   }
-  return ctl + `<section class="pad" id="info" aria-live="polite">${info}</section><div class="pad" style="padding-top:0"><p class="foot">${t('rent_note', RENT.from || '', RENT.period || '', (RENT.beds1 || []).length ? RENT.beds1[0] + ' – ' + RENT.beds1[RENT.beds1.length - 1] : '')}</p>${FARES ? `<p class="foot">${t('fare_note', esc(FARES.source || ''), esc(FARES.checked || ''), FARES.weekly_cap != null ? FARES.weekly_cap : 50)}</p>` : ''}</div>`;
+  return ctl + `<section class="pad" id="info" aria-live="polite">${info}</section><div class="pad" style="padding-top:0"><p class="foot">${t('rent_short')}</p><details class="foot more"><summary>${t('rent_more')}</summary>${t('rent_note', RENT.from || '', RENT.period || '', (RENT.beds1 || []).length ? RENT.beds1[0] + ' – ' + RENT.beds1[RENT.beds1.length - 1] : '')}</details>${FARES ? `<p class="foot">${t('fare_note', esc(FARES.source || ''), esc(FARES.checked || ''), FARES.weekly_cap != null ? FARES.weekly_cap : 50)}</p>` : ''}</div>`;
 }
 function bindRent() {
-  document.querySelectorAll('[data-hh]').forEach(b => b.onclick = () => { st.hh = +b.dataset.hh; st.budget = BUDGET0[st.hh]; refresh(); });
+  document.querySelectorAll('[data-hh]').forEach(b => b.onclick = () => { const was = st.hh; st.hh = +b.dataset.hh; if (st.budget === BUDGET0[was]) st.budget = BUDGET0[st.hh]; refresh(); });   // keep a budget the user typed
   document.querySelectorAll('[data-rt]').forEach(b => b.onclick = () => { st.rtype = b.dataset.rt; refresh(); });
   document.querySelectorAll('[data-rs]').forEach(b => b.onclick = () => { st.rentSort = b.dataset.rs; refresh(); });
   const fq = $('fqOnly'); if (fq) fq.onchange = e => { st.freqOnly = e.target.checked; refresh(); };
@@ -1760,7 +1772,7 @@ function bindRent() {
   const ac = $('aclr'); if (ac) ac.onclick = () => { st.area = null; rentStyle(); render(); };
   const ag = $('ago'); if (ag) ag.onclick = () => { const n = AS[st.area].bestNode; go('find'); placePoint(nla[n], nlo[n]); map.setView([nla[n], nlo[n]], 15); covLayer.redraw(); styleMap(); render(); scrollInfo(); };
 }
-function selectArea(i) { st.area = i; const [s, n, w, e] = RA[i].bb; map.fitBounds([[s, w], [n, e]], { padding: [40, 40], maxZoom: 15 }); rentStyle(); render(); if (innerWidth <= 900) requestAnimationFrame(() => scrollTo(0, 0)); }
+function selectArea(i) { st.area = i; const [s, n, w, e] = RA[i].bb; map.fitBounds([[s, w], [n, e]], { padding: [40, 40], maxZoom: 15 }); rentStyle(); render(); if (innerWidth <= 900) requestAnimationFrame(scrollInfo); }
 
 // ================= boot =================
 parseHash(); refresh(); if (st.view === 'route') fitRoute(); if (st.view === 'compare') fitSaved();
