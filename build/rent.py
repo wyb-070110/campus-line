@@ -232,6 +232,9 @@ for a, v in areas.items():
     rec_all = mix[(a, "rec")].get("ALL", 0)
     pa = mix[(a, "pre")]
     v["ap"] = apt_share(pa if pa.get("Apartment", 0) + pa.get("House", 0) >= 30 else mix[(a, "rec")])
+    pre_q = mix[(a, "pre")].get("ALL", 0) / max(1, len(pre)); rec_q = rec_all / max(1, len(recent))
+    if rec_q >= 40 and rec_q > 4 * max(pre_q, 1):
+        v["jump"] = [round(pre_q), round(rec_q)]     # e.g. Auckland-University: 12 a quarter -> 287
     zoned = zones and rec_all < NONRES_ZONED and zone_cover(rings_ll[a], zones) >= 0.45
     if rec_all < NONRES or zoned:
         v["nr"] = 1; v["r"] = {}; nonres += 1
@@ -502,20 +505,24 @@ if os.path.exists(snap_path):
         for v in areas.values():
             if v.get("nr") or v.get("tm") != ["auckland-city", "city-centre"]:
                 continue
+            # this area's price level: its own 2-bedroom against the City Centre median (Shortland St dearer,
+            # Hobson Ridge cheaper), so the floor is not one flat $820 across the whole CBD
+            two = v["r"].get("2A")
+            prem = min(1.5, max(0.85, two[0] / cbd_two)) if two and two[4] == 1 and cbd_two else 1.0
+            v["prem"] = round(prem, 2)
             for b, x in tm_cal["beds"].items():
                 if x["n"] < SOLID:
                     continue
+                target = max(x["min"], round(x["p25"] * prem))
                 for ty in "AP":
                     k = b + ty
-                    if k in v["r"] and v["r"][k][0] < x["p25"]:
-                        med, lq, uq = x["p25"], max(v["r"][k][1], x["min"]), max(v["r"][k][2], x["med"])   # range: cheapest to median listing (the top quartile is luxury towers)
+                    if k in v["r"] and v["r"][k][0] < target:
+                        med = target
+                        lq, uq = max(v["r"][k][1], x["min"]), max(v["r"][k][2], round(x["med"] * prem))   # range: cheapest to (scaled) median listing
                         v["r"][k] = [med, min(lq, med), max(uq, med), x["n"], 4]
                         calibrated += 1
-            # a size with no figure at all, scaled by how much this area's own 2-bedrooms cost against the City
-            # Centre's (Wynyard dearer, Hobson Ridge cheaper). 15+ listings: flag 4. Fewer (4-bed: 4, 5-bed: 3):
+            # a size with no figure at all, scaled the same way. 15+ listings: flag 4. Fewer (4-bed: 4, 5-bed: 3):
             # flag 6 = rough, with the range set to the confidence interval of the listings' median.
-            two = v["r"].get("2A")
-            prem = min(1.5, max(0.85, two[0] / cbd_two)) if two and two[4] == 1 and cbd_two else 1.0
             for b in sorted(tm_cal["beds"]):
                 x = tm_cal["beds"][b]; k = b + "A"
                 lower = v["r"].get(str(int(b) - 1) + "A")

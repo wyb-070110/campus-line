@@ -87,8 +87,10 @@ def main():
     run(os.path.join(HERE, "build2.py"), CACHE, bundle)
     fares = os.path.join(CACHE, "fares.json")
     run(os.path.join(HERE, "fares.py"), CACHE, bundle, fares)
+    stations = os.path.join(CACHE, "stations.json")   # train stations near campus, for "where can I go from here"
+    run(os.path.join(HERE, "stations.py"), os.path.join(CACHE, "gtfs"), json.load(open(bundle))["days"]["w"].replace("-", ""), stations)
     run(os.path.join(HERE, "assemble2.py"), os.path.join(HERE, "template.html"), os.path.join(ROOT, "index.html"),
-        "DATA=" + bundle, "BASE=" + os.path.join(CACHE, "base.json"), "ZONES=" + os.path.join(CACHE, "zones.json"), "RENT=" + rent, "FARES=" + fares, "HALLS=" + halls_json())
+        "DATA=" + bundle, "BASE=" + os.path.join(CACHE, "base.json"), "ZONES=" + os.path.join(CACHE, "zones.json"), "RENT=" + rent, "FARES=" + fares, "HALLS=" + halls_json(), "STATIONS=" + stations)
 
     days = json.load(open(bundle))["days"]
     json.dump({"sha256": sha, "rent_sha256": rsha, "weekday": days["w"], "days": days, "built": today().isoformat()},
