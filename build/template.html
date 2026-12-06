@@ -105,6 +105,8 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--ink);backgr
 .f output.u{font-weight:400;color:var(--soft);font-size:13px;text-align:left;white-space:normal;line-height:1.3}
 .f:has(.stp){grid-template-columns:76px auto minmax(0,1fr)}
 .f>label{white-space:nowrap}
+html[lang=en] .f,html[lang=en] .f:has(.stp){grid-template-columns:100px auto minmax(0,1fr)}
+html[lang=en] .f:not(:has(.stp)){grid-template-columns:100px minmax(0,1fr) auto}
 @media(max-width:420px){.stp{gap:4px}.stp button{width:40px}.stp input{width:3.2em}}
 .seg{display:flex;padding:3px;gap:3px;background:var(--tint);border-radius:8px}
 .seg button{flex:1;min-height:38px;border:0;border-radius:6px;background:none;font-size:14px;color:var(--soft);white-space:nowrap;padding:0 6px}
@@ -272,6 +274,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* stop preview card */
 .leaflet-popup-content-wrapper{border-radius:12px;background:var(--raise);color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.16),0 10px 28px rgba(0,0,0,.14)}
 .leaflet-popup-tip{background:var(--raise)}
+.leaflet-fade-anim .leaflet-popup{transition:none}
 .leaflet-popup-content{margin:12px 14px;font:13px/1.45 var(--font);width:260px!important}
 .pc h4{margin:0;font-size:15px;line-height:1.3}
 .pc h4 .via{display:block;font-size:12px;font-weight:400;color:var(--soft)}
@@ -760,10 +763,14 @@ function clockFace(deps) {
   return ref;
 }
 const depStats = deps => !deps.length ? null : { first: deps[0], last: deps[deps.length - 1], n: deps.length, peak: headway(deps, 420, 540), off: headway(deps, 570, 900), eve: headway(deps, 1140, 1560), clock: clockFace(deps) };
+// Reference stop for a line's summary: among stops with (nearly) the most trips, the one with the most
+// peak trips, then the one furthest out. Picking strictly "most trips" let a short CBD branch with one
+// extra trip but half-hourly peaks (22N via Hardinge St) stand for a line that runs every 10–12 min.
 function routeStats(ri, d) {
-  let best = null;
-  for (const si of RS[ri]) { const row = rowOf(si, ri), n = row.d[d].dep.length, mr = medRide(row, d) || 0; if (!best || n > best.n || (n === best.n && mr > best.mr)) best = { si, n, mr }; }
-  return best && best.n ? { ref: best.si, s: depStats(rowOf(best.si, ri).d[d].dep) } : { ref: best ? best.si : null, s: null };
+  const c = RS[ri].map(si => { const row = rowOf(si, ri), dep = row.d[d].dep; return { si, n: dep.length, pk: dep.filter(x => x >= 420 && x < 540).length, mr: medRide(row, d) || 0 }; });
+  const maxN = Math.max(0, ...c.map(x => x.n));
+  const best = c.filter(x => x.n >= maxN * .95).sort((a, b) => b.pk - a.pk || b.mr - a.mr)[0];
+  return best && best.n ? { ref: best.si, s: depStats(rowOf(best.si, ri).d[d].dep) } : { ref: c.length ? c[0].si : null, s: null };
 }
 // frequent = a bus at least every 15 min in the weekday peak or daytime at its busiest stop (trains always)
 R.forEach((r, i) => { if (r.m === 'train') return; const x = routeStats(i, 'w').s; r.fq = !!x && (((x.peak && x.peak.med) || 99) <= 15 || ((x.off && x.off.med) || 99) <= 15); });
@@ -828,6 +835,15 @@ const refURL = () => esri(dark() ? 'World_Dark_Gray_Reference' : 'World_Light_Gr
 const tiles = L.tileLayer(tileURL(), { maxNativeZoom: 16, maxZoom: 17, keepBuffer: 4, attribution: '© Esri · © OSM · © AT' }).addTo(map);
 map.createPane('labels').style.zIndex = 395; map.getPane('labels').style.pointerEvents = 'none';
 const refs = L.tileLayer(refURL(), { maxNativeZoom: 16, maxZoom: 17, keepBuffer: 4, pane: 'labels' }).addTo(map);
+{ // labels from the old and new zoom level overlap for a moment and read as doubled text: hide them until the new level is in
+  const lp = map.getPane('labels'); let tm = 0;
+  const show = d => { clearTimeout(tm); tm = setTimeout(() => { lp.style.visibility = ''; }, d); };
+  map.on('zoomstart', () => { lp.style.visibility = 'hidden'; show(1500); });
+  map.on('zoomend', () => { if (!refs.isLoading()) show(60); });
+  refs.on('load', () => show(300));
+}
+const fitMin = () => map.setMinZoom(Math.max(10, Math.ceil(map.getBoundsZoom(map.options.maxBounds, true) - 1e-6)));   // no empty edges
+map.on('resize', fitMin); fitMin();
 tiles.on('tileload', () => { tilesOK = true; });
 tiles.on('tileerror', () => { if (!tilesOK && ++tileErr >= 4) goFallback(); });
 setTimeout(() => { if (!tilesOK) goFallback(); }, 7000);
@@ -1478,7 +1494,7 @@ function openRoutePopup(ri, latlng) {
     <p class="pc-freq">${freq}</p>
     <div class="acts"><button type="button" data-act="line">${t('pc_line')}</button></div></div>`;
   popRoute = ri; st.hl = ri; styleMap();
-  const pop = L.popup({ maxWidth: 280, autoPanPaddingTopLeft: [16, 60], autoPanPaddingBottomRight: [16, 16], offset: [0, -4] }).setLatLng(latlng).setContent(html).openOn(map);
+  const pop = L.popup({ maxWidth: 280, autoPanPaddingTopLeft: [16, 60], autoPanPaddingBottomRight: [60, 16], offset: [0, -4] }).setLatLng(latlng).setContent(html).openOn(map);
   pop.on('remove', () => { if (popRoute === ri) popRoute = null; if (st.hl === ri) { st.hl = null; styleMap(); } });
   const btn = pop.getElement().querySelector('[data-act=line]');
   if (btn) btn.onclick = ev => { L.DomEvent.stopPropagation(ev); map.closePopup(); go('route', ri); };
@@ -1486,7 +1502,7 @@ function openRoutePopup(ri, latlng) {
 function openStartPopup(latlng) {
   if (innerWidth <= 900 && $('lgd')) $('lgd').open = false;
   const html = `<div class="pc"><h4>${t('pop_start_q')}</h4><div class="acts"><button type="button" data-act="start">${t('pop_start_btn')}</button></div></div>`;
-  const pop = L.popup({ maxWidth: 220, autoPanPaddingTopLeft: [16, 60], autoPanPaddingBottomRight: [16, 16], offset: [0, -4] }).setLatLng(latlng).setContent(html).openOn(map);
+  const pop = L.popup({ maxWidth: 220, autoPanPaddingTopLeft: [16, 60], autoPanPaddingBottomRight: [60, 16], offset: [0, -4] }).setLatLng(latlng).setContent(html).openOn(map);
   const btn = pop.getElement().querySelector('[data-act=start]');
   if (btn) btn.onclick = ev => { L.DomEvent.stopPropagation(ev); map.closePopup(); clearSel(); go('find'); placePoint(latlng.lat, latlng.lng); covLayer.redraw(); styleMap(); render(); scrollInfo(); };
 }
@@ -1501,7 +1517,7 @@ function openStop(si) {
     shown.map(([r, l, ds]) => `<div class="r">${badge(r.ri, 'button')}<div>${l ? t('pc_board', fmtT(l.dep), fmtT(l.campus)) : t('pc_late')}<small>${ds ? t('pc_meta', fmtT(ds.first), fmtT(ds.last), hwTxt(ds.peak)) : ''}</small></div></div>`).join('') +
     (rows.length > 3 ? `<p class="id" style="margin:4px 0 0">${t('more_lines', rows.length - 3)}</p>` : '') +
     `<div class="acts"><button type="button" data-act="walk">${t('pc_walk')}</button>${st.view !== 'route' && rows.length ? `<button type="button" data-act="line" data-ri="${rows[0][0].ri}">${t('pc_line')}</button>` : ''}</div></div>`;
-  const pop = L.popup({ maxWidth: 300, autoPanPaddingTopLeft: [16, 60], autoPanPaddingBottomRight: [16, 16], offset: [0, -4] }).setLatLng(s.p).setContent(html).openOn(map);
+  const pop = L.popup({ maxWidth: 300, autoPanPaddingTopLeft: [16, 60], autoPanPaddingBottomRight: [60, 16], offset: [0, -4] }).setLatLng(s.p).setContent(html).openOn(map);
   const el = pop.getElement();
   el.querySelectorAll('button.rn[data-ri]').forEach(b => b.onclick = () => { map.closePopup(); go('route', +b.dataset.ri); });
   const w = el.querySelector('[data-act=walk]'); if (w) w.onclick = () => { map.closePopup(); selectStop(si); };
@@ -1654,7 +1670,7 @@ function tmURL(a) {
   return `https://www.trademe.co.nz/a/property/residential/rent/auckland/${encodeURIComponent(a.tm[0])}/${encodeURIComponent(a.tm[1])}?${qs}`;
 }
 // class breaks: quintiles of the current household's rents
-function rentBreaks() { const v = RA.map((_, i) => rentOf(i)).filter(Boolean).map(r => r[0]).sort((a, b) => a - b); if (!v.length) return [0, 0, 0, 0]; return [.2, .4, .6, .8].map(q => Math.round(v[Math.floor(q * (v.length - 1))] / 10) * 10); }
+function rentBreaks() { const v = RA.map((_, i) => rentOf(i)).filter(Boolean).map(r => r[0]).sort((a, b) => a - b); if (!v.length) return [0, 0, 0, 0]; const br = [.2, .4, .6, .8].map(q => Math.round(v[Math.floor(q * (v.length - 1))] / 10) * 10); for (let i = 1; i < 4; i++) if (br[i] <= br[i - 1]) br[i] = br[i - 1] + 10; return br; }
 const rentCls = (x, br) => { let i = 0; while (i < 4 && x > br[i]) i++; return i; };
 map.createPane('rent').style.zIndex = 320;
 const rr = L.canvas({ pane: 'rent' }), rentLayer = L.layerGroup();
