@@ -1,7 +1,7 @@
 {
   "sha256": "9d066e3b85ec429a1cfcf826ae4f1bdee1e02651f0b862f4e001f826ef8bc936",
-  "rent_sha256": "b0de2ccd4c92d0483b357521fb5dcb2ee577ffdbfc3269a594e44ba338cdbf00",
-  "campuses_sha256": "9594d080dabbb39c1d75fa0738d6bc7627f6aff2c48618d4545a6118ad6c8d0a",
+  "rent_sha256": "3adc2d7753687133c4cb0cdb932cafc2b85f222220cb88e3c75dfe74f7a13147",
+  "campuses_sha256": "d4f9a1e34d433570c2b6ba0b0acc701b1bd1f73d2fe13feea1080d9f3eb93658",
   "template_sha256": "7a39caf54d3b13a2d0f6f12e4330b77876d30cb1f3e857fbf9f420ed72185edd",
   "weekday": "2026-12-08",
   "days": {
