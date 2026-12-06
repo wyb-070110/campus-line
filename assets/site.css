@@ -42,17 +42,13 @@
 .hero .lead { margin-top: var(--space-lg); font-size: var(--text-lead); color: var(--color-ink-2); max-width: 34em; }
 .hero .act { margin-top: var(--space-xl); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); }
 
-/* the campus line: three stops on one track */
-.line { list-style: none; margin: var(--space-2xl) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* the campus line: one stop per school, on one track */
+.line { list-style: none; margin: var(--space-2xl) 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); scroll-margin-top: var(--space-lg); }
 .stop { position: relative; padding-top: 44px; padding-right: var(--space-lg); min-width: 0; }
 .stop::before { content: ""; position: absolute; left: 0; right: 0; top: 13px; border-top: 6px solid var(--color-ink); }
-.stop.open::before { right: 50%; }
-.stop.open::after { content: ""; position: absolute; left: 50%; right: 0; top: 13px; border-top: 6px dashed var(--color-muted); }
-.stop.soon::before { border-top-style: dashed; border-top-color: var(--color-muted); }
 .stop:last-child::before { display: none; }
 .stop .stop-mark { position: absolute; left: 0; top: 4px; width: 24px; height: 24px; border-radius: 50%; border: 5px solid var(--color-ink); background: var(--color-paper); }
 .stop.open .stop-mark { background: var(--color-accent); }
-.stop.soon .stop-mark { border-color: var(--color-muted); }
 .stop .name { display: block; font-weight: 800; font-size: var(--text-title); line-height: 1.2; }
 .stop .where { display: block; margin-top: var(--space-2xs); color: var(--color-ink-2); }
 .stop .state { display: block; margin-top: var(--space-sm); font-size: var(--text-sm); color: var(--color-ink-2); }
@@ -114,16 +110,15 @@
   .does .shot { position: static; }
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-xl); }
 }
-@media (max-width: 40rem) {
-  .nav-links .hide-s { display: none; }
-  .hero { padding-top: var(--space-xl); }
+@media (max-width: 52rem) {
   .line { grid-template-columns: minmax(0, 1fr); margin-top: var(--space-xl); }
   .stop { padding: 0 0 var(--space-lg) 44px; }
   .stop::before { left: 9px; right: auto; top: 12px; bottom: 0; border-top: 0; border-left: 6px solid var(--color-ink); }
-  .stop.open::before { bottom: 50%; }
-  .stop.open::after { left: 9px; right: auto; top: 50%; bottom: 0; border-top: 0; border-left: 6px dashed var(--color-muted); }
-  .stop.soon::before { border-left-style: dashed; border-left-color: var(--color-muted); }
   .stop .stop-mark { top: 0; }
+}
+@media (max-width: 40rem) {
+  .nav-links .hide-s { display: none; }
+  .hero { padding-top: var(--space-xl); }
   .src { grid-template-columns: minmax(0, 1fr); }
   .btn { width: 100%; justify-content: center; }
 }

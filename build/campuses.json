@@ -72,7 +72,7 @@
       "zh": "City Campus",
       "en": "City Campus"
     },
-    "publish": false,
+    "publish": true,
     "osm": {
       "name_has": ["Technology"],
       "exclude": ["University of Auckland"],
@@ -101,7 +101,7 @@
       "zh": "North Campus",
       "en": "North Campus"
     },
-    "publish": false,
+    "publish": true,
     "walk": {
       "bus": 550
     },
@@ -133,7 +133,7 @@
       "zh": "South Campus",
       "en": "South Campus"
     },
-    "publish": false,
+    "publish": true,
     "walk": {
       "bus": 900,
       "train": 950
@@ -166,7 +166,7 @@
       "zh": "Auckland Campus (Albany)",
       "en": "Auckland Campus (Albany)"
     },
-    "publish": false,
+    "publish": true,
     "walk": {
       "bus": 600
     },
@@ -200,7 +200,7 @@
       "zh": "345 Queen Street",
       "en": "345 Queen Street"
     },
-    "publish": false,
+    "publish": true,
     "osm": {
       "name_has": ["International College"],
       "radius": 80,

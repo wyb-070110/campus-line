@@ -1,12 +1,13 @@
 # Campus Line / 校园线
 
-Campus Line starts with the University of Auckland; AUT and Massey are next. The UoA map is an unofficial interactive map of the Auckland bus and train lines that reach the University of Auckland City Campus with no transfer, and of when to leave home to arrive on time.
+Campus Line covers the University of Auckland, AUT, Massey University (Albany) and UP Education (345 Queen Street). The UoA map is an unofficial interactive map of the Auckland bus and train lines that reach the University of Auckland City Campus with no transfer, and of when to leave home to arrive on time.
 
 一个非官方的互动地图：哪些奥克兰公交和火车线路不用换乘就能到奥克兰大学 City Campus，以及住在哪里、几点出门才赶得上。
 
 **Live site / 网址:** https://wyb-070110.github.io/campus-line/ (product page / 产品介绍)
 **UoA City Campus map / 地图:** https://wyb-070110.github.io/campus-line/uoa/
-**UoA Grafton Campus map / 地图:** https://wyb-070110.github.io/campus-line/uoa-grafton/ (AUT and Massey are being connected / AUT 和 Massey 正在接入)
+**UoA Grafton Campus map / 地图:** https://wyb-070110.github.io/campus-line/uoa-grafton/
+**Newer maps, still being checked / 新开通，数据核对中:** [AUT City](https://wyb-070110.github.io/campus-line/aut/), [AUT North](https://wyb-070110.github.io/campus-line/aut-north/), [AUT South](https://wyb-070110.github.io/campus-line/aut-south/), [Massey Albany](https://wyb-070110.github.io/campus-line/massey/), [UP Education](https://wyb-070110.github.io/campus-line/up-cbd/)
 
 ## What it does / 功能
 
@@ -19,7 +20,7 @@ Campus Line starts with the University of Auckland; AUT and Massey are next. The
 
 ## How it updates / 自动更新
 
-A GitHub Actions job (`.github/workflows/update.yml`) runs every night. It downloads Auckland Transport's GTFS timetable; if the feed changed (or the sample weekday has passed) it rebuilds the UoA map (`uoa/index.html`) and publishes it. The product page (`index.html`, `assets/`) is static and edited by hand; old links such as `/#rent` are forwarded to `/uoa/#rent`. Streets and land use from OpenStreetMap are refreshed once a month. You can also run it by hand from the Actions tab ("Run workflow", tick *force* to rebuild anyway).
+A GitHub Actions job (`.github/workflows/update.yml`) runs every night. It downloads Auckland Transport's GTFS timetable; if the feed changed (or the sample weekday has passed) it rebuilds every published campus map (`<path>/index.html`) and publishes them. The product page (`index.html`, `assets/`) is static and edited by hand; old links such as `/#rent` are forwarded to `/uoa/#rent`. Streets and land use from OpenStreetMap are refreshed once a month. You can also run it by hand from the Actions tab ("Run workflow", tick *force* to rebuild anyway).
 
 每天夜里 GitHub Actions 会自动下载 AT 最新时刻表，有变化就重新生成网页并发布；街道和用地数据每月更新一次。也可以在 Actions 页面手动运行。
 
