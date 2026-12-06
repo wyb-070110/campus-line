@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>/*TITLE*/</title>
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<meta property="og:title" content="/*TITLE*/">
+<meta property="og:description" content="几点出门、末班几点、哪片房租住得起：给奥克兰没车大学生的通勤和租房地图。">
+<meta property="og:image" content="https://wyb-070110.github.io/campus-line/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<!--PRELOAD-->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
@@ -398,24 +405,29 @@ details.more summary{cursor:pointer;min-height:36px;display:flex;align-items:cen
 <div id="map" role="application" aria-label="Map"></div>
 </div>
 <div id="cv"></div>
-<script type="application/json" id="data">/*DATA*/</script>
-<script type="application/json" id="base">/*BASE*/</script>
-<script type="application/json" id="zones">/*ZONES*/</script>
-<script type="application/json" id="rent">/*RENT*/</script>
+<script type="application/json" id="files">/*FILES*/</script>
 <script type="application/json" id="fares">/*FARES*/</script>
 <script type="application/json" id="halls">/*HALLS*/</script>
 <script type="application/json" id="stations">/*STATIONS*/</script>
 <script type="application/json" id="campus">/*CAMPUS*/</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-{
-const B = JSON.parse(document.getElementById('data').textContent);
-const BASE = JSON.parse(document.getElementById('base').textContent);
-const ZONES = JSON.parse(document.getElementById('zones').textContent);
+(async () => {
+// The big data lives in its own files (named by content), so the browser keeps what has not changed:
+// the street graph, streets, zones and rents change rarely, the timetable nightly, and two campuses share the city-wide files.
+const FILES = JSON.parse(document.getElementById('files').textContent);
+const getJSON = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ': ' + r.status); return r.json(); });
+let B, B_g, BASE, ZONES, RENT;
+try {
+  [B, B_g, BASE, ZONES, RENT] = await Promise.all([getJSON(FILES.data), getJSON(FILES.graph), getJSON(FILES.base), getJSON(FILES.zones), getJSON(FILES.rent).catch(() => ({ areas: [] }))]);
+} catch (e) {
+  document.getElementById('load').textContent = '地图数据没载入成功，请刷新再试。Could not load the map data; refresh to try again.';
+  return;
+}
+B.g = B_g;
 const STATIONS = (() => { try { return JSON.parse(document.getElementById('stations').textContent).stations || []; } catch (e) { return []; } })();
 const HALLS = (() => { try { const h = JSON.parse(document.getElementById('halls').textContent); return h && h.halls ? h : { halls: [] }; } catch (e) { return { halls: [] }; } })();
 const FARES = (() => { try { return JSON.parse(document.getElementById('fares').textContent); } catch (e) { return null; } })();
-const RENT = (() => { try { return JSON.parse(document.getElementById('rent').textContent); } catch (e) { return { areas: [] }; } })();
 const CAMPUS = JSON.parse(document.getElementById('campus').textContent);
 const WK_KM = +(CAMPUS.walk_only / 1000).toFixed(2), WBUS_M = Math.round(CAMPUS.walk.bus / 80), WTRN_M = Math.round(CAMPUS.walk.train / 80);
 const MAXW = B.keepWalk;
@@ -2052,7 +2064,7 @@ function selectArea(i) { st.area = i; const [s, n, w, e] = RA[i].bb; map.fitBoun
 // ================= boot =================
 parseHash(); refresh(); if (st.view === 'route') fitRoute(); if (st.view === 'compare') fitSaved();
 $('load').remove();
-}
+})();
 </script>
 </body>
 </html>

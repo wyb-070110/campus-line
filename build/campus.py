@@ -2,6 +2,7 @@
 
 CLI:
   python build/campus.py paths   -> print '<path>/index.html' for each published campus
+  python build/campus.py dirs    -> print '<path>' for each published campus
 """
 import json, math, os, sys
 
@@ -92,5 +93,8 @@ if __name__ == "__main__":
     if len(sys.argv) == 2 and sys.argv[1] == "paths":
         for c in load_all(published_only=True):
             print(f"{c['path']}/index.html")
+    elif len(sys.argv) == 2 and sys.argv[1] == "dirs":   # each map's folder: its page and its data files
+        for c in load_all(published_only=True):
+            print(c["path"])
     else:
-        raise SystemExit("Usage: python build/campus.py paths")
+        raise SystemExit("Usage: python build/campus.py paths|dirs")

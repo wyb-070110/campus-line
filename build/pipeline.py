@@ -82,6 +82,37 @@ def sha256_file(path):
     return hashlib.sha256(open(path, "rb").read()).hexdigest() if os.path.exists(path) else ""
 
 
+HASHED = re.compile(r"^[a-z]+\.[0-9a-f]{10}\.json$")
+
+
+def put_hashed(obj, folder, stem):
+    """Write obj as compact JSON to <folder>/<stem>.<hash>.json; return the file name."""
+    raw = json.dumps(obj, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    name = f"{stem}.{hashlib.sha256(raw).hexdigest()[:10]}.json"
+    os.makedirs(folder, exist_ok=True)
+    p = os.path.join(folder, name)
+    if not os.path.exists(p):
+        open(p, "wb").write(raw)
+    return name
+
+
+def prune_data(pages):
+    """Delete content-named data files that no map page points at any more."""
+    refs, dirs = set(), {os.path.join(ROOT, "data")}
+    for page in pages:
+        d = os.path.dirname(page)
+        dirs.add(d)
+        if os.path.exists(page):
+            for u in re.findall(r'"((?:\.\./data/)?[a-z]+\.[0-9a-f]{10}\.json)"', open(page, encoding="utf-8").read()):
+                refs.add(os.path.normpath(os.path.join(d, u)))
+    for d in dirs:
+        if os.path.isdir(d):
+            for f in os.listdir(d):
+                p = os.path.normpath(os.path.join(d, f))
+                if HASHED.match(f) and p not in refs:
+                    os.remove(p)
+
+
 def site_stats(bundles):
     """Keep the product page's figures in step with the build: <span data-stat="lines:<campus id>"> and data-stat="halls"."""
     p = os.path.join(ROOT, "index.html")
@@ -167,16 +198,23 @@ def main():
             json.load(open(bundle))["days"]["w"].replace("-", ""), stations, "--campus", c["id"])
         out_html = os.path.join(ROOT, c["path"], "index.html")
         os.makedirs(os.path.dirname(out_html), exist_ok=True)
+        b = json.load(open(bundle, encoding="utf-8"))
+        g = b.pop("g")
+        cdir_out, shared = os.path.dirname(out_html), os.path.join(ROOT, "data")
+        files = {"data": put_hashed(b, cdir_out, "data"), "graph": put_hashed(g, cdir_out, "graph")}
+        for k, src in (("base", os.path.join(CACHE, "base.json")), ("zones", os.path.join(CACHE, "zones.json")), ("rent", rent)):
+            files[k] = "../data/" + put_hashed(json.load(open(src, encoding="utf-8")), shared, k)
+        files_json = os.path.join(cdir, "files.json")
+        json.dump(files, open(files_json, "w"), separators=(",", ":"))
         run(os.path.join(HERE, "assemble2.py"), os.path.join(HERE, "template.html"), out_html,
-            "DATA=" + bundle, "BASE=" + os.path.join(CACHE, "base.json"),
-            "ZONES=" + os.path.join(CACHE, "zones.json"), "RENT=" + rent,
-            "FARES=" + fares, "HALLS=" + halls_json(), "STATIONS=" + stations,
+            "FILES=" + files_json, "FARES=" + fares, "HALLS=" + halls_json(), "STATIONS=" + stations,
             "CAMPUS=" + campus_json)
         last_bundle = bundle
         bundles[c["id"]] = bundle
         built_paths.append(f"{c['path']}/index.html")
 
     site_stats(bundles)
+    prune_data({os.path.join(ROOT, x["path"], "index.html") for x in campus.load_all(published_only=True) + targets})
     days = json.load(open(last_bundle))["days"]
     json.dump({"sha256": sha, "rent_sha256": rsha, "campuses_sha256": csha,
                "template_sha256": tsha,

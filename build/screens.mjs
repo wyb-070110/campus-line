@@ -1,5 +1,6 @@
 // The product page's screenshots of the City Campus map: home and rent views, zh and en, light and dark.
 // Serve the repo first (python3 -m http.server 8765 --bind 127.0.0.1), then: node build/screens.mjs <outdir>
+// (add 'og' to capture only the link-preview card from build/og.html)
 // Writes 2560x1600 PNGs (1280x800 at 2x: a fractional scale leaves seams between map tiles);
 // scale them to 1600x1000 JPEGs for assets/.
 import { spawn } from 'node:child_process';
@@ -27,6 +28,29 @@ const cmd = (method, params = {}) => new Promise((res, rej) => { const i = ++id;
 const ev = expr => cmd('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }).then(r => r.result.value);
 
 await cmd('Page.enable');
+
+if (process.argv[3] === 'og') {   // the link-preview card only
+  // 1. the map part: City Campus map, light, legend closed, clipped around campus (into .cache/, served with the repo)
+  await cmd('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 2, mobile: false });
+  await cmd('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
+  await cmd('Page.navigate', { url: BASE });
+  await sleep(1500);
+  await ev(`localStorage.clear(); localStorage.setItem('uoaLang', 'zh'); 1`);
+  await cmd('Page.navigate', { url: BASE + '?og=' + Date.now() });
+  await sleep(12000);
+  await ev(`document.getElementById('lgd').open = false; 1`);
+  await sleep(800);
+  const shot = await cmd('Page.captureScreenshot', { format: 'png', clip: { x: 525, y: 20, width: 640, height: 630, scale: 1 } });
+  writeFileSync(new URL('../.cache/og-map.png', import.meta.url), Buffer.from(shot.data, 'base64'));
+  // 2. the card around it
+  await cmd('Emulation.setDeviceMetricsOverride', { width: 1200, height: 630, deviceScaleFactor: 2, mobile: false });
+  await cmd('Page.navigate', { url: BASE.replace(/uoa\/$/, 'build/og.html') });
+  await sleep(3000);
+  const { data } = await cmd('Page.captureScreenshot', { format: 'png' });
+  writeFileSync(join(OUT, 'og.png'), Buffer.from(data, 'base64'));
+  console.log(join(OUT, 'og.png'));
+  ws.close(); ch.kill(); process.exit(0);
+}
 await cmd('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 2, mobile: false });
 
 for (const scheme of ['light', 'dark']) {

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<!-- The link-preview card (assets/og.jpg, 1200x630). Captured by: node build/screens.mjs <outdir> og
+     (which first writes the map part to .cache/og-map.png) -->
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/tokens.css">
+<style>
+html, body { margin: 0; }
+body { width: 1200px; height: 630px; overflow: hidden; background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); display: grid; grid-template-columns: 560px minmax(0, 1fr); }
+.copy { padding: 64px 48px 56px 64px; display: flex; flex-direction: column; }
+.mark { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 26px; }
+.tag { display: inline-flex; padding: 6px 10px 3px; border-radius: var(--radius-tag); background: var(--color-ink); color: var(--color-on-ink); font-size: 20px; }
+h1 { margin: 56px 0 0; font-size: 64px; line-height: 1.12; font-weight: 800; letter-spacing: var(--tracking-display); }
+p { margin: 24px 0 0; font-size: 26px; line-height: 1.45; color: var(--color-ink-2); max-width: 19em; }
+.line { margin-top: auto; display: flex; align-items: center; }
+.line i { width: 22px; height: 22px; border-radius: 50%; border: 5px solid var(--color-ink); background: var(--color-accent); flex: none; }
+.line b { height: 6px; width: 64px; background: var(--color-ink); }
+.line b.soon { background: none; border-top: 6px dashed var(--color-muted); height: 0; }
+.line i.soon { background: var(--color-paper); border-color: var(--color-muted); }
+.shot { position: relative; overflow: hidden; border-left: 1px solid var(--color-rule); }
+.shot img { display: block; width: 640px; height: 630px; }
+</style>
+</head>
+<body>
+<div class="copy">
+  <div class="mark"><span class="tag">Campus Line</span>校园线</div>
+  <h1>房租和通勤，<br>一起算清楚</h1>
+  <p>给奥克兰没车的大学生：几点出门、末班几点、哪片房租住得起。</p>
+  <div class="line" aria-hidden="true"><i></i><b></b><i></i><b class="soon"></b><i class="soon"></i><b class="soon"></b><i class="soon"></i></div>
+</div>
+<div class="shot"><img src="../.cache/og-map.png" alt=""></div>
+</body>
+</html>

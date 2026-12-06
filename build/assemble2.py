@@ -11,6 +11,9 @@ t = open(tpl).read()
 for key, f in pairs:
     raw = open(f).read()
     t = t.replace("/*%s*/" % key, raw.replace("</", "<\\/"), 1)
+    if key == "FILES":   # start the data downloads while the page head is still parsing
+        t = t.replace("<!--PRELOAD-->", "\n".join(
+            '<link rel="preload" href="%s" as="fetch" crossorigin>' % html.escape(u) for u in json.loads(raw).values()), 1)
     if key == "CAMPUS":
-        t = t.replace("/*TITLE*/", html.escape(json.loads(raw)["title"]["zh"]), 1)
+        t = t.replace("/*TITLE*/", html.escape(json.loads(raw)["title"]["zh"]))
 open(out, "w").write(t)
