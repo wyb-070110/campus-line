@@ -490,8 +490,8 @@ function countHour(row) { const x = row.d[st.day], T = target(); let n = 0; for 
 
 // ================= language =================
 const TRAIN_NAME = {
-  zh: { 'E-W': '东西线：Swanson ↔ Manukau，经 Waitematā', 'S-C': '南线：Pukekohe ↔ 市中心，经 Newmarket' },
-  en: { 'E-W': 'East–West Line: Swanson ↔ Manukau via Waitematā', 'S-C': 'Southern Line: Pukekohe ↔ city via Newmarket' } };
+  zh: { 'E-W': '东西线：Swanson ↔ Manukau，经 Waitematā', 'S-C': '南线：Pukekohe ↔ City Centre，经 Newmarket' },
+  en: { 'E-W': 'East–West Line: Swanson ↔ Manukau via Waitematā', 'S-C': 'Southern Line: Pukekohe ↔ City Centre via Newmarket' } };
 const I = {
 zh: {
   title: 'UoA 通勤地图', loading: '正在载入路网与时刻表…',
@@ -551,7 +551,7 @@ zh: {
   routes_h: '下面每条线都能直达 City Campus。点一条看详情。',
   sec_train: '火车', sec_central: '中区', sec_north: '北岸', sec_east: '东区', sec_link: 'Link 环线',
   freq: '高频', stops_n: n => `${n} 个站`, peak_short: h => `高峰 ${h}`,
-  legend: '图例', lg_lines: '线路颜色（参照 AT 官方地图）', lg_thick: '粗线：高频，15 分钟内一班', lg_zone: '显示商圈 / 工业区',
+  legend: '图例', lg_lines: '线路颜色', lg_bus: '公交：每条走廊一种颜色，同一条路上的线同色；线号看标签', lg_train: '火车（AT 官方色）', lg_link: 'Link 环线（AT 官方色）', lg_thick: '粗线：高频，15 分钟内一班', lg_zone: '显示商圈 / 工业区',
   lead_t: a => `比 ${a} 提前几分钟出门`, walk_t: '走到最近车站要几分钟', mode_lead: '最晚出门', mode_walk: '步行到站',
   k_transit: '坐车可达的街道', k_walk: '离校 1.5 km 内，直接走', k_zone: '商圈、工业区：无住处', k_path: '你选的步行路线',
   k_route: '住在这些街道、坐这条线：最晚出门',
@@ -587,7 +587,7 @@ zh: {
   notfound: '没找到匹配的车站或地址。地名请用英文。', offline: '地址搜索需要联网。',
   fallback: '简图 © OpenStreetMap（在线底图无法加载）',
   foot: (a, b, k, w, sa, su) => `时刻取自 Auckland Transport 公开时刻表（有效期 ${a} 至 ${b}，${k} 更新）：工作日以 ${w} 为例，周六 ${sa}，周日 ${su}。步行沿 OpenStreetMap 真实街道计算。非官方工具，出行以 AT 信息为准。`,
-  rules: '直达：公交下车后步行 5 分钟内到校，火车出站后 9 分钟内。离学校沿街道 1.5 km 以内只算走路。商圈和工业区（市中心除外）不算出门时间。'
+  rules: '直达：公交下车后步行 5 分钟内到校，火车出站后 9 分钟内。离学校沿街道 1.5 km 以内只算走路。商圈和工业区（City Centre 除外）不算出门时间。'
 },
 en: {
   title: 'UoA Commute Map', loading: 'Loading street network and timetables…',
@@ -647,7 +647,7 @@ en: {
   routes_h: 'Every line below reaches City Campus directly. Tap one for details.',
   sec_train: 'Trains', sec_central: 'Central', sec_north: 'North Shore', sec_east: 'East', sec_link: 'Link buses',
   freq: 'Frequent', stops_n: n => `${n} stops`, peak_short: h => `peak ${h}`,
-  legend: 'Legend', lg_lines: 'Line colours (as on AT maps)', lg_thick: 'Thick line: frequent, every 15 min or better', lg_zone: 'Show shopping / industrial areas',
+  legend: 'Legend', lg_lines: 'Line colours', lg_bus: 'Buses: one colour per corridor, lines on the same road share it; route numbers on the tags', lg_train: 'Trains (AT colours)', lg_link: 'Link buses (AT colours)', lg_thick: 'Thick line: frequent, every 15 min or better', lg_zone: 'Show shopping / industrial areas',
   lead_t: a => `Minutes before ${a} you leave`, walk_t: 'Minutes to walk to the nearest stop', mode_lead: 'Leave by', mode_walk: 'Walk to stop',
   k_transit: 'Streets served by transit', k_walk: 'Within 1.5 km: just walk', k_zone: 'Shops / industry: no homes', k_path: 'Your walking route',
   k_route: 'Live here, take this line: leave by',
@@ -700,9 +700,14 @@ const NORTH = new Set(['82', '802', '923', '924', '931', '933', '939', '866', '9
 const LINKC = { CTY: '#E30613', INN: '#56AF31', OUT: '#F39200' };
 const SECTC = { central: '#2AA9E0', north: '#1F5FB4', east: '#F5B301', link: '#56AF31', train: '#D52923' };
 const SECORD = ['train', 'central', 'north', 'east', 'link'];
+const inkCol = () => (document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark' ? '#D9DDE3' : '#2B3038';
+// one colour per corridor (lines sharing a road share a colour); chosen so corridors that run
+// side by side never look alike. Links and trains keep AT's own colours. New routes fall back to the sector colour.
+const CORRC = { '101': '#5A6E8F', '22N': '#7048C8', '22R': '#7048C8', '24B': '#8B5A2B', '24R': '#8B5A2B', '25B': '#1EA5E0', '25L': '#1EA5E0', '252': '#1EA5E0', '253': '#1EA5E0', '27H': '#C9A000', '27T': '#C9A000', '27W': '#C9A000', '30': '#1F6FD6', '295': '#1EA5E0', '309': '#7048C8', '309X': '#7048C8', '321': '#C9A000', '755': '#0E9E8F', '75': '#1F6FD6', '70': 'ink', '70H': 'ink', '72X': 'ink', '82': '#1EA5E0', '802': '#C9A000', '923': '#7048C8', '924': '#7048C8', '931': 'ink', '933': 'ink', '939': 'ink', '866': '#0E9E8F', '966': '#0E9E8F', 'NX2': '#5A6E8F', 'MEX': '#8B5A2B' };   // 'ink' = charcoal on the light map, light grey on the dark one
 R.forEach(r => {
   r.sec = r.m === 'train' ? 'train' : LINKC[r.n] ? 'link' : NORTH.has(r.n) ? 'north' : EAST.has(r.n) ? 'east' : 'central';
-  r.col = r.m === 'train' ? (r.c || '#D52923') : LINKC[r.n] || (r.n === 'NX2' ? '#14A8C8' : r.n === 'MEX' ? '#2b2b2b' : SECTC[r.sec]);
+  r.ink = CORRC[r.n] === 'ink';
+  r.col = r.m === 'train' ? (r.c || '#D52923') : LINKC[r.n] || (r.ink ? inkCol() : CORRC[r.n]) || SECTC[r.sec];
   r.fq = r.m === 'train' || /^\d{2}[A-Z]?$/.test(r.n) || ['CTY', 'INN', 'OUT', 'NX2'].includes(r.n);
 });
 const lum = h => { const n = parseInt(h.slice(1), 16); return (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; };
@@ -710,9 +715,8 @@ const txtOn = h => lum(h) > .55 ? '#14202b' : '#fff';
 const badge = (ri, tag) => `<${tag || 'span'} class="rn"${tag ? ` data-ri="${ri}" type="button"` : ''} style="background:${R[ri].col};color:${txtOn(R[ri].col)}">${esc(R[ri].n)}</${tag || 'span'}>`;
 const disp = r => r.m === 'train' ? (TRAIN_NAME[lang][r.n] || r.head[0].replace(/ \d+\b/g, '')) : r.head.find(h => /\bTo (the )?(City|Auckland Univ|Univ|Britomart|Civic|Mayoral|Wynyard|Parnell|Newmarket|Waitemata|Te Waihorotiu|St Lukes)/i.test(h)) || r.head.find(h => /Link|Clockwise/i.test(h)) || r.head[0] || '';
 
-// "New Lynn To City Centre Via New North Rd" -> { a: 'New Lynn → 市中心', via: 'New North Rd' }
+// "New Lynn To City Centre Via New North Rd" -> { a: 'New Lynn → City Centre', via: 'New North Rd' }; place names stay English
 const NAMEFIX = [[/ R$/, ' Rd'], [/ Panm$/, ' Panmure'], [/ Motor$/, ' Motorway'], [/\bStn\b/g, 'Station'], [/ Express\b/, '']];
-const PLACE_ZH = [[/\bCity \(Mayoral Dr\)/g, '市中心 (Mayoral Dr)'], [/\bCity Centre\b/g, '市中心'], [/\b(University of Auckland|Auckland Universit(y|ies))\b/g, '奥克兰大学'], [/^City\b/, '市中心']];
 function rname(r) {
   let s = disp(r), a, via;
   if (r.m === 'train') { [a, via] = s.split(lang === 'zh' ? '，经 ' : ' via '); return { a, via: via || '' }; }
@@ -720,7 +724,6 @@ function rname(r) {
   s = s.replace(/ to /g, ' To ').replace(/ via /g, ' Via ').replace(/ and /gi, ' & ');
   [a, ...via] = s.split(' Via '); via = via.join(' Via ');
   a = a.replace(' To ', ' → ');
-  if (lang === 'zh') PLACE_ZH.forEach(([x, y]) => { a = a.replace(x, y); via = via.replace(x, y); });
   return { a, via };
 }
 const viaTxt = n => n.via ? (lang === 'zh' ? '经 ' : 'via ') + n.via : '';
@@ -1124,8 +1127,8 @@ function legendUI() {
       <li><span class="hs shop" style="width:11px;height:12px"></span><span class="hs ind" style="width:11px;height:12px;margin-left:-6px"></span>${t('k_zone')}</li><li>${dots('var(--mag)', 6)}${t('k_path')}</li></ul>${zoneBox}` +
       (v === 'tmap' ? `<p class="lgs">${lastStat}</p>` : '');
   } else {
-    b.innerHTML = `<p class="lgt">${t('lg_lines')}</p><ul class="keys">${SECORD.map(k => `<li><span class="sw" style="background:${k === 'link' ? 'linear-gradient(90deg,#E30613 33%,#56AF31 33% 66%,#F39200 66%)' : k === 'train' ? 'linear-gradient(90deg,#97C93D 50%,#D52923 50%)' : SECTC[k]}"></span>${t('sec_' + k)}</li>`).join('')}
-      <li><svg width="22" height="8" aria-hidden="true"><line x1="2" y1="4" x2="20" y2="4" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/></svg>${t('lg_thick')}</li></ul>` + (v === 'find' ? zoneBox : '');
+    b.innerHTML = `<p class="lgt">${t('lg_lines')}</p><ul class="keys"><li><span class="sw" style="background:linear-gradient(90deg,#97C93D 50%,#D52923 50%)"></span>${t('lg_train')}</li><li><span class="sw" style="background:linear-gradient(90deg,#E30613 33%,#56AF31 33% 66%,#F39200 66%)"></span>${t('lg_link')}</li><li style="align-items:flex-start"><span class="sw" style="margin-top:6px;background:linear-gradient(90deg,${['#1F6FD6', '#7048C8', '#8B5A2B', '#C9A000', '#0E9E8F'].map((c, i, a) => `${c} ${i / a.length * 100}% ${(i + 1) / a.length * 100}%`).join(',')})"></span>${t('lg_bus')}</li>
+      <li><svg width="22" height="8" aria-hidden="true"><line x1="2" y1="4" x2="20" y2="4" stroke="var(--soft)" stroke-width="5" stroke-linecap="round"/></svg>${t('lg_thick')}</li></ul>` + (v === 'find' ? zoneBox : '');
   }
   const zt = $('zt'); if (zt) zt.onchange = () => { st.zones = zt.checked; save(); styleMap(); };
   if ($('ml')) { $('ml').onclick = () => { st.mode = 'lead'; refresh(); }; $('mw').onclick = () => { st.mode = 'walk'; refresh(); }; }
@@ -1384,7 +1387,7 @@ function routesHTML() {
   return `<p class="sub">${t('routes_h')}</p>` + SECORD.map(sec => {
     const list = R.map((r, i) => [r, i]).filter(([r]) => r.sec === sec); if (!list.length) return '';
     list.sort((a, b) => a[0].n.localeCompare(b[0].n, 'en', { numeric: true }));
-    return `<div class="grp"><i style="background:${sec === 'link' ? '#56AF31' : sec === 'train' ? '#D52923' : SECTC[sec]}"></i>${t('sec_' + sec)}</div>` + list.map(([r, i]) => { const rs = routeStats(i, 'w');
+    return `<div class="grp">${t('sec_' + sec)}</div>` + list.map(([r, i]) => { const rs = routeStats(i, 'w');
       return `<button type="button" class="rrow" data-ri="${i}">${badge(i)}<span>${esc(rname(r).a)}<small>${viaTxt(rname(r)) ? esc(viaTxt(rname(r))) + ' · ' : ''}${r.fq ? t('freq') + ' · ' : ''}${t('stops_n', RS[i].length)}</small></span><span class="fq">${rs.s ? t('peak_short', hwTxt(rs.s.peak)) : ''}</span></button>`; }).join('');
   }).join('');
 }
@@ -1564,7 +1567,7 @@ async function doSearch(ev) {
 }
 
 // ================= theme =================
-function applyTheme() { colours(); if (rentPolys) rentColours(); rentStyle(); drawSavedMap(); if (!fallback) { tiles.setUrl(tileURL()); refs.setUrl(refURL()); } campus.setStyle({ color: C.ink, fillColor: C.ink }); zst[0] = zoneStyle(0); zst[1] = zoneStyle(1); zonePolys.forEach(([k, p]) => p.setStyle(zst[k])); baseLayer.redraw(); covLayer.redraw(); styleMap(); legendUI(); if (path) drawPt(); }
+function applyTheme() { colours(); R.forEach(r => { if (r.ink) r.col = inkCol(); }); if (rentPolys) rentColours(); rentStyle(); drawSavedMap(); if (!fallback) { tiles.setUrl(tileURL()); refs.setUrl(refURL()); } campus.setStyle({ color: C.ink, fillColor: C.ink }); zst[0] = zoneStyle(0); zst[1] = zoneStyle(1); zonePolys.forEach(([k, p]) => p.setStyle(zst[k])); baseLayer.redraw(); covLayer.redraw(); styleMap(); legendUI(); if (path) drawPt(); }
 new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 
