@@ -367,6 +367,19 @@ for v in areas.values():
             nb = src
             v["r"][k] = [round(med), round(min(lq, med)), round(max(uq, med)), len(nb), 3]
             filled += 1
+# lower end of a range: in 95% of measured areas a size's lower quartile is at least 95% of the next size down's
+# median (3-bed: 161 of 169). The exceptions are CBD student areas, where room leases drag the low end down
+# (Symonds St North West 3-bed "$504"), so the low end is raised to that floor - medians are untouched.
+floored = 0
+for v in areas.values():
+    for ty in "APH":
+        for b in "2345":
+            k, sk = b + ty, str(int(b) - 1) + ty
+            if k in v["r"] and sk in v["r"]:
+                fl_ = min(round(v["r"][sk][0] * 0.95), v["r"][k][0])
+                if v["r"][k][1] < fl_:
+                    v["r"][k][1] = fl_; floored += 1
+print("range low ends raised to 95% of the next size down:", floored)
 # apartment areas: the all-types figure (measured or estimated) is an apartment figure - since the migration the
 # "apartment" rows alone are short of leases there, so without this the apartment filter would grey out the CBD
 for v in areas.values():
@@ -426,10 +439,42 @@ for v in areas.values():          # unmatched: borrow the closest matched area's
         o = min((o for o in areas.values() if "tm" in o), key=lambda o: km(v["c"], o["c"]))
         v["tm"] = o["tm"]
 print("Trade Me suburbs: matched by name", matched, "of", len(areas))
+# ---- City Centre 3+ bedrooms: check against Trade Me asking rents
+# Bond figures for 1-2 bedroom CBD apartments match Trade Me (2-bed: $580 asking vs about $590 bonds), but
+# 3-bedroom ones run ~20% under the cheapest listing: CBD 3-bedroom bonds include student flats let room by
+# room. Where a City Centre figure sits below Trade Me's lower quartile it is raised to it (flag 4); higher
+# figures (waterfront) stay. The snapshot is read by hand (Trade Me blocks build servers) and expires.
+import datetime
+tm_cal, calibrated = None, 0
+snap_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tm_cbd_snapshot.json")
+if os.path.exists(snap_path):
+    snap = json.load(open(snap_path))
+    age = (datetime.date.fromisoformat(latest_day) - datetime.date.fromisoformat(snap["checked"])).days if (latest_day := os.environ.get("UOA_TODAY")) else (datetime.date.today() - datetime.date.fromisoformat(snap["checked"])).days
+    if age > 180:
+        print("Trade Me CBD snapshot is", age, "days old: not used - refresh build/tm_cbd_snapshot.json")
+    else:
+        tm_cal = {"checked": snap["checked"], "beds": {b: {k: x[k] for k in ("n", "min", "p25", "med", "p75")} for b, x in snap["beds"].items() if int(b) >= snap.get("apply_from_beds", 3) and x["n"] >= 7}}
+        for v in areas.values():
+            if v.get("nr") or v.get("tm") != ["auckland-city", "city-centre"]:
+                continue
+            for b, x in tm_cal["beds"].items():
+                for ty in "AP":
+                    k = b + ty
+                    if k in v["r"] and v["r"][k][0] < x["p25"]:
+                        med, lq, uq = x["p25"], max(v["r"][k][1], x["min"]), max(v["r"][k][2], x["p75"])   # range: cheapest to upper quartile of listings
+                        v["r"][k] = [med, min(lq, med), max(uq, med), x["n"], 4]
+                        calibrated += 1
+            for ty in "AP":           # sizes stay in order: drop estimates now cheaper than a calibrated smaller size
+                ks = [bd + ty for bd in "12345" if bd + ty in v["r"]]
+                for lo_k, hi_k in zip(ks, ks[1:]):
+                    if hi_k in v["r"] and v["r"][hi_k][0] < v["r"][lo_k][0] and v["r"][hi_k][4] == 3:
+                        del v["r"][hi_k]
+        print("City Centre 3+ bedroom figures raised to Trade Me's lower quartile:", calibrated)
+
 for v in areas.values():
     v.pop("c", None)
 
-out = {"period": latest, "from": recent[0], "beds1": clean if bad & set(recent) else recent, "areas": [v for v in areas.values()]}
+out = {"period": latest, "from": recent[0], "beds1": clean if bad & set(recent) else recent, "tm_cbd": tm_cal, "areas": [v for v in areas.values()]}
 s = json.dumps(out, separators=(",", ":"))
 open(OUT, "w").write(s)
 have = sum(1 for v in areas.values() if v["r"])
