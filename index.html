@@ -204,11 +204,12 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rent{display:grid;gap:2px}
 .rent .bed{font-size:12px;color:var(--soft);margin:2px 0 6px}
 .money{font-weight:800;font-variant-numeric:tabular-nums}
-.arow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-top:1px solid var(--rule);background:none;padding:10px 4px;font-size:14px;line-height:1.35}
+.arow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-top:1px solid var(--rule);background:none;padding:10px 4px;font-size:14px;line-height:1.35}
 .arow small{display:block;color:var(--soft);font-size:12px}
 .arow .n2{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .arow .n2 small{font-weight:400}
-.arow i{width:12px;height:12px;border-radius:3px;flex:none;align-self:center}
+.arow i{width:10px;height:28px;border-radius:3px;flex:none;align-self:center}
+.apx{font-weight:400;color:var(--soft);font-size:.8em;margin-right:1px}
 .arow[aria-pressed=true]{background:var(--sel)}
 .est{display:inline-block;font-size:11px;line-height:16px;padding:0 5px;border-radius:4px;background:var(--tint);color:var(--soft);margin-left:4px;font-weight:600}
 .est.fq{color:var(--ink)}
@@ -294,7 +295,18 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cmp-tbl th.n,.cmp-tbl td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .subm{display:block;color:var(--soft);font-size:12px;font-weight:400;white-space:normal;line-height:1.35;margin-top:1px}
 .cmp-tbl .subm{font-size:11px}
-.cmp-tbl .nm{min-width:128px;max-width:190px;overflow-wrap:anywhere}
+.cmp-tbl .nm{min-width:150px;max-width:220px;overflow-wrap:anywhere}
+.cmp-tbl td.nm{display:flex;gap:8px;align-items:flex-start}
+.svn{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--mag);color:#fff;font:800 11px/1 var(--font);margin-top:1px}
+.cmp-tbl td.win,.cmp-grid .win{position:relative}
+.cmp-tbl td.win{background:var(--sel)}
+.cmp-tbl td.win>b,.cmp-tbl td.win{color:var(--ink)}
+.cmp-tbl td.win::before,.cmp-grid .win dt::after,.cmp-key .wk{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mag)}
+.cmp-tbl td.win::before{position:absolute;top:6px;right:4px}
+.cmp-grid .win dt::after{margin-left:6px;vertical-align:2px}
+.cmp-key{display:flex;align-items:center;gap:8px}
+.cmp-rm{border:0;background:none;color:var(--soft);font-size:12px;min-height:36px;padding:0 6px;text-decoration:underline;text-underline-offset:3px}
+.cmp-tbl td,.cmp-tbl th{padding-left:6px}
 .cmp-tbl .nm b{display:block;font-size:14px;line-height:1.3}
 .cmp-tbl .acts{white-space:nowrap;text-align:right;padding-right:0}
 .cmp-btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 10px;border:1px solid var(--rule);border-radius:8px;background:var(--raise);color:var(--ink);font-size:12px;font-weight:600;white-space:nowrap}
@@ -302,7 +314,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cmp-btn+.cmp-btn{margin-left:6px}
 .cmp-mob{display:none;gap:12px}
 .cmp-card{border:1px solid var(--rule);border-radius:12px;background:var(--raise);padding:14px}
-.cmp-ch{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:10px}
+.cmp-ch{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+.cmp-ch h3{flex:1}
 .cmp-ch h3{margin:0;font-size:16px;line-height:1.3;overflow-wrap:anywhere}
 .cmp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin:0}
 .cmp-grid dt{font-size:12px;color:var(--soft)}
@@ -505,7 +518,7 @@ zh: {
   save: '收藏', saved: '已收藏', cmp_lnk: n => `对比 (${n})`,
   cmp_empty: '还没有收藏。在「找路」点个位置，或在「租房地图」选个街区，点 ☆ 收藏就能放这里对比。',
   cmp_kind_place: '地点', cmp_kind_area: '街区',
-  cmp_col_name: '地点 / 街区', cmp_col_leave: '最晚出门', cmp_col_door: '路上时间', cmp_col_walk: '走到车站', cmp_col_rent: '房租', cmp_col_fare: '车费', cmp_col_last: '末班回家', cmp_col_act: '操作',
+  cmp_col_name: '地点 / 街区', cmp_col_leave: '最晚出门', cmp_col_door: '路上时间', cmp_col_walk: '走到车站', cmp_col_rent: '房租', cmp_col_fare: '车费', cmp_col_last: '末班回家', cmp_col_act: '', cmp_win: '这一项最好',
   cmp_show: '在地图上看', cmp_rm: '移除', cmp_walk_direct: '直接走', cmp_walk_home: '步行回家', cmp_over_walk: '超出设置',
   cmp_none_after: ce => `${ce} 后无车`, cmp_last_was: h => `末班 ${h}`, cmp_no_home: '无直达', cmp_per_wk: '/周', cmp_est_area: '街区估算',
   pop_start_q: '从这里出发？', pop_start_btn: '从这里找路',
@@ -518,10 +531,10 @@ zh: {
   fq_only: '只看 5 分钟内有高频线路的区域', fq_badge: '高频线路 5 分钟内',
   late_risk: '晚上 10 点后没车回',
   a_last_home: h => `最晚 <b>${h}</b> 还能坐车回来`, a_walk_home: '离校很近，步行就能回家', a_no_home: d => `${d}没有从学校直达回家的车`,
-  a_fare: v => `学生车费约 ${v}/周`, a_fare_walk: '步行到校 · 车费 $0/周', fare_short: v => `车费 ${v}`,
-  fare_wk: v => `每周车费约 ${v}（学生 HOP 卡）`, fare_walk: '每周车费 $0（步行到校）',
+  a_fare: v => `学生车费约 ${v}/周`, a_fare_walk: '走路上学，不花车费', fare_short: v => `车费 ${v}`,
+  fare_wk: v => `每周车费约 ${v}（学生 HOP 卡）`, fare_walk: '走路上学，不花车费',
   fare_note: (u, d, cap) => `车费按已注册大学生优惠的 AT HOP 卡、每周 5 个工作日往返（10 次，周封顶 $${cap}）估算。数据来源：<a href="${u}" target="_blank" rel="noopener">Auckland Transport 票价表</a>（${d} 核对）。`,
-  tm_btn: '去 Trade Me 看房源', tm_ask: '看房时问清楚：房租包不包水费、网费？带不带家具？有没有草坪要自己打理？',
+  tm_btn: '去 Trade Me 看房源', tm_ask: '看房时问清楚：', tm_q: ['房租包不包水费、网费', '带不带家具', '有没有草坪要自己打理'], approx: '约 ', walk_short: '走路上学',
   home_h: '下课回家', c_end: '几点下课',
   home_row_t: (arr, ride) => `<b>${arr}</b> 到家 · 乘车 ${ride} 分`,
   home_row_s: (cw, up, dn, wm) => `从学校走 ${cw} 分到 ${up} · ${dn} 下车走 ${wm} 分`,
@@ -601,7 +614,7 @@ en: {
   save: 'Save', saved: 'Saved', cmp_lnk: n => `Compare (${n})`,
   cmp_empty: 'Nothing saved yet. Tap a place in Plan a trip or pick an area in Rent map, then hit ☆ Save to compare them here.',
   cmp_kind_place: 'Place', cmp_kind_area: 'Area',
-  cmp_col_name: 'Place / area', cmp_col_leave: 'Leave by', cmp_col_door: 'Commute', cmp_col_walk: 'Walk', cmp_col_rent: 'Rent', cmp_col_fare: 'Fare', cmp_col_last: 'Last home', cmp_col_act: '',
+  cmp_col_name: 'Place / area', cmp_col_leave: 'Leave by', cmp_col_door: 'Commute', cmp_col_walk: 'Walk', cmp_col_rent: 'Rent', cmp_col_fare: 'Fare', cmp_col_last: 'Last home', cmp_col_act: '', cmp_win: 'Best in this column',
   cmp_show: 'Show on map', cmp_rm: 'Remove', cmp_walk_direct: 'Walk', cmp_walk_home: 'Walk home', cmp_over_walk: 'over limit',
   cmp_none_after: ce => `None after ${ce}`, cmp_last_was: h => `last ${h}`, cmp_no_home: 'No direct', cmp_per_wk: '/wk', cmp_est_area: 'area median',
   pop_start_q: 'Start from here?', pop_start_btn: 'Plan a trip',
@@ -614,10 +627,10 @@ en: {
   fq_only: 'Only areas with a frequent line within 5 min', fq_badge: 'Frequent line ≤ 5 min',
   late_risk: 'No ride home after 10pm',
   a_last_home: h => `Last ride home <b>${h}</b>`, a_walk_home: 'Close to campus: you can walk home any time', a_no_home: d => `No direct ride home on a ${d}`,
-  a_fare: v => `+ ${v}/wk tertiary fare`, a_fare_walk: 'Walk to campus · $0/wk fare', fare_short: v => `+ ${v} fare`,
-  fare_wk: v => `Weekly fare about ${v} (tertiary AT HOP card)`, fare_walk: 'Weekly fare $0 (walk to campus)',
+  a_fare: v => `+ ${v}/wk tertiary fare`, a_fare_walk: 'Walk to campus, no fares', fare_short: v => `+ ${v} fare`,
+  fare_wk: v => `Weekly fare about ${v} (tertiary AT HOP card)`, fare_walk: 'Walk to campus, no fares',
   fare_note: (u, d, cap) => `Fares assume a registered tertiary AT HOP card, 5 weekdays return (10 trips, capped at $${cap}/week). Source: <a href="${u}" target="_blank" rel="noopener">Auckland Transport fares</a> (checked ${d}).`,
-  tm_btn: 'Listings on Trade Me', tm_ask: 'Ask when viewing: does the rent include water or internet? Is it furnished? Is there a lawn you have to mow?',
+  tm_btn: 'Listings on Trade Me', tm_ask: 'Ask when viewing:', tm_q: ['Does the rent include water or internet?', 'Is it furnished?', 'Is there a lawn you have to mow?'], approx: '~', walk_short: 'walk to campus',
   home_h: 'Getting home', c_end: 'Class ends',
   home_row_t: (arr, ride) => `Home <b>${arr}</b> · ${ride} min ride`,
   home_row_s: (cw, up, dn, wm) => `Walk ${cw} min to ${up} · off at ${dn}, walk ${wm} min`,
@@ -1035,7 +1048,8 @@ function prevTrip(r) { const x = r.row.d[st.day]; for (let k = r.k - 1; k >= 0; 
 const campus = L.polygon(B.campus.map(r => [r]), { color: C.ink, weight: 1, fillColor: C.ink, fillOpacity: .78, interactive: false }).addTo(map);
 L.tooltip({ permanent: true, direction: 'center', className: 'camp' }).setLatLng([-36.8515, 174.7700]).setContent('UoA').addTo(map);
 const uLayer = L.layerGroup(U.map(u => L.circleMarker(u.p, { radius: 3, color: C.ink, weight: 1, fillColor: C.ink, fillOpacity: 1, bubblingMouseEvents: false }).bindTooltip(() => t('tip_alight', esc(u.n), Math.ceil(u.w / st.v)))));
-{ const sync = () => { const on = map.getZoom() >= 15; if (on !== map.hasLayer(uLayer)) on ? uLayer.addTo(map) : map.removeLayer(uLayer); }; map.on('zoomend', sync); sync(); }   // drop-off stops only when zoomed in: at city zoom they merge into a black blob
+const uSync = () => { const on = map.getZoom() >= 15 && st.view !== 'rent' && st.view !== 'compare'; if (on !== map.hasLayer(uLayer)) on ? uLayer.addTo(map) : map.removeLayer(uLayer); };
+map.on('zoomend', uSync); uSync();   // drop-off stops only when zoomed in: at city zoom they merge into a black blob
 const isTrain = i => R[i].m === 'train';
 let popRoute = null;
 map.createPane('lines').style.zIndex = 398;
@@ -1069,6 +1083,7 @@ const tagLayer = L.layerGroup().addTo(map);
 
 function styleMap() {
   const v = st.view, A = activeSet(), focus = new Set(), z = map.getZoom();
+  uSync();
   if (v === 'route') focus.add(st.route);
   const o = st.pt && st.pt.opts && st.pt.opts[st.opt]; if (o) focus.add(o.best.ri);
   if (st.stop != null && v !== 'route') S[st.stop].E.forEach(r => { if (A.has(r.ri)) focus.add(r.ri); });
@@ -1247,8 +1262,8 @@ function compareRowData(it) {
   const walkHtml = ev.walkOnly ? t('cmp_walk_direct') : ev.walkMin != null ? `${t('mins', ev.walkMin)}${ev.overWalk ? `<span class="subm">${t('cmp_over_walk')}</span>` : ''}` : '–';
   const r = ev.rent;
   const rentSub = [r && st.hh > 1 ? t('pp', Math.round(r[0] / st.hh)) : '', it.kind === 'place' && ev.areaName ? esc(ev.areaName) : ''].filter(Boolean).join(' · ');
-  const rentHtml = r ? `${t('wk', r[0])}${r[4] >= 2 ? `<span class="est">${t('est')}</span>` : ''}${rentSub ? `<span class="subm">${rentSub}</span>` : ''}` : `<span class="subm">${t('nodata')}</span>`;
-  const fareHtml = ev.fare != null ? `${fmtMoney(ev.fare)}${t('cmp_per_wk')}` : '–';
+  const rentHtml = r ? `${r[4] >= 2 ? `<span class="apx">${t('approx')}</span>` : ''}${t('wk', r[0])}${rentSub ? `<span class="subm">${rentSub}</span>` : ''}` : `<span class="subm">${t('nodata')}</span>`;
+  const fareHtml = ev.fare != null ? `${fmtMoney(ev.fare)}${t('cmp_per_wk')}${ev.walkOnly ? `<span class="subm">${t('walk_short')}</span>` : ''}` : '–';
   let lastHtml;
   if (ev.walkOnly) lastHtml = t('cmp_walk_home');
   else if (it.kind === 'place') {
@@ -1261,7 +1276,9 @@ function compareRowData(it) {
     else if (ev.lastHome != null) lastHtml = `<span class="subm">${t('cmp_none_after', fmtT(st.classEnd))}</span><span class="subm">${t('cmp_last_was', fmtT(ev.lastHome))}</span>`;
     else lastHtml = `<span class="subm">${t('cmp_no_home')}</span>`;
   }
-  return { ev, leaveHtml, doorHtml, walkHtml, rentHtml, fareHtml, lastHtml };
+  const lastV = ev.walkOnly ? Infinity : it.kind === 'place' ? (ev.ht && ev.ht.next.length && ev.ht.last ? ev.ht.last.dep : null) : (ev.lastHome != null && ev.lastHome >= ce ? ev.lastHome : null);
+  const v = { leave: ev.leave, door: ev.doorMin, rent: r ? r[0] : null, fare: ev.fare, last: lastV };
+  return { ev, v, leaveHtml, doorHtml, walkHtml, rentHtml, fareHtml, lastHtml };
 }
 function compareHTML() {
   const ctl = `<div class="sec">${sumHTML()}<div class="cmp-ctl">
@@ -1269,25 +1286,30 @@ function compareHTML() {
     <div class="f homef"><label for="ce">${t('c_end')}</label><input type="time" id="ce" value="${fmtT(st.classEnd)}" step="300"></div></div></div>`;
   if (!saved.length) return ctl + `<section class="pad" id="info" aria-live="polite"><p class="note" style="margin:0">${t('cmp_empty')}</p></section>`;
   const rows = saved.map((it, idx) => ({ it, idx, ...compareRowData(it) }));
+  // mark the winner of each column (only when there is something to choose between)
+  const win = {}, dir = { leave: 1, door: -1, rent: -1, fare: -1, last: 1 };
+  for (const k in dir) { const xs = rows.map(r => r.v[k]).filter(x => x != null && isFinite(x)); if (xs.length < 2 || Math.min(...xs) === Math.max(...xs)) continue; win[k] = dir[k] > 0 ? Math.max(...xs) : Math.min(...xs); }
+  const W = (row, k) => win[k] != null && row.v[k] === win[k] ? ` win" title="${esc(t('cmp_win'))}` : '';
+  const num = idx => `<span class="svn" aria-hidden="true">${idx + 1}</span>`;
   const desk = `<div class="cmp-desk"><table class="cmp-tbl"><thead><tr>
     <th>${t('cmp_col_name')}</th><th class="n">${t('cmp_col_leave')}</th><th class="n">${t('cmp_col_door')}</th><th class="n">${t('cmp_col_walk')}</th><th class="n">${t('cmp_col_rent')}</th><th class="n">${t('cmp_col_fare')}</th><th class="n">${t('cmp_col_last')}</th><th class="acts">${t('cmp_col_act')}</th>
-    </tr></thead><tbody>` + rows.map(({ it, idx, leaveHtml, doorHtml, walkHtml, rentHtml, fareHtml, lastHtml }) => `<tr>
-      <td class="nm"><b>${esc(it.name)}</b><span class="cmp-tag">${t(it.kind === 'area' ? 'cmp_kind_area' : 'cmp_kind_place')}</span></td>
-      <td class="n">${leaveHtml}</td><td class="n">${doorHtml}</td><td class="n">${walkHtml}</td><td class="n">${rentHtml}</td><td class="n">${fareHtml}</td><td class="n">${lastHtml}</td>
-      <td class="acts"><button type="button" class="cmp-btn pri" data-show="${idx}">${t('cmp_show')}</button><button type="button" class="cmp-btn" data-rm="${idx}">${t('cmp_rm')}</button></td>
-    </tr>`).join('') + `</tbody></table></div>`;
-  const mob = `<div class="cmp-mob">` + rows.map(({ it, idx, leaveHtml, doorHtml, walkHtml, rentHtml, fareHtml, lastHtml }) => `<article class="cmp-card">
-    <div class="cmp-ch"><h3>${esc(it.name)}</h3><span class="cmp-tag">${t(it.kind === 'area' ? 'cmp_kind_area' : 'cmp_kind_place')}</span></div>
+    </tr></thead><tbody>` + rows.map(row => { const { it, idx, leaveHtml, doorHtml, walkHtml, rentHtml, fareHtml, lastHtml } = row; return `<tr>
+      <td class="nm">${num(idx)}<div><b>${esc(it.name)}</b><span class="cmp-tag">${t(it.kind === 'area' ? 'cmp_kind_area' : 'cmp_kind_place')}</span></div></td>
+      <td class="n${W(row, 'leave')}">${leaveHtml}</td><td class="n${W(row, 'door')}">${doorHtml}</td><td class="n">${walkHtml}</td><td class="n${W(row, 'rent')}">${rentHtml}</td><td class="n${W(row, 'fare')}">${fareHtml}</td><td class="n${W(row, 'last')}">${lastHtml}</td>
+      <td class="acts"><button type="button" class="cmp-btn" data-show="${idx}">${t('cmp_show')}</button><button type="button" class="cmp-rm" data-rm="${idx}">${t('cmp_rm')}</button></td>
+    </tr>`; }).join('') + `</tbody></table></div>`;
+  const mob = `<div class="cmp-mob">` + rows.map(row => { const { it, idx, leaveHtml, doorHtml, walkHtml, rentHtml, fareHtml, lastHtml } = row; return `<article class="cmp-card">
+    <div class="cmp-ch">${num(idx)}<h3>${esc(it.name)}</h3><span class="cmp-tag">${t(it.kind === 'area' ? 'cmp_kind_area' : 'cmp_kind_place')}</span></div>
     <dl class="cmp-grid">
-      <div><dt>${t('cmp_col_leave')}</dt><dd>${leaveHtml}</dd></div>
-      <div><dt>${t('cmp_col_door')}</dt><dd>${doorHtml}</dd></div>
+      <div class="${W(row, 'leave')}"><dt>${t('cmp_col_leave')}</dt><dd>${leaveHtml}</dd></div>
+      <div class="${W(row, 'door')}"><dt>${t('cmp_col_door')}</dt><dd>${doorHtml}</dd></div>
       <div><dt>${t('cmp_col_walk')}</dt><dd>${walkHtml}</dd></div>
-      <div><dt>${t('cmp_col_rent')}</dt><dd>${rentHtml}</dd></div>
-      <div><dt>${t('cmp_col_fare')}</dt><dd>${fareHtml}</dd></div>
-      <div><dt>${t('cmp_col_last')}</dt><dd>${lastHtml}</dd></div>
+      <div class="${W(row, 'rent')}"><dt>${t('cmp_col_rent')}</dt><dd>${rentHtml}</dd></div>
+      <div class="${W(row, 'fare')}"><dt>${t('cmp_col_fare')}</dt><dd>${fareHtml}</dd></div>
+      <div class="${W(row, 'last')}"><dt>${t('cmp_col_last')}</dt><dd>${lastHtml}</dd></div>
     </dl>
-    <div class="cmp-acts"><button type="button" class="cmp-btn pri" data-show="${idx}">${t('cmp_show')}</button><button type="button" class="cmp-btn" data-rm="${idx}">${t('cmp_rm')}</button></div>
-  </article>`).join('') + `</div>`;
+    <div class="cmp-acts"><button type="button" class="cmp-btn" data-show="${idx}">${t('cmp_show')}</button><button type="button" class="cmp-rm" data-rm="${idx}">${t('cmp_rm')}</button></div>
+  </article>`; }).join('') + `</div>` + (Object.keys(win).length ? `<p class="note cmp-key"><span class="wk"></span>${t('cmp_win')}</p>` : '');
   return ctl + `<section class="pad" id="info" aria-live="polite">${desk}${mob}</section>`;
 }
 function drawSavedMap() {
@@ -1305,7 +1327,9 @@ function drawSavedMap() {
 function fitSaved() {
   if (!saved.length) return;
   const pts = saved.map(it => [it.la, it.lo]).concat([[-36.852, 174.769]]);
-  map.fitBounds(pts, { padding: [36, 36], maxZoom: 14 });
+  map.invalidateSize({ pan: false });   // the compare layout narrows the map; fit to its new size
+  const lg = innerWidth > 900 ? 190 : 36;   // keep pins clear of the legend in the bottom corner
+  map.fitBounds(pts, { paddingTopLeft: [36, 36], paddingBottomRight: [36, lg], maxZoom: 14 });
 }
 function showSavedOnMap(idx) {
   const it = saved[idx]; if (!it) return;
@@ -1680,22 +1704,22 @@ function rentHTML() {
       : s2.walkOnly ? `<p class="note">${t('a_walk_home')}</p>`
       : s2.best < Infinity ? `<p class="note">${t('a_no_home', dayN(st.day))} · ${t('late_risk')}</p>` : '';
     info = `<div class="rh"><p class="kick">${t('a_kick')} · ${t('beds', st.hh)}</p><button type="button" class="lnk" id="aclr">${t('clear')}</button></div><div class="ah"><h2>${esc(a.n)}</h2><div class="rh-acts">${starBtnHTML('saveArea', isSaved('area', a.id))}${cmpLnkHTML()}</div></div>${badges}` +
-      (r ? `<dl class="kpi"><div><dt>${t('a_rent')}</dt><dd>${t('wk', r[0])}${r[4] >= 2 ? `<span class="est">${t('est')}</span>` : ''}<small>${t('a_range', r[1], r[2])}${st.hh > 1 ? ' · ' + t('pp', Math.round(r[0] / st.hh)) : ''}</small>${fareSub}</dd></div>` : `<p class="note">${t('a_none')}</p><dl class="kpi">`) +
+      (r ? `<dl class="kpi"><div><dt>${t('a_rent')}</dt><dd>${r[4] >= 2 ? `<span class="apx">${t('approx')}</span>` : ''}${t('wk', r[0])}<small>${t('a_range', r[1], r[2])}${st.hh > 1 ? ' · ' + t('pp', Math.round(r[0] / st.hh)) : ''}</small>${fareSub}</dd></div>` : `<p class="note">${t('a_none')}</p><dl class="kpi">`) +
       `<div><dt>${t('a_lead')}</dt><dd>${s2.lead < Infinity ? t('lead_out', Math.max(1, Math.round(s2.lead))) : t('cant_most')}<small>${s2.best < Infinity ? t('a_lead_sub', Math.max(1, Math.round(s2.best)), Math.round(s2.share * 100)) : ''}</small></dd></div></dl>` +
       (!r && s2.fare != null ? `<p class="note">${s2.walkOnly ? t('fare_walk') : t('fare_wk', fmtMoney(s2.fare))}</p>` : '') +
       lastHomeLine +
       (r ? `<p class="note">${r[4] === 3 ? t('a_near', r[3]) : t('a_bonds', r[3], r[4] === 2)}</p>` : '') +
       (s2.best < Infinity ? `<button type="button" class="cta" id="ago">${t('a_go')}</button>` : '') +
-      (tm ? `<a class="cta2" href="${esc(tm)}" target="_blank" rel="noopener">${t('tm_btn')}</a><p class="note">${t('tm_ask')}</p>` : '');
+      (tm ? `<a class="cta2" href="${esc(tm)}" target="_blank" rel="noopener">${t('tm_btn')}</a><p class="note">${t('tm_ask')}</p><ul class="get">${t('tm_q').map(x => `<li>${x}</li>`).join('')}</ul>` : '');
   } else {
     info = `<h2>${t('match_h', ranked.length)}</h2><p class="note">${ranked.length ? t('match_d', st.budget, st.maxLead, st.rentSort === 'total') : t('match_none')}</p>` +
       (ranked.length ? `<div class="alts"><h3>${t('top')}</h3>` + ranked.slice(0, 12).map(([s2, i]) => { const r = s2.rent;
-        const subR = [st.hh > 1 ? t('pp', Math.round(r[0] / st.hh)) : '', s2.fare != null ? t('fare_short', fmtMoney(s2.fare)) : ''].filter(Boolean).join(' · ') || '&nbsp;';
-        return `<button type="button" class="arow" data-a="${i}"><span>${esc(RA[i].n)}<small>${t('lead_out', Math.max(1, Math.round(s2.lead)))}</small>${rowTags(s2)}</span><span class="n2">${t('wk', r[0])}${r[4] >= 2 ? `<span class="est">${t('est')}</span>` : ''}<small>${subR}</small></span><i style="background:var(--q${rentCls(r[0], br)})"></i></button>`; }).join('') + '</div>' : '') +
+        const subR = [st.hh > 1 ? t('pp', Math.round(r[0] / st.hh)) : '', s2.walkOnly ? t('walk_short') : s2.fare != null ? t('fare_short', fmtMoney(s2.fare)) : ''].filter(Boolean).join(' · ') || '&nbsp;';
+        return `<button type="button" class="arow" data-a="${i}"><i style="background:var(--q${rentCls(r[0], br)})"></i><span>${esc(RA[i].n)}<small>${t('lead_out', Math.max(1, Math.round(s2.lead)))}</small>${rowTags(s2)}</span><span class="n2">${r[4] >= 2 ? `<span class="apx">${t('approx')}</span>` : ''}${t('wk', r[0])}<small>${subR}</small></span></button>`; }).join('') + '</div>' : '') +
       (() => { const near = AS.map((s2, i) => [s2, i]).filter(([s2]) => s2.near).sort((a, b) => a[0].score - b[0].score).slice(0, 6); if (!near.length) return '';
         return `<div class="alts"><h3>${t('near_h')}</h3>` + near.map(([s2, i]) => { const r = s2.rent, over = [];
           if (r[0] > st.budget) over.push(t('over_rent', r[0] - st.budget)); if (s2.lead > st.maxLead) over.push(t('over_time', Math.round(s2.lead - st.maxLead)));
-          return `<button type="button" class="arow" data-a="${i}"><span>${esc(RA[i].n)}<small>${over.join(' · ')}</small>${rowTags(s2)}</span><span class="n2">${t('wk', r[0])}<small>${t('lead_out', Math.max(1, Math.round(s2.lead)))}${s2.fare != null ? ' · ' + t('fare_short', fmtMoney(s2.fare)) : ''}</small></span><i style="background:var(--q${rentCls(r[0], br)});opacity:.5"></i></button>`; }).join('') + '</div>'; })() +
+          return `<button type="button" class="arow" data-a="${i}"><i style="background:var(--q${rentCls(r[0], br)});opacity:.5"></i><span>${esc(RA[i].n)}<small>${over.join(' · ')}</small>${rowTags(s2)}</span><span class="n2">${r[4] >= 2 ? `<span class="apx">${t('approx')}</span>` : ''}${t('wk', r[0])}<small>${t('lead_out', Math.max(1, Math.round(s2.lead)))}${s2.walkOnly ? ' · ' + t('walk_short') : s2.fare != null ? ' · ' + t('fare_short', fmtMoney(s2.fare)) : ''}</small></span></button>`; }).join('') + '</div>'; })() +
       `<p class="note" style="margin-top:12px">${t('a_hint')}</p>`;
   }
   return ctl + `<section class="pad" id="info" aria-live="polite">${info}</section><div class="pad" style="padding-top:0"><p class="foot">${t('rent_note', RENT.from || '', RENT.period || '', (RENT.beds1 || []).length ? RENT.beds1[0] + ' – ' + RENT.beds1[RENT.beds1.length - 1] : '')}</p>${FARES ? `<p class="foot">${t('fare_note', esc(FARES.source || ''), esc(FARES.checked || ''), FARES.weekly_cap != null ? FARES.weekly_cap : 50)}</p>` : ''}</div>`;
