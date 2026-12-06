@@ -49,7 +49,7 @@
       "zh": "Grafton Campus",
       "en": "Grafton Campus"
     },
-    "publish": false,
+    "publish": true,
     "walk": {
       "bus": 600
     },
