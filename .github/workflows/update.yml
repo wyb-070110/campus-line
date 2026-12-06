@@ -63,7 +63,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add $(python build/campus.py paths) build/state.json
+          git add $(python build/campus.py paths) build/state.json index.html
           git diff --cached --quiet && { echo "no change to commit"; exit 0; }
           git commit -m "Update timetable data ($(date +%Y-%m-%d))"
           git push

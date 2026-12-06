@@ -8,6 +8,10 @@
 <meta property="og:title" content="校园线 Campus Line">
 <meta property="og:description" content="几点出门、末班几点、哪片房租住得起。现已支持 University of Auckland。">
 <meta property="og:image" content="https://wyb-070110.github.io/campus-line/assets/map-home-zh.jpg">
+<meta property="og:url" content="https://wyb-070110.github.io/campus-line/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <script>
   // Old links pointed at the map itself (…/#rent); send them on to /uoa/.
   (function () { var h = location.hash.slice(1); if (h && h !== 'main' && h !== 'next') location.replace('uoa/' + location.hash); })();
@@ -48,21 +52,21 @@
         <span class="name">AUT</span>
         <span class="where">City Campus</span>
         <span class="state" data-en="Being connected">正在接入</span>
-        <a class="quiet" href="https://github.com/wyb-070110/campus-line/issues/new?title=AUT%20%E6%8E%A5%E5%85%A5" data-en="I want this first">我想先用上</a>
+        <a class="quiet" href="https://github.com/wyb-070110/campus-line/issues/new?title=AUT%20%E6%8E%A5%E5%85%A5" data-en-href="https://github.com/wyb-070110/campus-line/issues/new?title=Add%20AUT" data-en="I want this first">我想先用上</a>
       </li>
       <li class="stop soon">
         <span class="stop-mark" aria-hidden="true"></span>
         <span class="name">Massey University</span>
         <span class="where">Auckland campus, Albany</span>
         <span class="state" data-en="Being connected">正在接入</span>
-        <a class="quiet" href="https://github.com/wyb-070110/campus-line/issues/new?title=Massey%20%E6%8E%A5%E5%85%A5" data-en="I want this first">我想先用上</a>
+        <a class="quiet" href="https://github.com/wyb-070110/campus-line/issues/new?title=Massey%20%E6%8E%A5%E5%85%A5" data-en-href="https://github.com/wyb-070110/campus-line/issues/new?title=Add%20Massey" data-en="I want this first">我想先用上</a>
       </li>
     </ol>
 
     <figure class="shot">
       <img src="assets/map-home-zh.jpg" data-en-src="assets/map-home-en.jpg" width="1600" height="1000" fetchpriority="high"
            alt="UoA 地图首页：左边是找路、查线路、按时间找、租房地图和对比收藏，右边是直达学校的公交、火车和渡轮线路" data-en-alt="The UoA map's home screen: trip planning, lines, search by time, rent map and saved places on the left, direct bus, train and ferry lines on the right">
-      <figcaption data-en="The UoA map today: 36 bus and 2 train lines reach City Campus with no transfer. Lines on the same road share a colour; frequent ones are drawn thicker.">现在的 UoA 地图：36 条公交、2 条火车线不用换乘就到 City Campus。同一条路上的线同色，高频线画得更粗。</figcaption>
+      <figcaption data-en="The UoA map today: every bus and train line that reaches City Campus with no transfer. Lines on the same road share a colour; frequent ones are drawn thicker.">现在的 UoA 地图：不用换乘就到 City Campus 的公交和火车线都在图上。同一条路上的线同色，高频线画得更粗。</figcaption>
     </figure>
   </section>
 
@@ -86,9 +90,9 @@
   <section class="container sec">
     <h2 data-en="Built from the timetable, every night">每晚按时刻表重算</h2>
     <div class="facts">
-      <div class="fact"><span class="figure num">36 + 2</span><p data-en="bus and train lines reach City Campus with no transfer">条公交和火车线，不用换乘就到 City Campus</p></div>
+      <div class="fact"><span class="figure num" data-stat="lines:uoa-city">36 + 2</span><p data-en="bus and train lines reach City Campus with no transfer">条公交和火车线，不用换乘就到 City Campus</p></div>
       <div class="fact"><span class="figure" data-en="Nightly">每晚</span><p data-en="rebuilt from Auckland Transport's latest timetable">按 Auckland Transport 最新时刻表自动更新</p></div>
-      <div class="fact"><span class="figure num">17</span><p data-en="student halls from UoA, AUT and UniLodge, linked to their sites">个学生宿舍：UoA、AUT、UniLodge，链接到官网</p></div>
+      <div class="fact"><span class="figure num" data-stat="halls">17</span><p data-en="student halls from UoA, AUT and UniLodge, linked to their sites">个学生宿舍：UoA、AUT、UniLodge，链接到官网</p></div>
       <div class="fact"><span class="figure num">$50</span><p data-en="weekly fare cap on a registered tertiary HOP card">每周车费封顶，注册学生 HOP 卡</p></div>
     </div>
   </section>
@@ -128,13 +132,15 @@
 
 <script>
 (function () {
-  var texts = document.querySelectorAll('[data-en]'), imgs = document.querySelectorAll('[data-en-src]'), arias = document.querySelectorAll('[data-en-aria]'), btn = document.getElementById('lang');
+  var texts = document.querySelectorAll('[data-en]'), imgs = document.querySelectorAll('[data-en-src]'), hrefs = document.querySelectorAll('[data-en-href]'), arias = document.querySelectorAll('[data-en-aria]'), btn = document.getElementById('lang');
   texts.forEach(function (e) { e.dataset.zh = e.textContent; });
+  hrefs.forEach(function (e) { e.dataset.zhHref = e.getAttribute('href'); });
   imgs.forEach(function (e) { e.dataset.zhSrc = e.getAttribute('src'); e.dataset.zhAlt = e.alt; });
   arias.forEach(function (e) { e.dataset.zhAria = e.getAttribute('aria-label'); });
   function set(l) {
     var en = l === 'en';
     texts.forEach(function (e) { e.textContent = en ? e.dataset.en : e.dataset.zh; });
+    hrefs.forEach(function (e) { e.href = en ? e.dataset.enHref : e.dataset.zhHref; });
     imgs.forEach(function (e) { e.src = en ? e.dataset.enSrc : e.dataset.zhSrc; e.alt = en ? e.dataset.enAlt : e.dataset.zhAlt; });
     arias.forEach(function (e) { e.setAttribute('aria-label', en ? e.dataset.enAria : e.dataset.zhAria); });
     document.documentElement.lang = en ? 'en' : 'zh-CN';

@@ -12,7 +12,7 @@ Usage:  python build/pipeline.py [--force] [--offline] [--campus <id>]
 
 Sets `changed=true|false` in $GITHUB_OUTPUT when run inside GitHub Actions.
 """
-import hashlib, json, os, shutil, subprocess, sys, urllib.request, zipfile
+import hashlib, json, os, re, shutil, subprocess, sys, urllib.request, zipfile
 from datetime import datetime
 from zoneinfo import ZoneInfo
 import campus
@@ -82,6 +82,26 @@ def sha256_file(path):
     return hashlib.sha256(open(path, "rb").read()).hexdigest() if os.path.exists(path) else ""
 
 
+def site_stats(bundles):
+    """Keep the product page's figures in step with the build: <span data-stat="lines:<campus id>"> and data-stat="halls"."""
+    p = os.path.join(ROOT, "index.html")
+    if not os.path.exists(p):
+        return
+    s = open(p, encoding="utf-8").read()
+    def lines(m):
+        b = bundles.get(m.group(2))
+        if not b:
+            return m.group(0)
+        ms = [r["m"] for r in json.load(open(b))["routes"]]
+        return f'{m.group(1)}{ms.count("bus")} + {ms.count("train")}{m.group(3)}'
+    t = re.sub(r'(<span [^>]*data-stat="lines:([\w-]+)"[^>]*>)[^<]*(</span>)', lines, s)
+    nh = len(json.load(open(os.path.join(HERE, "halls.json")))["halls"])
+    t = re.sub(r'(<span [^>]*data-stat="halls"[^>]*>)[^<]*(</span>)', lambda m: f"{m.group(1)}{nh}{m.group(2)}", t)
+    if t != s:
+        open(p, "w", encoding="utf-8").write(t)
+        print("index.html figures updated")
+
+
 def main():
     force, offline, cid = parse_args(sys.argv[1:])
     targets = [campus.get(cid)] if cid else campus.load_all(published_only=True)
@@ -94,6 +114,7 @@ def main():
     z = os.path.join(CACHE, "gtfs.zip")
     rent = os.path.join(CACHE, "rent.json")
     csha = sha256_file(campus.CONFIG_PATH)
+    tsha = sha256_file(os.path.join(HERE, "template.html"))   # a page change rebuilds too
 
     if offline:
         sha = sha256_file(z)
@@ -106,7 +127,8 @@ def main():
         run(os.path.join(HERE, "rent.py"), CACHE, rent)      # rents are published monthly
         rsha = sha256_file(rent)
         if (sha == state.get("sha256") and rsha == state.get("rent_sha256")
-                and csha == state.get("campuses_sha256") and fresh and not force and not cid):
+                and csha == state.get("campuses_sha256")
+                and tsha == state.get("template_sha256") and fresh and not force and not cid):
             print("timetable unchanged, nothing to do")
             output("changed", "false")
             return
@@ -127,6 +149,7 @@ def main():
         shutil.copy(os.path.join(HERE, "bus.geojson"), bus_cache)
 
     last_bundle = None
+    bundles = {}
     built_paths = []
     for c in targets:
         cdir = os.path.join(CACHE, c["id"])
@@ -148,10 +171,13 @@ def main():
             "FARES=" + fares, "HALLS=" + halls_json(), "STATIONS=" + stations,
             "CAMPUS=" + campus_json)
         last_bundle = bundle
+        bundles[c["id"]] = bundle
         built_paths.append(f"{c['path']}/index.html")
 
+    site_stats(bundles)
     days = json.load(open(last_bundle))["days"]
     json.dump({"sha256": sha, "rent_sha256": rsha, "campuses_sha256": csha,
+               "template_sha256": tsha,
                "weekday": days["w"], "days": days, "built": today().isoformat()},
               open(STATE, "w"), indent=2)
     print(", ".join(built_paths), "rebuilt for", days)
