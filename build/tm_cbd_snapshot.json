@@ -1,7 +1,7 @@
 {
  "checked": "2026-12-06",
  "source": "https://www.trademe.co.nz/a/property/residential/rent/auckland/auckland-city/city-centre/search",
- "note": "Asking rents ($/week) of listings in Trade Me's City Centre suburb on the date above, read by hand across all result pages (Trade Me blocks automated requests from build servers). 1- and 2-bedroom asking rents match the bond data; 3+ bedrooms run well above it, because CBD bond records for 3-bedroom apartments include student flats let room by room. For 3 bedrooms (29 listings, both result pages checked), listings are split into inner-city streets at or under $1400/wk (18 listings) and a waterfront / luxury group: waterfront and downtown towers (Pakenham St, 1 Hobson St, Quay St, Commerce St, 8 Albert St) plus any listing over $1400 (11 listings). Nothing is discarded; the groups are priced separately. Refresh by hand every few months; rent.py ignores this file once it is older than 180 days.",
+ "note": "Asking rents ($/week) of listings in Trade Me's City Centre suburb on the date above, read by hand across all result pages (Trade Me blocks automated requests from build servers). 1- and 2-bedroom asking rents match the bond data; 3+ bedrooms run well above it, because CBD bond records for 3-bedroom apartments include student flats let room by room. For 3 bedrooms (29 listings, both result pages checked), listings are split by street into inner-city streets (22 listings, no price cut) and waterfront / downtown towers on Pakenham St, 1 Hobson St, Quay St, Commerce St and 8 Albert St (7 listings). Refresh by hand every few months; rent.py ignores this file once it is older than 180 days.",
  "beds": {
   "1": {
    "n": 85,
@@ -37,16 +37,20 @@
     1150,
     1190,
     1200,
-    1250
+    1250,
+    1490,
+    1495,
+    1700,
+    2500
    ],
    "listings": [
     [
      750,
-     "5A/44 Liverpool Street"
+     "113/207 Federal Street"
     ],
     [
      750,
-     "113/207 Federal Street"
+     "5A/44 Liverpool Street"
     ],
     [
      780,
@@ -70,7 +74,7 @@
     ],
     [
      820,
-     "482N Queen Street"
+     "13/42 Saint Benedict's Street"
     ],
     [
      820,
@@ -78,7 +82,7 @@
     ],
     [
      820,
-     "13/42 Saint Benedict's Street"
+     "482N Queen Street"
     ],
     [
      840,
@@ -111,6 +115,22 @@
     [
      1250,
      "13A/100 Anzac Avenue"
+    ],
+    [
+     1490,
+     "13B/100 Anzac Avenue"
+    ],
+    [
+     1495,
+     "202/26 Poynton Terrace"
+    ],
+    [
+     1700,
+     "1208/9 Princes Street"
+    ],
+    [
+     2500,
+     "2304/171 Queen Street"
     ]
    ],
    "waterfront": {
@@ -119,13 +139,9 @@
      1250,
      1325,
      1400,
-     1490,
-     1495,
      1500,
      1600,
-     1700,
-     2000,
-     2500
+     2000
     ],
     "listings": [
      [
@@ -145,14 +161,6 @@
       "607/1 Hobson Street"
      ],
      [
-      1490,
-      "13B/100 Anzac Avenue"
-     ],
-     [
-      1495,
-      "202/26 Poynton Terrace"
-     ],
-     [
       1500,
       "72/145 Quay Street"
      ],
@@ -161,20 +169,11 @@
       "32XX/8 Albert Street"
      ],
      [
-      1700,
-      "1208/9 Princes Street"
-     ],
-     [
       2000,
       "3401/10 Commerce Street"
-     ],
-     [
-      2500,
-      "2304/171 Queen Street"
      ]
     ]
-   },
-   "luxury_over": 1400
+   }
   },
   "4": {
    "prices": [
