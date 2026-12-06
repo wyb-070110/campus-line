@@ -367,6 +367,7 @@ details.more summary{cursor:pointer;min-height:36px;display:flex;align-items:cen
   .lg{width:220px}
   .lg[open]{max-height:calc(52svh - 24px);overflow-y:auto}
   .leaflet-popup-content{width:min(260px, calc(100vw - 88px))!important}
+  .leaflet-popup-content{max-height:calc(52svh - 96px);overflow-y:auto;overscroll-behavior:contain}
   aside{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 }
 @media(max-width:420px){.seg{flex-wrap:wrap}.seg button{padding:0 4px;font-size:13px}}
@@ -571,8 +572,8 @@ zh: {
   mix_apt: p => `多是公寓（约 ${p}%）`, mix_house: '多是独立屋', mix_both: p => `公寓和独立屋都有（公寓约 ${p}%）`,
   tm_q_apt: ['房租包不包水费、网费', '车位是不是另外收费（市中心很常见）', '电是不是走楼里的内部电网（embedded network），能不能自己选电力公司'],
   a_hint: '点地图上任何一块区域，看房租和通勤；也可以直接点上面的列表。',
-  halls_h: '学生宿舍（每人每周）', h_walk: m => `走路 ${m} 分钟到校`, h_ride: m => `坐车约 ${m} 分钟到校`, h_far: '离 UoA 远，没有直达',
-  h_in: '在每人预算内', h_over: '超出每人预算', h_more: n => `再看 ${n} 个宿舍`, h_link: '去官网看', h_catered: '含餐', h_self: '自己做饭',
+  halls_h: '学生宿舍（每人每周）', h_walk: m => `走路 ${m} 分钟到校`, h_lib: (m, d) => `走到总图书馆约 ${m} 分钟（${d}）`, h_lib_off: x => `官网写：到总图书馆 ${x}`, h_ride: m => `坐车约 ${m} 分钟到校`, h_far: '离 UoA 远，没有直达',
+  h_in: '在每人预算内', h_over: '超出每人预算', h_in_all: '整套，在预算内', h_over_all: '整套，超出预算', h_more: n => `再看 ${n} 个宿舍`, h_link: '去官网看', h_catered: '含餐', h_self: '自己做饭',
   h_first: '主要给一年级', h_contract: c => `合同：${c}`, h_for: e => `可申请：${e}`, h_price: (a, b) => a === b || b == null ? `$${a}/周` : `$${a}–$${b}/周`, h_noprice: '价格见官网',
   h_note: d => `宿舍信息来自各宿舍官网（${d} 核对），价格每人每周、每年会调，申请条件和截止日期以官网为准。`, lg_hall: '学生宿舍（U 奥大 · A AUT · L UniLodge）',
   lg_rent: (n, b) => `每周房租，按你的预算 $${b} 分档（${n}）`, lg_out: '路上太久（超过通勤上限）', lg_near: '差一点（多 10% 以内的房租或 10 分钟以内）', lg_under: '← 预算内', lg_over: '超预算 →', cmp_rt: '房子类型', home_pm_cmp: '回家班次只收录 15:00 以后的，下课比这早的话按 15:00 算。', lg_nd: '没有足够数据 / 几乎没人租房', lg_sel: '你选中的区域',
@@ -684,8 +685,8 @@ en: {
   mix_apt: p => `Mostly apartments (about ${p}%)`, mix_house: 'Mostly houses', mix_both: p => `Apartments and houses (about ${p}% apartments)`,
   tm_q_apt: ['Does the rent include water or internet?', 'Is a car park included, or charged separately (common in the city centre)?', "Is power on the building's embedded network, or can you choose your own retailer?"],
   a_hint: 'Tap an area on the map for its rent and commute, or pick one from the list.',
-  halls_h: 'Student halls (per person per week)', h_walk: m => `${m} min walk to campus`, h_ride: m => `about ${m} min to campus by bus/train`, h_far: 'Far from UoA, no direct ride',
-  h_in: 'within your per-person budget', h_over: 'over your per-person budget', h_more: n => `${n} more halls`, h_link: 'Official page', h_catered: 'catered', h_self: 'self-catered',
+  halls_h: 'Student halls (per person per week)', h_walk: m => `${m} min walk to campus`, h_lib: (m, d) => `${m} min walk to the General Library (${d})`, h_lib_off: x => `Official page: ${x} to the General Library`, h_ride: m => `about ${m} min to campus by bus/train`, h_far: 'Far from UoA, no direct ride',
+  h_in: 'within your per-person budget', h_over: 'over your per-person budget', h_in_all: 'whole flat, within budget', h_over_all: 'whole flat, over budget', h_more: n => `${n} more halls`, h_link: 'Official page', h_catered: 'catered', h_self: 'self-catered',
   h_first: 'mainly first-year', h_contract: c => `Contract: ${c}`, h_for: e => `Open to: ${e}`, h_price: (a, b) => a === b || b == null ? `$${a}/wk` : `$${a}–$${b}/wk`, h_noprice: 'price on the official site',
   h_note: d => `Hall details from each hall's official site (checked ${d}); prices are per person per week, change every year, and applications and deadlines are as on the official site.`, lg_hall: 'Student halls (U UoA · A AUT · L UniLodge)',
   lg_rent: (n, b) => `Weekly rent against your $${b} budget · ${n}`, lg_out: 'Commute longer than your limit', lg_near: 'Almost (up to 10% over budget or 10 min over)', lg_under: '← within budget', lg_over: 'over budget →', cmp_rt: 'Type', home_pm_cmp: 'Trips home are only listed from 15:00; earlier class ends are treated as 15:00.', lg_nd: 'No data / almost no rentals', lg_sel: 'Selected area',
@@ -1828,8 +1829,20 @@ function hallEval() {
   if (hallCache.key !== key) hallCache = { key, ev: HALLS.halls.map(h => h.lat != null && h.lon != null ? evalPlace(h.lat, h.lon) : null) };
   return hallCache.ev;
 }
-const hallMins = ev => !ev ? Infinity : ev.walkOnly ? ev.doorMin : ev.doorMin != null ? ev.doorMin : Infinity;
-const hallTrip = ev => !ev || hallMins(ev) === Infinity ? t('h_far') : ev.walkOnly ? t('h_walk', ev.doorMin) : `${t('h_ride', ev.doorMin)}${ev.ri != null ? ' ' + badge(ev.ri) : ''}`;
+// halls: walking distance along streets to the General Library (Bldg 109), the yardstick UoA's own hall pages use;
+// halls too far to walk fall back to the bus/train time to campus
+const LIB = [-36.85165, 174.76935];
+let libD = null;
+function libWalk(h) {
+  if (!libD) { libD = new Float64Array(N).fill(Infinity); const s0 = snap(LIB[0], LIB[1]); if (s0) run([[EU[s0.e], s0.sd + s0.off], [EV[s0.e], s0.sd + EL[s0.e] - s0.off]], 4000, (n, c) => { libD[n] = c; }); }
+  const sn = snap(h.lat, h.lon); if (!sn) return Infinity;
+  return Math.min(libD[EU[sn.e]] + sn.off, libD[EV[sn.e]] + EL[sn.e] - sn.off) + sn.sd;
+}
+const hallM = h => libWalk(h);
+const hallMins = (ev, h) => { const m = h ? hallM(h) : Infinity; return m <= 2500 ? Math.ceil(m / st.v) : !ev ? Infinity : ev.doorMin != null ? ev.doorMin : Infinity; };
+const hallTrip = (ev, h) => { const m = h ? hallM(h) : Infinity;
+  if (m <= 2500) return t('h_lib', Math.ceil(m / st.v), m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km');
+  return !ev || ev.doorMin == null ? t('h_far') : `${t('h_ride', ev.doorMin)}${ev.ri != null ? ' ' + badge(ev.ri) : ''}`; };
 const hallTag = h => /^uoa|auckland/i.test(h.operator || '') ? 'U' : /^aut/i.test(h.operator || '') ? 'A' : /unilodge/i.test(h.operator || '') ? 'L' : '•';
 const hallPrice = h => h.price_min != null ? t('h_price', h.price_min, h.price_max) : t('h_noprice');
 const hallLayer = L.layerGroup();
@@ -1849,15 +1862,15 @@ function openHall(i) {
   const tags = [h.catered === true ? t('h_catered') : h.catered === false ? t('h_self') : '', h.first_year ? t('h_first') : ''].filter(Boolean);
   const html = `<div class="pc"><h4>${esc(h.name)}</h4><span class="id">${esc(h.operator || '')}${h.address ? ' · ' + esc(h.address) : ''}</span>
     <div class="r"><span class="big">${hallPrice(h)}</span><div><small>${esc(h.price_note || '')}${h.price_year ? ' · ' + esc(String(h.price_year)) : ''}</small></div></div>
-    <p class="pc-freq">${hallTrip(ev)}${tags.length ? '<br>' + tags.map(esc).join(' · ') : ''}${h.rooms ? '<br>' + esc(h.rooms) : ''}${h.contract ? '<br>' + esc(t('h_contract', h.contract)) : ''}${h.eligible ? '<br>' + esc(t('h_for', h.eligible)) : ''}</p>
+    <p class="pc-freq">${hallTrip(ev, h)}${h.lib_official ? '<br>' + esc(t('h_lib_off', h.lib_official)) : ''}${tags.length ? '<br>' + tags.map(esc).join(' · ') : ''}${h.rooms ? '<br>' + esc(h.rooms) : ''}${h.contract ? '<br>' + esc(t('h_contract', h.contract)) : ''}${h.eligible ? '<br>' + esc(t('h_for', h.eligible)) : ''}${h.notes ? '<br>' + esc(h.notes) : ''}</p>
     ${h.url ? `<div class="acts"><a class="cta2" style="margin:0" href="${esc(h.url)}" target="_blank" rel="noopener">${t('h_link')} ↗</a></div>` : ''}</div>`;
   L.popup({ maxWidth: 300, autoPanPaddingTopLeft: [16, 60], autoPanPaddingBottomRight: [60, 16], offset: [0, -8] }).setLatLng([h.lat, h.lon]).setContent(html).openOn(map);
 }
 function hallsHTML() {
   if (!HALLS.halls.length) return '';
   const ev = hallEval(), pp = st.budget / Math.max(1, st.hh);
-  const list = HALLS.halls.map((h, i) => [h, i, hallMins(ev[i])]).filter(([h]) => h.lat != null && h.lon != null).sort((a, b) => a[2] - b[2]);
-  const row = ([h, i, m]) => `<button type="button" class="arow hall" data-hall="${i}"><span class="hallpin sm">${hallTag(h)}</span><span>${esc(h.name)}<small>${esc(h.operator || '')} · ${hallTrip(ev[i]).replace(/<[^>]+>/g, '').trim()}</small></span><span class="n2">${hallPrice(h)}<small>${h.price_min == null ? '' : h.price_min <= pp ? t('h_in') : t('h_over')}</small></span></button>`;
+  const list = HALLS.halls.map((h, i) => [h, i, hallMins(ev[i], h)]).filter(([h]) => h.lat != null && h.lon != null).sort((a, b) => a[2] - b[2]);
+  const row = ([h, i, m]) => `<button type="button" class="arow hall" data-hall="${i}"><span class="hallpin sm">${hallTag(h)}</span><span>${esc(h.name)}<small>${esc(h.operator || '')} · ${hallTrip(ev[i], h).replace(/<[^>]+>/g, '').trim()}</small></span><span class="n2">${hallPrice(h)}<small>${h.price_min == null ? '' : h.whole_unit ? (h.price_min <= st.budget ? t('h_in_all') : t('h_over_all')) : h.price_min <= pp ? t('h_in') : t('h_over')}</small></span></button>`;
   const head = list.slice(0, 6).map(row).join(''), rest = list.slice(6);
   return `<div class="alts"><h3>${t('halls_h')}</h3>${head}${rest.length ? `<details class="more"><summary>${t('h_more', rest.length)}</summary>${rest.map(row).join('')}</details>` : ''}<p class="note">${t('h_note', esc(HALLS.checked || ''))}</p></div>`;
 }
@@ -1931,7 +1944,8 @@ function rentHTML() {
   return ctl + `<section class="pad" id="info" aria-live="polite">${info}</section><div class="pad" style="padding-top:0"><p class="foot">${t('rent_short')}</p><details class="foot more"><summary>${t('rent_more')}</summary>${t('rent_note', RENT.from || '', RENT.period || '', (RENT.beds1 || []).length ? RENT.beds1[0] + ' – ' + RENT.beds1[RENT.beds1.length - 1] : '')}</details>${FARES ? `<p class="foot">${t('fare_note', esc(FARES.source || ''), esc(FARES.checked || ''), FARES.weekly_cap != null ? FARES.weekly_cap : 50)}</p>` : ''}</div>`;
 }
 function bindRent() {
-  document.querySelectorAll('[data-hall]').forEach(b => b.onclick = () => { const h = HALLS.halls[+b.dataset.hall]; map.setView([h.lat, h.lon], Math.max(map.getZoom(), 15)); openHall(+b.dataset.hall); if (innerWidth <= 900) requestAnimationFrame(() => scrollTo({ top: 0, behavior: 'smooth' })); });
+  // hall rows: move without animation, the card's auto-pan needs a map at rest
+  document.querySelectorAll('[data-hall]').forEach(b => b.onclick = () => { const h = HALLS.halls[+b.dataset.hall]; map.setView([h.lat, h.lon], Math.max(map.getZoom(), 15), { animate: false }); openHall(+b.dataset.hall); if (innerWidth <= 900) requestAnimationFrame(() => scrollTo({ top: 0, behavior: 'smooth' })); });
   document.querySelectorAll('[data-hh]').forEach(b => b.onclick = () => { const was = st.hh; st.hh = +b.dataset.hh; if (st.budget === BUDGET0[was]) st.budget = BUDGET0[st.hh]; refresh(); });   // keep a budget the user typed
   document.querySelectorAll('[data-rt]').forEach(b => b.onclick = () => { st.rtype = b.dataset.rt; refresh(); });
   document.querySelectorAll('[data-rs]').forEach(b => b.onclick = () => { st.rentSort = b.dataset.rs; refresh(); });
