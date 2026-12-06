@@ -227,6 +227,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .hrow{display:grid;grid-template-columns:48px auto minmax(0,1fr);align-items:start;column-gap:10px;border-top:1px solid var(--rule);padding:9px 2px;font-size:14px;line-height:1.4}
 .hrow time{font-weight:800;font-variant-numeric:tabular-nums;text-align:right;line-height:20px}
 .hrow .nm{overflow-wrap:anywhere}
+.hrow.o{grid-template-columns:auto minmax(0,1fr)}
+.hrow.o .rn{margin-top:1px}
 .hrow .nm i{font-style:normal;color:var(--soft);font-size:12px;display:block;margin-top:2px}
 .badges{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
 .badges .est,.arow .tags2 .est{margin-left:0}
@@ -539,7 +541,8 @@ zh: {
   rsort: '排序', rs_rent: '房租', rs_total: '房租+车费',
   fq_only: '只看 5 分钟内有高频线路的区域', fq_badge: '高频线路 5 分钟内',
   late_risk: '晚上 10 点后没车回',
-  a_last_home: h => `最晚 <b>${h}</b> 还能坐车回来`, a_walk_home: '离校很近，步行就能回家', a_no_home: d => `${d}没有从学校直达回家的车`,
+  a_last_home: h => `最晚 <b>${h}</b> 还能坐车回来`, a_walk_home: '离校很近，步行就能回家',
+  out_h: '从这里坐车能去哪（城区以外）', out_to: d => /环线/.test(d) ? d : `去 ${d}`, out_loop: n => `${n} 环线`, a_lead_walk: b => `近的地方走 ${b} 分钟`, out_sub: (hw, wm) => `${hw} · 走 ${wm} 分钟到站`, out_none: '附近没有开往城区以外的直达线路。', out_note: '这些线路在附近都有站；往外走的车一般在马路对面那一侧上。', a_no_home: d => `${d}没有从学校直达回家的车`,
   a_fare: v => `每人车费约 ${v}/周`, a_fare_walk: '走路上学，不花车费', fare_short: v => `车费 ${v}`,
   fare_wk: v => `每周车费约 ${v}（学生 HOP 卡）`, fare_walk: '走路上学，不花车费',
   fare_note: (u, d, cap) => `车费按已注册大学生优惠的 AT HOP 卡、每周 5 个工作日往返（10 次，周封顶 $${cap}）估算。数据来源：<a href="${u}" target="_blank" rel="noopener">Auckland Transport 票价表</a>（${d} 核对）。`,
@@ -641,7 +644,8 @@ en: {
   rsort: 'Rank by', rs_rent: 'Rent', rs_total: 'Rent + fare',
   fq_only: 'Only areas with a frequent line within 5 min', fq_badge: 'Frequent line ≤ 5 min',
   late_risk: 'No ride home after 10pm',
-  a_last_home: h => `Last ride home <b>${h}</b>`, a_walk_home: 'Close to campus: you can walk home any time', a_no_home: d => `No direct ride home on a ${d}`,
+  a_last_home: h => `Last ride home <b>${h}</b>`, a_walk_home: 'Close to campus: you can walk home any time',
+  out_h: 'Where you can ride to from here (beyond the city)', out_to: d => / loop$/.test(d) ? d : `to ${d}`, out_loop: n => `${n} loop`, a_lead_walk: b => `${b} min walk from the closest streets`, out_sub: (hw, wm) => `${hw} · ${wm} min walk to the stop`, out_none: 'No direct lines from nearby to places beyond the city.', out_note: 'All of these stop nearby; going out of town, board on the other side of the road.', a_no_home: d => `No direct ride home on a ${d}`,
   a_fare: v => `+ ${v}/wk fare each`, a_fare_walk: 'Walk to campus, no fares', fare_short: v => `+ ${v} fare`,
   fare_wk: v => `Weekly fare about ${v} (tertiary AT HOP card)`, fare_walk: 'Walk to campus, no fares',
   fare_note: (u, d, cap) => `Fares assume a registered tertiary AT HOP card, 5 weekdays return (10 trips, capped at $${cap}/week). Source: <a href="${u}" target="_blank" rel="noopener">Auckland Transport fares</a> (checked ${d}).`,
@@ -1397,6 +1401,34 @@ function stopTableHTML(si) {
     rows.map(([r, l, ds]) => `<tr><td>${badge(r.ri, 'button')}</td>` + (l ? `<td class="n"><b>${fmtT(l.dep)}</b></td><td class="n">${fmtT(l.campus)}</td>` : `<td class="n" colspan="2">${t('too_late')}</td>`) +
       `<td class="n">${ds ? fmtT(ds.first) + '<br>' + fmtT(ds.last) : '–'}</td><td class="n">${ds ? hwTxt(ds.peak) : '–'}</td></tr>`).join('') + `</tbody></table></div>`;
 }
+// walk-zone places don't need a bus to campus; show where the nearby lines go instead
+const CITYEND = /^(City Centre|City|Britomart|Civic Centre|Mayoral Dr|Wynyard Quarter|Karangahape Rd|Auckland Universit(y|ies)|University of Auckland)\b/i;
+function outLines(la, lo) {
+  const near = new Map();
+  S.forEach(s => {
+    const d = Math.hypot((s.p[0] - la) * KY, (s.p[1] - lo) * KX) * 1.25;     // street detour over a straight line
+    if (d > 7 * st.v) return;
+    for (const r of s.E) if (!near.has(r.ri) || d < near.get(r.ri)) near.set(r.ri, d);
+  });
+  const out = [];
+  for (const [ri, d] of near) {
+    const r = R[ri], n = rname(r);
+    let dest;
+    if (r.m === 'train') dest = n.a.replace(/^[^：:]*[：:]\s*/, '');
+    else if (r.sec === 'link' && !/ → /.test(n.a)) dest = t('out_loop', n.a.replace(/\s*(Anti ?clockwise|Clockwise).*$/i, ''));
+    else { const [a, b] = n.a.split(' → '); dest = b === undefined ? n.a : CITYEND.test(a) ? b : CITYEND.test(b) ? a : `${a} / ${b}`; }   // through the city: both ends
+    if (CITYEND.test(dest)) continue;                       // a city-to-city line (City Link) is not "beyond the city"
+    const x = routeStats(ri, 'w').s;
+    out.push({ ri, dest, hw: x ? x.peak : null, wm: Math.max(1, Math.ceil(d / st.v)), key: x && x.peak && x.peak.med ? x.peak.med : 99 });
+  }
+  return out.sort((a, b) => a.key - b.key || a.wm - b.wm).slice(0, 8);
+}
+function outHTML(la, lo) {
+  const L_ = outLines(la, lo);
+  return `<div class="hsec"><h3 class="h3">${t('out_h')}</h3>` + (L_.length
+    ? L_.map(o => `<div class="hrow o">${badge(o.ri, 'button')}<span class="nm">${esc(t('out_to', o.dest))}<i>${t('out_sub', t('peak_short', hwTxt(o.hw)), o.wm)}</i></span></div>`).join('') + `<p class="note">${t('out_note')}</p>`
+    : `<p class="note">${t('out_none')}</p>`) + `</div>`;
+}
 function resultHTML() {
   const T = target();
   if (st.stop != null) return stopTableHTML(st.stop);
@@ -1409,7 +1441,7 @@ function resultHTML() {
     return head + `<div class="board"><span class="tbig">${fmtT(out)}</span><span class="meta">${t('walk_meta')}</span></div>
       <ol class="tl"><li class="ev"><time>${fmtT(out)}</time><span class="mk"></span><div>${t('out')}</div></li>
       <li class="leg walk"><span></span><span class="mk"></span><div>${t('walk_leg', wm, km(p.walk.m))}</div></li>
-      <li class="ev end"><time>${fmtT(out + wm)}</time><span class="mk"></span><div>${t('arrive', st.buf)}</div></li></ol><p class="note">${t('walk_note')}</p><p class="note">${t('fare_walk')}</p>`;
+      <li class="ev end"><time>${fmtT(out + wm)}</time><span class="mk"></span><div>${t('arrive', st.buf)}</div></li></ol><p class="note">${t('walk_note')}</p><p class="note">${t('fare_walk')}</p>` + outHTML(p.la, p.lo);
   }
   if (p.zone) return head + `<h2>${t('zone_h', p.zone.k)}</h2><p class="note">${t('zone_note', p.zone.name ? esc(p.zone.name) : '')}</p>`;
   if (p.none || !p.opts.length) return head + `<h2>${t('none_h')}</h2><p class="note">${t('none_note', Math.round(MAXW / st.v), dayN(st.day), fmtT(T))}</p>`;
@@ -1679,8 +1711,9 @@ function rentScore() {
     const lh = homeLast[bn] > -Infinity ? homeLast[bn] : null;
     const lateRisk = !walkOnly && ls[0][0] < Infinity && (lh == null || lh < 1320);
     const freqNear = !!freqNode[bn];
-    const ok = !!rent && rent[0] <= st.budget && lead <= st.maxLead && (!st.freqOnly || freqNear);
-    const near = !ok && !!rent && rent[0] <= st.budget * 1.1 && lead <= st.maxLead + 10 && (!st.freqOnly || freqNear);
+    const fqOK = !st.freqOnly || freqNear || walkOnly;
+    const ok = !!rent && rent[0] <= st.budget && lead <= st.maxLead && fqOK;
+    const near = !ok && !!rent && rent[0] <= st.budget * 1.1 && lead <= st.maxLead + 10 && fqOK;
     const cost = rent ? (st.rentSort === 'total' && fare != null ? rent[0] + fare * st.hh : rent[0]) : 0;
     return { lead, best: ls[0][0], bestNode: bn, share: cov / ls.length, rent, ok, near, fare, walkOnly, lastHome: lh, lateRisk, freqNear, score: rent ? cost / st.budget + (lead < Infinity ? lead / st.maxLead : 9) : 99 };
   });
@@ -1715,7 +1748,7 @@ function rentStyle() {
     else {
       // colour always shows the rent step (as in the legend); only a commute that is too long (or fails the
       // frequent-line filter) fades an area. Over budget but reachable keeps its red, a little lighter.
-      const reach = s2.lead <= st.maxLead && (!st.freqOnly || s2.freqNear);
+      const reach = s2.lead <= st.maxLead && (!st.freqOnly || s2.freqNear || s2.walkOnly);
       p.setStyle({ fillColor: RC['q' + rentCls(r[0], br)], fillOpacity: !reach ? .1 : s2.ok ? .72 : .5, color: sel ? C.mag : s2.ok ? C.ink : C.soft, opacity: sel ? 1 : s2.ok ? .55 : s2.near ? .6 : reach ? .3 : .2, weight: sel ? 3 : s2.ok ? 1 : s2.near ? .9 : .6, dashArray: s2.near && !sel ? '3 3' : null });
     }
     if (sel) p.bringToFront();
@@ -1739,22 +1772,24 @@ function rentHTML() {
     <div class="f"><span class="l">${t('rsort')}</span><div class="seg" role="group">${['rent', 'total'].map(k => `<button type="button" data-rs="${k}" aria-pressed="${st.rentSort === k}">${t('rs_' + k)}</button>`).join('')}</div></div>
     <label class="zt" style="margin-top:4px"><input type="checkbox" id="fqOnly"${st.freqOnly ? ' checked' : ''}><span>${t('fq_only')}</span></label>
     <div style="margin-top:8px">${sumHTML()}</div></div>`;
-  const rowTags = s2 => (s2.freqNear || s2.lateRisk) ? `<span class="tags2">${s2.freqNear ? `<span class="est fq">${t('fq_badge')}</span>` : ''}${s2.lateRisk ? `<span class="est warn">${t('late_risk')}</span>` : ''}</span>` : '';
+  const rowTags = s2 => ((s2.freqNear && !s2.walkOnly) || s2.lateRisk) ? `<span class="tags2">${s2.freqNear && !s2.walkOnly ? `<span class="est fq">${t('fq_badge')}</span>` : ''}${s2.lateRisk ? `<span class="est warn">${t('late_risk')}</span>` : ''}</span>` : '';
   let info;
   if (st.area != null) {
     const a = RA[st.area], r = rentOf(st.area), s2 = AS[st.area] || {}, tm = tmURL(a);
     const ap = a.ap, mix = ap == null || a.nr ? '' : ap >= .6 ? t('mix_apt', Math.round(ap * 100)) : ap <= .15 ? t('mix_house') : t('mix_both', Math.round(ap * 100));
-    const badges = (s2.freqNear || s2.lateRisk || mix) ? `<div class="badges">${mix ? `<span class="est">${mix}</span>` : ''}${s2.freqNear ? `<span class="est fq">${t('fq_badge')}</span>` : ''}${s2.lateRisk ? `<span class="est warn">${t('late_risk')}</span>` : ''}</div>` : '';
+    const fqB = s2.freqNear && !s2.walkOnly;
+    const badges = (fqB || s2.lateRisk || mix) ? `<div class="badges">${mix ? `<span class="est">${mix}</span>` : ''}${fqB ? `<span class="est fq">${t('fq_badge')}</span>` : ''}${s2.lateRisk ? `<span class="est warn">${t('late_risk')}</span>` : ''}</div>` : '';
     const fareSub = s2.fare != null ? `<small>${s2.walkOnly ? t('a_fare_walk') : t('a_fare', fmtMoney(s2.fare))}</small>` : '';
-    const lastHomeLine = s2.lastHome != null ? `<p class="note">${t('a_last_home', fmtT(s2.lastHome))}${s2.lateRisk ? ' · ' + t('late_risk') : ''}</p>`
-      : s2.walkOnly ? `<p class="note">${t('a_walk_home')}</p>`
+    const lastHomeLine = s2.walkOnly ? `<p class="note">${t('a_walk_home')}</p>`
+      : s2.lastHome != null ? `<p class="note">${t('a_last_home', fmtT(s2.lastHome))}${s2.lateRisk ? ' · ' + t('late_risk') : ''}</p>`
       : s2.best < Infinity ? `<p class="note">${t('a_no_home', dayN(st.day))} · ${t('late_risk')}</p>` : '';
     info = `<div class="rh"><p class="kick">${t('a_kick')} · ${t('beds', st.hh)}</p><button type="button" class="lnk" id="aclr">${t('clear')}</button></div><div class="ah"><h2>${esc(a.n)}</h2><div class="rh-acts">${starBtnHTML('saveArea', isSaved('area', a.id))}${cmpLnkHTML()}</div></div>${badges}` +
       (a.nr ? `<p class="note">${t('a_nr')}</p><dl class="kpi">` : r ? `<dl class="kpi"><div><dt>${t('a_rent')}</dt><dd>${r[4] >= 2 ? `<span class="apx">${t('approx')}</span>` : ''}${t('wk', r[0])}<small>${t('a_range', r[1], r[2])}${st.hh > 1 ? ' · ' + t('pp', Math.round(r[0] / st.hh)) : ''}</small>${fareSub}</dd></div>` : `<p class="note">${t('a_none')}</p><dl class="kpi">`) +
-      `<div><dt>${t('a_lead')}</dt><dd>${s2.lead < Infinity ? t('lead_out', Math.max(1, Math.round(s2.lead))) : t('cant_most')}<small>${s2.best < Infinity ? t('a_lead_sub', Math.max(1, Math.round(s2.best)), Math.round(s2.share * 100)) : ''}</small></dd></div></dl>` +
+      `<div><dt>${t('a_lead')}</dt><dd>${s2.lead < Infinity ? t('lead_out', Math.max(1, Math.round(s2.lead))) : t('cant_most')}<small>${s2.best < Infinity ? (s2.walkOnly ? t('a_lead_walk', Math.max(1, Math.round(s2.best))) : t('a_lead_sub', Math.max(1, Math.round(s2.best)), Math.round(s2.share * 100))) : ''}</small></dd></div></dl>` +
       (!r && s2.fare != null ? `<p class="note">${s2.walkOnly ? t('fare_walk') : t('fare_wk', fmtMoney(s2.fare))}</p>` : '') +
       lastHomeLine +
       (r ? `<p class="note">${r[4] === 4 && RENT.tm_cbd && RENT.tm_cbd.beds[String(Math.min(st.hh, 5))] ? (x => t('a_tm', RENT.tm_cbd.checked, x.n, x.min, x.p25, x.med))(RENT.tm_cbd.beds[String(Math.min(st.hh, 5))]) : r[4] === 5 ? t('a_prev', r[3]) : r[4] === 3 ? t('a_near', r[3]) : t('a_bonds', r[3], r[4] === 2)}</p>` : '') +
+      (s2.walkOnly && s2.bestNode != null ? outHTML(nla[s2.bestNode], nlo[s2.bestNode]) : '') +
       (s2.best < Infinity ? `<button type="button" class="cta" id="ago">${t('a_go')}</button>` : '') +
       (tm && !a.nr ? `<a class="cta2" href="${esc(tm)}" target="_blank" rel="noopener">${t('tm_btn')}</a><p class="note">${t('tm_ask')}</p><ul class="get">${t(ap != null && ap >= .5 ? 'tm_q_apt' : 'tm_q').map(x => `<li>${x}</li>`).join('')}</ul>` : '');
   } else {
