@@ -3,7 +3,7 @@
 Usage:  python build/pipeline.py [--force] [--offline] [--campus <id>]
 
 1. Download AT's GTFS feed (skipped with --offline).
-2. Stop if it is the same feed, rents and campuses.json as last time and the sample weekday
+2. Stop if it is the same feed, rents, campuses.json and shuttles.json as last time and the sample weekday
    has not passed (state kept in build/state.json), unless --force, --offline, or --campus.
 3. Make sure the OpenStreetMap extracts exist in .cache/ (streets, campus, coastline,
    land use). If not, download the New Zealand extract and rebuild them (needs pyosmium).
@@ -134,7 +134,7 @@ def site_stats(bundles):
     ids = {c["id"] for c in campus.load_all(published_only=True)}
     stats = {"campuses": len(ids), "halls": len(json.load(open(os.path.join(HERE, "halls.json")))["halls"])}
     if ids <= set(bundles):
-        ms = [m for m, _ in {(r["m"], r["n"]) for i in ids for r in json.load(open(bundles[i]))["routes"]}]
+        ms = [m for m, _ in {(r["m"], r["n"]) for i in ids for r in json.load(open(bundles[i]))["routes"] if not r.get("sh")}]
         stats["lines:all"] = f'{ms.count("bus")} + {ms.count("train")}'
     t = s
     for k, v in stats.items():
@@ -156,6 +156,7 @@ def main():
     z = os.path.join(CACHE, "gtfs.zip")
     rent = os.path.join(CACHE, "rent.json")
     csha = sha256_file(campus.CONFIG_PATH)
+    ssha = sha256_file(os.path.join(HERE, "shuttles.json"))
     tsha = sha256_file(os.path.join(HERE, "template.html"))   # a page change rebuilds too
 
     if offline:
@@ -169,7 +170,7 @@ def main():
         run(os.path.join(HERE, "rent.py"), CACHE, rent)      # rents are published monthly
         rsha = sha256_file(rent)
         if (sha == state.get("sha256") and rsha == state.get("rent_sha256")
-                and csha == state.get("campuses_sha256")
+                and csha == state.get("campuses_sha256") and ssha == state.get("shuttles_sha256")
                 and tsha == state.get("template_sha256") and fresh and not force and not cid):
             print("timetable unchanged, nothing to do")
             output("changed", "false")
@@ -227,7 +228,7 @@ def main():
     site_stats(bundles)
     prune_data({os.path.join(ROOT, x["path"], "index.html") for x in campus.load_all(published_only=True) + targets})
     days = json.load(open(last_bundle))["days"]
-    json.dump({"sha256": sha, "rent_sha256": rsha, "campuses_sha256": csha,
+    json.dump({"sha256": sha, "rent_sha256": rsha, "campuses_sha256": csha, "shuttles_sha256": ssha,
                "template_sha256": tsha,
                "weekday": days["w"], "days": days, "built": today().isoformat()},
               open(STATE, "w"), indent=2)

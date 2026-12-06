@@ -25,6 +25,10 @@ FARES = {
     "private": {"MEX": {"single": 19.5, "weekly": 140.0, "operator": "Mahu City Express",
                         "source": "https://www.mahucityexpress.co.nz/luxury-commuting/#fares"}},
 }
+# university shuttles: own tickets too
+for x in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "shuttles.json"), encoding="utf-8"))["shuttles"]:
+    if CAMPUS["id"] in x["campuses"]:
+        FARES["private"][x["n"]] = {**x["fare"], "operator": x["operator"], "source": x["source"], "year": x["year"]}
 # which zones touch which (a bus or train to the City zone passes through neighbours in turn)
 ADJ = {
     "City": ["Isthmus", "Lower North Shore", "Waiheke"],

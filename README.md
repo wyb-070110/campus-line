@@ -31,7 +31,7 @@ pip install osmium==4.3.2
 python build/pipeline.py --force
 ```
 
-`build/` holds the scripts, the page template (`template.html`), the campus list (`campuses.json`) and the BusService route shapes (`bus.geojson`).
+`build/` holds the scripts, the page template (`template.html`), the campus list (`campuses.json`), the AUT shuttle's stops and times (`shuttles.json`, updated by hand) and the BusService route shapes (`bus.geojson`).
 
 ## Adding a campus
 

@@ -72,6 +72,19 @@ for tid, rid, sid, hs, shp in alltrips:
         trips[tid] = (routes[rid], hs, shp, days)
 print("trips", len(trips))
 
+# university shuttles (shuttles.json): not in AT's feed, so their stops and weekday trips are added by hand
+SHUTTLES = [x for x in json.load(open(os.path.join(_here, "shuttles.json"), encoding="utf-8"))["shuttles"] if CAMPUS["id"] in x["campuses"]]
+tt = defaultdict(list)   # trip -> [(sequence, stop, arrival s, departure s, pickup type, drop-off type)]
+for x in SHUTTLES:
+    for code, q in x["stops"].items():
+        stops[code] = {"stop_lat": q["p"][0], "stop_lon": q["p"][1], "stop_code": code, "stop_name": q["name"]}
+    for leg in x["weekday"]:
+        for t_ in leg["trips"]:
+            dep, arr = [int(h) * 3600 + int(m) * 60 for h, m in (c.split(":") for c in t_.split("-"))]
+            tid = f'{x["n"]} {leg["from"]} {t_}'
+            trips[tid] = ((x["n"], "bus", ""), leg["head"], "", ["w"])
+            tt[tid] = [(1, leg["from"], dep, dep, "0", "1"), (2, leg["to"], arr, arr, "1", "0")]
+
 # alighting stops near campus: edge = walk to the campus edge (decides what counts as direct),
 # uoa = the walk shown and timed (to the campus door when the campus sets door_walk, else the edge)
 uoa, edge = {}, {}
@@ -100,7 +113,6 @@ def secs(t):
     h, m, s = t.split(":"); return int(h) * 3600 + int(m) * 60 + int(s)
 
 
-tt = defaultdict(list)
 for r in csv.DictReader(open(f"{G}/stop_times.txt", encoding="utf-8-sig")):
     if r["trip_id"] in trips:
         tt[r["trip_id"]].append((int(r["stop_sequence"]), r["stop_id"], secs(r["arrival_time"]), secs(r["departure_time"]), r["pickup_type"], r["drop_off_type"]))
@@ -253,6 +265,10 @@ for r in csv.DictReader(open(f"{G}/shapes.txt", encoding="utf-8-sig")):
 ROUTES = []
 for k in rkeys:
     rn, mode, col = k
+    sh = next((x for x in SHUTTLES if x["n"] == rn), None)
+    if sh:   # no published route: a straight line between the stops, drawn dashed
+        ROUTES.append({"n": rn, "m": mode, "c": "", "sh": 1, "head": [h for h, _ in heads[rn].most_common(4)], "lines": [[q["p"] for q in sh["stops"].values()]]})
+        continue
     if mode in ("train", "ferry") or not RL.get(rn):
         lines = [[[round(p[0], 5), round(p[1], 5)] for p in dp([(a, b) for _, a, b in sorted(shp[s])], 6)] for s, _ in shapes[rn].most_common(6) if s in shp]
     else:

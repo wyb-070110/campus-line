@@ -1,0 +1,25 @@
+{
+  "_": "University shuttles that are not in AT's feed. Times are typed in from the operator's timetable (semester trips only); check them when a new year's timetable comes out. Stop positions: OpenStreetMap (South: the mapped 'AUT Shuttle' stop; City: the footpath outside WU Building).",
+  "shuttles": [
+    {
+      "n": "Shuttle",
+      "operator": "AUT",
+      "campuses": ["aut-city", "aut-south"],
+      "year": 2026,
+      "checked": "2026-12-07",
+      "source": "https://www.aut.ac.nz/student-life/around-campus/getting-around-aut/shuttle-buses",
+      "timetable": "https://www.aut.ac.nz/__data/assets/pdf_file/0004/635971/2026-09-Shuttle-Bus-timetable-Jan-2026.pdf",
+      "fare": {"single": 5.0, "weekly": 50.0},
+      "stops": {
+        "AUT-City": {"name": "AUT Shuttle, Wakefield Street (WU Building)", "p": [-36.8538, 174.7651]},
+        "AUT-South": {"name": "AUT Shuttle, South Campus (Carpark 6)", "p": [-36.98614, 174.88135]}
+      },
+      "weekday": [
+        {"from": "AUT-City", "to": "AUT-South", "head": "AUT City Campus To AUT South Campus",
+         "trips": ["7:00-7:45", "8:15-9:00", "9:00-9:30", "9:30-10:00", "10:30-11:00", "11:30-12:00", "12:30-13:00", "13:30-14:00", "14:30-15:00", "15:15-15:45", "16:30-17:15", "17:15-18:00", "18:30-19:00"]},
+        {"from": "AUT-South", "to": "AUT-City", "head": "AUT South Campus To AUT City Campus",
+         "trips": ["7:00-7:45", "8:00-8:45", "8:30-9:15", "9:00-9:30", "10:00-10:30", "11:00-11:30", "12:00-12:30", "13:00-13:30", "14:00-14:30", "15:00-15:30", "16:00-16:45", "17:15-18:00"]}
+      ]
+    }
+  ]
+}
