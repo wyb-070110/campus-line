@@ -87,7 +87,7 @@ for x in SHUTTLES:
 
 # alighting stops near campus: edge = walk to the campus edge (decides what counts as direct),
 # uoa = the walk shown and timed (to the campus door when the campus sets door_walk, else the edge)
-uoa, edge = {}, {}
+uoa, uoa_out, edge = {}, {}, {}
 centre = tuple(CAMPUS["centre"])
 stop_radius = CAMPUS["stop_radius"]
 for sid, s in stops.items():
@@ -99,8 +99,9 @@ for sid, s in stops.items():
             if w <= MAX_CAMPUS_WALK:
                 edge[sid] = w
                 uoa[sid] = dist_at(ddoor, sn) if ddoor else w
+                uoa_out[sid] = dist_at(ddoor_out, sn) if ddoor_out else w
                 if uoa[sid] > 4000:
-                    del uoa[sid], edge[sid]
+                    del uoa[sid], uoa_out[sid], edge[sid]
 uoa_ids = sorted(uoa)
 uidx = {s: i for i, s in enumerate(uoa_ids)}
 
@@ -178,7 +179,7 @@ for tid, seq in tt.items():
     for _, sid, arr, dep, pu, do in seq:
         if near_campus(sid, mode):
             if pu != "1":   # the stop that lets you leave class latest; on a tie, the shorter walk
-                c = (dep - uoa[sid] / WALK_SPEED * 60, -uoa[sid], dep, sid)
+                c = (dep - uoa_out[sid] / WALK_SPEED * 60, -uoa_out[sid], dep, sid)
                 if board is None or c > board:
                     board = c
             continue
@@ -236,9 +237,10 @@ def dp(pts, tol=2.0):
 
 
 Q = 1e5
-nlat, nlon = [], []; pl = pn = 0
+nlat, nlon, nz = [], [], []; pl = pn = pz = 0
 for n in keep_n:
-    a, b = round(NODES[n][0] * Q), round(NODES[n][1] * Q); nlat.append(a - pl); nlon.append(b - pn); pl, pn = a, b
+    a, b, z = round(NODES[n][0] * Q), round(NODES[n][1] * Q), round(Z_NODE[n])
+    nlat.append(a - pl); nlon.append(b - pn); nz.append(z - pz); pl, pn, pz = a, b, z
 eu, ev_, el, eg = [], [], [], []
 for ei in keep_e:
     u, v, L, mid = EDGES[ei]
@@ -279,9 +281,9 @@ feed = next(csv.DictReader(open(f"{G}/feed_info.txt", encoding="utf-8-sig")), {}
 bundle = {"days": {k: v.isoformat() for k, v in DAYS.items()}, "keepWalk": KEEP_WALK,
           "feed": {"version": feed.get("feed_version", ""), "start": feed.get("feed_start_date", ""), "end": feed.get("feed_end_date", ""), "built": TODAY.isoformat()},
           "campus": [[[round(p[0], 5), round(p[1], 5)] for p in c["ring"]] for c in city],
-          "uoa": [{"n": stops[s]["stop_name"], "id": stops[s]["stop_code"], "p": [float(stops[s]["stop_lat"]), float(stops[s]["stop_lon"])], "w": round(uoa[s])} for s in uoa_ids],
+          "uoa": [{"n": stops[s]["stop_name"], "id": stops[s]["stop_code"], "p": [float(stops[s]["stop_lat"]), float(stops[s]["stop_lon"])], "w": round(uoa[s]), "wo": round(uoa_out[s])} for s in uoa_ids],
           "routes": ROUTES, "stops": STOPS, "home": HOME,
-          "g": {"lat": nlat, "lon": nlon, "eu": eu, "ev": ev_, "el": el, "eg": eg}}
+          "g": {"lat": nlat, "lon": nlon, "z": nz, "eu": eu, "ev": ev_, "el": el, "eg": eg}}
 s = json.dumps(bundle, separators=(",", ":"))
 open(OUT, "w").write(s)
 print("kept nodes", len(keep_n), "edges", len(keep_e), "bundle bytes", len(s))

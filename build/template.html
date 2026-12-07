@@ -398,7 +398,7 @@ details.more summary{cursor:pointer;min-height:36px;display:flex;align-items:cen
     <div class="f"><span class="l" data-t="c_day"></span><div class="seg" role="group" id="days"><button type="button" data-d="w"></button><button type="button" data-d="s"></button><button type="button" data-d="u"></button></div></div>
     <div class="f"><label for="buf" data-t="c_buf"></label><div class="stp"><button type="button" data-tg="buf" data-step="-1" aria-label="-1">−</button><label><input type="number" id="buf" inputmode="numeric" min="0" max="30" step="1" value="3"></label><button type="button" data-tg="buf" data-step="1" aria-label="+1">+</button></div><output id="bv" for="buf" class="u"></output></div>
     <div class="f"><label for="t" data-t="c_walk"></label><div class="stp"><button type="button" data-tg="t" data-step="-1" aria-label="-1">−</button><label><input type="number" id="t" inputmode="numeric" min="1" max="20" step="1" value="10"></label><button type="button" data-tg="t" data-step="1" aria-label="+1">+</button></div><output id="tv" for="t" class="u"></output></div>
-    <div class="f"><span class="l" data-t="c_speed"></span><div class="seg" role="group"><button type="button" data-v="70"></button><button type="button" data-v="80"></button><button type="button" data-v="95"></button></div></div>
+    <div class="f"><span class="l" data-t="c_speed"></span><div class="seg" role="group"><button type="button" data-v="62"></button><button type="button" data-v="72"></button><button type="button" data-v="84"></button></div></div>
     <div class="f" id="fmodes"><span class="l" data-t="c_modes"></span><div class="seg" role="group"><button type="button" data-m="all"></button><button type="button" data-m="bus"></button><button type="button" data-m="train"></button></div></div>
   </form>
 </aside>
@@ -429,7 +429,7 @@ const STATIONS = (() => { try { return JSON.parse(document.getElementById('stati
 const HALLS = (() => { try { const h = JSON.parse(document.getElementById('halls').textContent); return h && h.halls ? h : { halls: [] }; } catch (e) { return { halls: [] }; } })();
 const FARES = (() => { try { return JSON.parse(document.getElementById('fares').textContent); } catch (e) { return null; } })();
 const CAMPUS = JSON.parse(document.getElementById('campus').textContent);
-const WK_KM = +(CAMPUS.walk_only / 1000).toFixed(2), WBUS_M = Math.round(CAMPUS.walk.bus / 80), WTRN_M = Math.round(CAMPUS.walk.train / 80), DOOR_M = CAMPUS.door_walk ? Math.round(CAMPUS.door_walk / 80) : 0, HAS_TRAIN = B.routes.some(r => r.m === 'train');
+const WK_KM = +(CAMPUS.walk_only / 1000).toFixed(2), WBUS_M = Math.round(CAMPUS.walk.bus / 72), WTRN_M = Math.round(CAMPUS.walk.train / 72), DOOR_M = CAMPUS.door_walk ? Math.round(CAMPUS.door_walk / 72) : 0, HAS_TRAIN = B.routes.some(r => r.m === 'train');
 const MAXW = B.keepWalk;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -437,8 +437,9 @@ const R = B.routes, S = B.stops, U = B.uoa, H = B.home || [];
 
 // ---------- graph decode
 const g = B.g, N = g.lat.length, M = g.eu.length;
-const nla = new Float64Array(N), nlo = new Float64Array(N);
-for (let i = 0, a = 0, b = 0; i < N; i++) { a += g.lat[i]; b += g.lon[i]; nla[i] = a / 1e5; nlo[i] = b / 1e5; }
+const nla = new Float64Array(N), nlo = new Float64Array(N), nz = new Int16Array(N);
+for (let i = 0, a = 0, b = 0, z = 0; i < N; i++) { a += g.lat[i]; b += g.lon[i]; nla[i] = a / 1e5; nlo[i] = b / 1e5; if (g.z) { z += g.z[i]; nz[i] = z; } }
+const tobler = (dh, L) => { if (L <= 0.5) return 1; const s = Math.max(-0.35, Math.min(0.35, dh / L)); return Math.exp(3.5 * (Math.abs(s + 0.05) - 0.05)); };
 const mx = lo => (lo + 180) / 360 * 256;
 const my = la => { const s = Math.sin(la * Math.PI / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256; };
 const KX = 111320 * Math.cos(-36.85 * Math.PI / 180), KY = 110574;
@@ -493,13 +494,18 @@ let stamp = 0, hc = [], hn = [];
 function push(c, n) { let i = hc.length; hc.push(c); hn.push(n); while (i > 0) { const p = (i - 1) >> 1; if (hc[p] <= c) break; hc[i] = hc[p]; hn[i] = hn[p]; i = p; } hc[i] = c; hn[i] = n; }
 function pop() { const c = hc[0], n = hn[0], lc = hc.pop(), ln = hn.pop(); const L = hc.length; if (L) { let i = 0; for (;;) { let l = 2 * i + 1; if (l >= L) break; if (l + 1 < L && hc[l + 1] < hc[l]) l++; if (hc[l] >= lc) break; hc[i] = hc[l]; hn[i] = hn[l]; i = l; } hc[i] = lc; hn[i] = ln; } return [c, n]; }
 const D = n => stp[n] === stamp ? dist[n] : Infinity;
-function run(seeds, cut, visit) {
+function run(seeds, cut, visit, dir = 0) {
   stamp++; hc = []; hn = [];
   for (const [n, c] of seeds) if (c <= cut && c < D(n)) { stp[n] = stamp; dist[n] = c; prev[n] = -1; push(c, n); }
   while (hc.length) {
     const [c, n] = pop(); if (c > dist[n]) continue;
     if (visit) visit(n, c);
-    for (let k = deg[n]; k < deg[n + 1]; k++) { const m = nb[k], nc = c + EL[ne[k]]; if (nc <= cut && nc < D(m)) { stp[m] = stamp; dist[m] = nc; prev[m] = ne[k]; push(nc, m); } }
+    for (let k = deg[n]; k < deg[n + 1]; k++) {
+      const m = nb[k], e = ne[k], L = EL[e];
+      const w = dir ? L * tobler(dir > 0 ? nz[m] - nz[n] : nz[n] - nz[m], L) : L;
+      const nc = c + w;
+      if (nc <= cut && nc < D(m)) { stp[m] = stamp; dist[m] = nc; prev[m] = e; push(nc, m); }
+    }
   }
 }
 const seedsOf = sn => { const [e, off, sd] = sn; return [[EU[e], sd + off], [EV[e], sd + EL[e] - off]]; };
@@ -534,12 +540,13 @@ function slice(e, a, b) {
 }
 
 // ---------- state
-const st = { day: 'w', arr: 540, buf: 3, v: 80, T: 10, mode: 'lead', classEnd: 1260, on: new Set(R.map((_, i) => i)), stop: null, pt: null, opt: 0, hl: null };
+const st = { day: 'w', arr: 540, buf: 3, v: 72, T: 10, mode: 'lead', classEnd: 1260, on: new Set(R.map((_, i) => i)), stop: null, pt: null, opt: 0, hl: null };
 try { const o = JSON.parse(localStorage.getItem('uoa2') || '{}'); for (const k of ['day', 'arr', 'buf', 'v', 'T', 'mode']) if (o[k] != null) st[k] = o[k]; } catch (e) {}
+const _vMap = { 70: 62, 80: 72, 95: 84 }; if (_vMap[st.v]) st.v = _vMap[st.v]; if (![62, 72, 84].includes(st.v)) st.v = 72;
 try { const o = JSON.parse(localStorage.getItem('uoa4') || '{}'); if (o.classEnd != null) st.classEnd = o.classEnd; } catch (e) {}
 const fmtT = m => { m = ((Math.floor(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
 const target = () => st.arr - st.buf;
-const awMin = a => Math.ceil(U[a].w / st.v);
+const awMin = (a, out) => Math.ceil((out && U[a].wo != null ? U[a].wo : U[a].w) / st.v);
 // latest valid trip of one route row at a stop -> {k, dep, arr, campus, al} or null
 function latest(row) {
   const x = row.d[st.day], T = target();
@@ -618,7 +625,7 @@ zh: {
   v_find: '找路', v_routes: '查线路', v_time: '按时间找', v_tmap: '最晚出门地图', v_route: '线路',
   c_arr: '几点要到', c_day: '哪天', c_buf: '想早到', c_walk: '走到车站', c_speed: '走路速度', c_modes: '坐什么车',
   d_w: '工作日', d_s: '周六', d_u: '周日',
-  sp70: '慢一点', sp80: '正常', sp95: '快一点', m_all: '都行', m_bus: '只坐公交', m_train: '只坐火车',
+  sp62: '慢一点', sp72: '正常', sp84: '快一点', m_all: '都行', m_bus: '只坐公交', m_train: '只坐火车',
   mins: n => `${n} 分`, metres: m => `${m} m`, u_min: '分钟', per_wk: '每周', u_min_in: '分钟以内',
   summary: (d, a, b, w) => `<b>${d}</b> <b>${a}</b> 前到学校 · 早到 ${b} 分钟 · 走到车站不超过 ${w} 分钟`,
   edit: '修改', done: '收起', gen: '生成地图',
@@ -668,7 +675,7 @@ zh: {
   k_stop: '车站', k_station: '火车站', k_addr: '地址', searching: '正在查找地址…',
   notfound: '没找到匹配的车站或地址。地名请用英文。', offline: '地址搜索需要联网。',
   fallback: '简图 © OpenStreetMap（在线底图无法加载）',
-  foot: (a, b, k, w, sa, su) => `时刻取自 Auckland Transport 公开时刻表（有效期 ${a} 至 ${b}，${k} 更新）：工作日以 ${w} 为例，周六 ${sa}，周日 ${su}。步行沿 OpenStreetMap 真实街道计算。非官方工具，出行以 AT 信息为准。`,
+  foot: (a, b, k, w, sa, su) => `时刻取自 Auckland Transport 公开时刻表（有效期 ${a} 至 ${b}，${k} 更新）：工作日以 ${w} 为例，周六 ${sa}，周日 ${su}。步行沿 OpenStreetMap 真实街道并结合地形坡度计算。非官方工具，出行以 AT 信息为准。`,
   rules: `${DOOR_M ? `直达：公交${HAS_TRAIN ? '或火车' : ''}下车后，步行 ${DOOR_M} 分钟内到${CAMPUS.dest.name.zh}。到校时间也算到这里。` : `直达：公交下车后步行 ${WBUS_M} 分钟内到校，火车出站后 ${WTRN_M} 分钟内。`}离学校沿街道 ${WK_KM} km 以内只算走路。商圈和工业区（City Centre 除外）不算出门时间。`
 },
 en: {
@@ -736,7 +743,7 @@ en: {
   v_find: 'Plan a trip', v_routes: 'Lines', v_time: 'Search by time', v_tmap: 'Leave-by map', v_route: 'Line',
   c_arr: 'Arrive by', c_day: 'Day', c_buf: 'Arrive early by', c_walk: 'Walk to stop', c_speed: 'Walking pace', c_modes: 'Travel by',
   d_w: 'Weekday', d_s: 'Saturday', d_u: 'Sunday',
-  sp70: 'Slower', sp80: 'Normal', sp95: 'Faster', m_all: 'Anything', m_bus: 'Bus only', m_train: 'Train only',
+  sp62: 'Slower', sp72: 'Normal', sp84: 'Faster', m_all: 'Anything', m_bus: 'Bus only', m_train: 'Train only',
   mins: n => `${n} min`, metres: m => `${m} m`, u_min: 'min', per_wk: 'a week', u_min_in: 'min max',
   summary: (d, a, b, w) => `<b>${d}</b>, on campus by <b>${a}</b> · ${b} min early · walk up to ${w} min to the stop`,
   edit: 'Edit', done: 'Done', gen: 'Show the map',
@@ -786,7 +793,7 @@ en: {
   k_stop: 'Stop', k_station: 'Station', k_addr: 'Address', searching: 'Looking up addresses…',
   notfound: 'No matching stop or address.', offline: 'Address search needs an internet connection.',
   fallback: 'Simplified map © OpenStreetMap (online basemap unavailable)',
-  foot: (a, b, k, w, sa, su) => `Times from Auckland Transport open timetable data (valid ${a} to ${b}, updated ${k}): weekday based on ${w}, Saturday ${sa}, Sunday ${su}. Walking follows real streets from OpenStreetMap. Unofficial tool: check AT before you travel.`,
+  foot: (a, b, k, w, sa, su) => `Times from Auckland Transport open timetable data (valid ${a} to ${b}, updated ${k}): weekday based on ${w}, Saturday ${sa}, Sunday ${su}. Walking follows real OpenStreetMap streets adjusted for hill slope. Unofficial tool: check AT before you travel.`,
   rules: `${DOOR_M ? `Direct means: off the bus ${HAS_TRAIN ? 'or train ' : ''}within a ${DOOR_M}-minute walk of ${CAMPUS.dest.name.en}; arrival times count to there too. ` : `Direct means: off the bus within a ${WBUS_M}-minute walk of campus, or out of the station within ${WTRN_M} minutes. `}Within ${WK_KM} km of campus only walking is shown. Shopping and industrial areas (outside the city centre) get no departure time.`
 } };
 let lang = (() => { try { const l = localStorage.getItem('uoaLang'); if (l === 'zh' || l === 'en') return l; } catch (e) {} return /^zh/i.test(navigator.language || '') ? 'zh' : 'en'; })();
@@ -905,8 +912,8 @@ const LB = [20, 30, 45, 60];
 function compute() {
   const Tm = st.T * st.v; covW.fill(Infinity); covT.fill(Infinity); covX.fill(Infinity); covS.fill(-1); stopSegs = [];
   const act = []; S.forEach((s, i) => { if (s.sn[0] >= 0 && stopL[i] > -Infinity) act.push(i); });
-  if (MODE() === 'walk') run(act.flatMap(i => seedsOf(S[i].sn)), Tm, (n, c) => { covW[n] = c; });
-  else for (const i of act) { const base = st.arr - stopL[i], tx = stopX[i]; run(seedsOf(S[i].sn), Tm, (n, c) => { if (c < covW[n]) covW[n] = c; const t = base + c / st.v; if (t < covT[n]) covT[n] = t; const x = tx + c / st.v; if (x < covX[n]) { covX[n] = x; covS[n] = i; } }); }
+  if (MODE() === 'walk') run(act.flatMap(i => seedsOf(S[i].sn)), Tm, (n, c) => { covW[n] = c; }, -1);
+  else for (const i of act) { const base = st.arr - stopL[i], tx = stopX[i]; run(seedsOf(S[i].sn), Tm, (n, c) => { if (c < covW[n]) covW[n] = c; const t = base + c / st.v; if (t < covT[n]) covT[n] = t; const x = tx + c / st.v; if (x < covX[n]) { covX[n] = x; covS[n] = i; } }, -1); }
   for (const i of act) { const s = S[i], rem = Tm - s.sn[2]; if (rem > 0) stopSegs.push([s.sn[0], Math.max(0, s.sn[1] - rem), Math.min(EL[s.sn[0]], s.sn[1] + rem), st.arr - stopL[i] + s.sn[2] / st.v]); }
   return act.length;
 }
@@ -1075,7 +1082,7 @@ const WALKZ = CAMPUS.walk_only, WALKF = Math.max(WALKZ + 300, 3000), campW = new
   // door_walk: count to the library door (dest.doors: its other entrances), not the campus edge
   const doors = CAMPUS.door_walk ? [CAMPUS.dest.p, ...(CAMPUS.dest.doors || [])].map(p => snap(p[0], p[1], 150)).filter(Boolean) : [];
   if (doors.length) { seeds.length = 0; for (const d of doors) seeds.push([EU[d.e], d.sd + d.off], [EV[d.e], d.sd + EL[d.e] - d.off]); }
-  run(seeds, WALKF, (n, c) => { campW[n] = c; campPrev[n] = prev[n]; });
+  run(seeds, WALKF, (n, c) => { campW[n] = c; campPrev[n] = prev[n]; }, -1);
 }
 const wzE = new Uint8Array(M), wzList = [];
 for (let e = 0; e < M; e++) if (!exE[e] && Math.min(campW[EU[e]], campW[EV[e]]) + EL[e] / 2 <= WALKZ) { wzE[e] = 1; wzList.push(e); }
@@ -1084,14 +1091,15 @@ function walkBands() { // lead time for walkers = buffer + walk to campus
   for (const e of wzList) { const m = (Math.min(campW[EU[e]], campW[EV[e]]) + EL[e] / 2) / st.v + st.buf; out[MODE() === 'walk' ? 0 : band(m)].push(e); }
   return out;
 }
-function walkPath(la, lo, sn) {   // street path from a snapped point to campus, and its length
-  const e = sn.e, a = campW[EU[e]] + sn.off, b = campW[EV[e]] + EL[e] - sn.off, m = Math.min(a, b) + sn.sd;
+function walkPath(la, lo, sn) {   // street path from a snapped point to campus: eff (slope-adjusted m for time), m (true street m)
+  const e = sn.e, a = campW[EU[e]] + sn.off, b = campW[EV[e]] + EL[e] - sn.off, eff = Math.min(a, b) + sn.sd;
+  if (!isFinite(eff)) return { m: Infinity, eff: Infinity, pts: [] };
   const via = a <= b ? EU[e] : EV[e], pts = [[la, lo], ...slice(e, sn.off, via === EU[e] ? 0 : EL[e])];
-  let cur = via, guard = 0;
-  while (campPrev[cur] !== -1 && guard++ < 6000) { const pe = campPrev[cur], fw = EU[pe] === cur; pts.push(...slice(pe, fw ? 0 : EL[pe], fw ? EL[pe] : 0)); cur = fw ? EV[pe] : EU[pe]; }
-  return { m, pts };
+  let cur = via, guard = 0, raw = sn.sd + (via === EU[e] ? sn.off : EL[e] - sn.off);
+  while (campPrev[cur] !== -1 && guard++ < 6000) { const pe = campPrev[cur], fw = EU[pe] === cur; raw += EL[pe]; pts.push(...slice(pe, fw ? 0 : EL[pe], fw ? EL[pe] : 0)); cur = fw ? EV[pe] : EU[pe]; }
+  return { m: raw, eff, pts };
 }
-const walkBeats = (m, o) => m < Infinity && !!o && st.arr - st.buf - Math.ceil(m / st.v) >= o.best.leave;   // only against a real ride
+const walkBeats = (eff, o) => eff < Infinity && !!o && st.arr - st.buf - Math.ceil(eff / st.v) >= o.best.leave;   // only against a real ride
 function placePoint(la, lo, quiet) {
   const ex = quiet && st.pt ? st.pt.ex : false, label = quiet && st.pt ? st.pt.label : null, prevSi = quiet && st.pt && st.pt.opts[st.opt] ? st.pt.opts[st.opt].si : null, wasRide = !!(quiet && st.pt && st.pt.ride);
   st.stop = null; SP = null;
@@ -1104,7 +1112,8 @@ function placePoint(la, lo, quiet) {
     if (wk.m <= WALKZ) { st.pt = { la, lo, opts: [], walk: wk, ex, label }; drawPt(); return; }
   }
   if (!sn) { if (!quiet) toast(t('tap_land')); return; }
-  run([[EU[sn.e], sn.sd + sn.off], [EV[sn.e], sn.sd + EL[sn.e] - sn.off]], MAXW);
+  const pSeeds = [[EU[sn.e], sn.sd + sn.off], [EV[sn.e], sn.sd + EL[sn.e] - sn.off]];
+  run(pSeeds, MAXW, null, 1);
   const opts = [];
   S.forEach((s, si) => {
     if (s.sn[0] < 0 || stopL[si] === -Infinity) return;
@@ -1116,17 +1125,18 @@ function placePoint(la, lo, quiet) {
     const wm = Math.ceil(w / st.v);
     const rs = s.E.filter(r => activeSet().has(r.ri)).map(r => { const l = latest(r); return l && { ri: r.ri, row: r, ...l, leave: l.dep - wm }; }).filter(Boolean).sort((x, y) => y.leave - x.leave);
     if (!rs.length) return;
-    let pts = [s.p];
-    if (via === -2) pts.push(...slice(e, off, sn.off));
+    let pts = [s.p], raw = sd + sn.sd;
+    if (via === -2) { pts.push(...slice(e, off, sn.off)); raw += Math.abs(off - sn.off); }
     else {
-      pts.push(...slice(e, off, via === EU[e] ? 0 : EL[e]));
+      pts.push(...slice(e, off, via === EU[e] ? 0 : EL[e])); raw += via === EU[e] ? off : EL[e] - off;
       let cur = via, guard = 0;
-      while (prev[cur] !== -1 && guard++ < 6000) { const pe = prev[cur], fw = EU[pe] === cur; pts.push(...slice(pe, fw ? 0 : EL[pe], fw ? EL[pe] : 0)); cur = fw ? EV[pe] : EU[pe]; }
-      pts.push(...slice(sn.e, cur === EU[sn.e] ? 0 : EL[sn.e], sn.off));
+      while (prev[cur] !== -1 && guard++ < 6000) { const pe = prev[cur], fw = EU[pe] === cur; raw += EL[pe]; pts.push(...slice(pe, fw ? 0 : EL[pe], fw ? EL[pe] : 0)); cur = fw ? EV[pe] : EU[pe]; }
+      pts.push(...slice(sn.e, cur === EU[sn.e] ? 0 : EL[sn.e], sn.off)); raw += cur === EU[sn.e] ? sn.off : EL[sn.e] - sn.off;
     }
     pts.push([la, lo]);
-    opts.push({ si, w, wm, best: rs[0], rs, pts: pts.reverse() });
+    opts.push({ si, w, raw, wm, best: rs[0], rs, pts: pts.reverse() });
   });
+  run(pSeeds, MAXW, null, -1);
   const homeStops = [];
   H.forEach((h, hi) => {
     if (h.sn[0] < 0) return;
@@ -1141,7 +1151,7 @@ function placePoint(la, lo, quiet) {
   const list = inT.slice(0, 6).concat(inT.length < 3 ? outT.slice(0, 3 - inT.length) : []).sort((a, b) => isF(a) - isF(b) || b.best.leave - a.best.leave || a.w - b.w);
   const wk = walkPath(la, lo, sn);
   st.pt = { la, lo, opts: list, homeStops, ex, label };
-  if (wk.m > WALKZ && walkBeats(wk.m, list[0])) st.pt.walk = { ...wk, far: true };   // rides stay listed, and the trip home
+  if (wk.m > WALKZ && walkBeats(wk.eff, list[0])) st.pt.walk = { ...wk, far: true };   // rides stay listed, and the trip home
   if (st.pt.walk && wasRide) st.pt.ride = true;   // a changed arrival time keeps the ride you opened
   st.opt = Math.max(0, list.findIndex(o => o.si === prevSi));
   drawPt();
@@ -1163,10 +1173,10 @@ function homeTripsWithin(homeStops, lim) {
     for (const row of h.E) {
       if (!A.has(row.ri)) continue;
       const x = row.d[st.day]; if (!x || !x.dep.length) continue;
-      const lk = x.dep.length - 1, ldep = x.dep[lk], lride = x.ride[lk], lal = alOf(x, lk), lcw = awMin(lal), larr = ldep + lride + wm;
+      const lk = x.dep.length - 1, ldep = x.dep[lk], lride = x.ride[lk], lal = alOf(x, lk), lcw = awMin(lal, true), larr = ldep + lride + wm;
       if (!last || ldep > last.dep || (ldep === last.dep && larr < last.arrHome)) last = { ri: row.ri, hi, dep: ldep, ride: lride, al: lal, cw: lcw, wm, arrHome: larr, far };
       for (let k = 0; k < x.dep.length; k++) {
-        const dep = x.dep[k], al = alOf(x, k), cw = awMin(al);
+        const dep = x.dep[k], al = alOf(x, k), cw = awMin(al, true);
         if (dep < ce + cw) continue;
         const ride = x.ride[k], arrHome = dep + ride + wm, key = row.ri * 10000 + dep, pv = byTrip.get(key);
         if (!pv || arrHome < pv.arrHome || (arrHome === pv.arrHome && wm < pv.wm)) byTrip.set(key, { ri: row.ri, hi, dep, ride, al, cw, wm, arrHome, far });
@@ -1357,11 +1367,12 @@ function evalPlace(la, lo) {
   const ai = areaAt(la, lo), rent = ai != null ? rentOf(ai) : null, areaName = ai != null ? RA[ai].n : null;
   if (zn) return { zone: true, rent, areaName };
   if (sn) {
-    const cw = walkPath(la, lo, sn).m;
-    if (cw <= WALKZ) return walkEval(cw, rent, areaName);
+    const wk = walkPath(la, lo, sn);
+    if (wk.m <= WALKZ) return walkEval(wk.eff, rent, areaName);
   }
   if (!sn) return { none: true, rent, areaName };
-  run([[EU[sn.e], sn.sd + sn.off], [EV[sn.e], sn.sd + EL[sn.e] - sn.off]], MAXW);
+  const pSeeds = [[EU[sn.e], sn.sd + sn.off], [EV[sn.e], sn.sd + EL[sn.e] - sn.off]];
+  run(pSeeds, MAXW, null, 1);
   const A = activeSet(), Tm = st.T * st.v, opts = [];
   S.forEach((s, si) => {
     if (s.sn[0] < 0 || stopL[si] === -Infinity) return;
@@ -1374,6 +1385,7 @@ function evalPlace(la, lo) {
     const rs = s.E.filter(r => A.has(r.ri)).map(r => { const l = latest(r); return l && { ri: r.ri, ...l, leave: l.dep - wm }; }).filter(Boolean).sort((x, y) => y.leave - x.leave);
     if (rs.length) opts.push({ si, w, wm, best: rs[0] });
   });
+  run(pSeeds, MAXW, null, -1);
   const homeStops = [];
   H.forEach((h, hi) => {
     if (h.sn[0] < 0) return;
@@ -1387,8 +1399,8 @@ function evalPlace(la, lo) {
   const outT = opts.filter(o => o.w > Tm).sort((a, b) => a.w - b.w);
   const isF = o => R[o.best.ri].m === 'ferry';
   const list = inT.slice(0, 6).concat(inT.length < 3 ? outT.slice(0, 3 - inT.length) : []).sort((a, b) => isF(a) - isF(b) || b.best.leave - a.best.leave || a.w - b.w);
-  const o = list[0] || null, cw = walkPath(la, lo, sn).m;
-  if (walkBeats(cw, o)) return walkEval(cw, rent, areaName);
+  const o = list[0] || null, wk = walkPath(la, lo, sn);
+  if (walkBeats(wk.eff, o)) return walkEval(wk.eff, rent, areaName);
   const ht = homeTrips(homeStops);
   if (!o) return { none: true, rent, areaName, ht };
   return { leave: o.best.leave, doorMin: o.best.campus - o.best.leave, walkMin: o.wm, overWalk: o.w > Tm, ri: o.best.ri, fare: weeklyFare(S[o.si], o.best.ri), rent, areaName, ht };
@@ -1567,7 +1579,7 @@ function resultHTML() {
   const pid = placeId(p.la, p.lo), saveBtn = !p.zone ? starBtnHTML('savePt', isSaved('place', pid)) : '';
   const head = `<div class="rh"><p class="kick">${t('arrive_kick', dayN(st.day), fmtT(st.arr))}${p.ex ? ' · ' + t('example') : ''}</p><div class="rh-acts">${saveBtn}${cmpLnkHTML()}<button type="button" class="lnk" id="clr">${t('clear')}</button></div></div>`;
   if (p.walk && !p.ride) {
-    const wm = Math.ceil(p.walk.m / st.v), out = st.arr - st.buf - wm;
+    const wm = Math.ceil((p.walk.eff ?? p.walk.m) / st.v), out = st.arr - st.buf - wm;
     return head + `<div class="board"><span class="tbig">${fmtT(out)}</span><span class="meta">${t('walk_meta')}</span></div>
       <ol class="tl"><li class="ev"><time>${fmtT(out)}</time><span class="mk"></span><div>${t('out')}</div></li>
       <li class="leg walk"><span></span><span class="mk"></span><div>${t('walk_leg', wm, km(p.walk.m))}</div></li>
@@ -1580,7 +1592,7 @@ function resultHTML() {
   return head + `<div class="board"><span class="tbig">${fmtT(b.leave)}</span><span class="meta">${t('leave_meta', fmtT(b.campus))}</span></div>
     <ol class="tl">
       <li class="ev"><time>${fmtT(b.leave)}</time><span class="mk"></span><div>${t('out')}</div></li>
-      <li class="leg walk"><span></span><span class="mk"></span><div>${t('walkleg', o.wm, km(o.w), o.w > st.T * st.v)}</div></li>
+      <li class="leg walk"><span></span><span class="mk"></span><div>${t('walkleg', o.wm, km(o.raw ?? o.w), o.w > st.T * st.v)}</div></li>
       <li class="ev"><time>${fmtT(b.dep)}</time><span class="mk"></span><div>${s.t || s.f ? kindOf(s) + ' ' : ''}<b>${esc(s.n)}</b> <span class="id">${esc(hid(s))}</span> <span class="nw">${t('board')} ${badge(b.ri, 'button')}</span></div></li>
       <li class="leg ride" style="--rc:${R[b.ri].col}"><span></span><span class="mk"></span><div>${t('ride', b.arr - b.dep, pv != null ? fmtT(pv) : null)}</div></li>
       <li class="ev"><time>${fmtT(b.arr)}</time><span class="mk"></span><div>${esc(U[b.al].n)} <span class="nw">${t('alight')}</span></div></li>
@@ -1592,7 +1604,7 @@ function resultHTML() {
     (wf != null ? `<p class="note">${t(privOf(b.ri) ? 'fare_wk_priv' : 'fare_wk', fmtMoney(wf), privOf(b.ri))}</p>` : '') +
     (o.rs.length > 1 ? `<p class="note">${t('also')}${o.rs.slice(1, 4).map(r => `${badge(r.ri, 'button')} ${fmtT(r.dep)}`).join('　')}</p>` : '') +
     (p.opts.length > 1 ? `<div class="alts"><h3>${t('others')}</h3>` + p.opts.map((q, i) => `<button type="button" class="alt" data-i="${i}" aria-pressed="${i === st.opt}"><time>${fmtT(q.best.leave)}</time>${badge(q.best.ri)}<span class="nm">${esc(S[q.si].n)}<i>${t('alt_sub', q.wm, q.w > st.T * st.v, fmtT(q.best.campus))}${R[q.best.ri].m === 'ferry' ? ' · ' + t('ferry_alt') : ''}</i></span></button>`).join('') + '</div>' : '') +
-    (p.walk ? `<p class="note"><button type="button" class="lnk" id="walkBack">${t('walk_back', fmtT(st.arr - st.buf - Math.ceil(p.walk.m / st.v)))}</button></p>` : '') +
+    (p.walk ? `<p class="note"><button type="button" class="lnk" id="walkBack">${t('walk_back', fmtT(st.arr - st.buf - Math.ceil((p.walk.eff ?? p.walk.m) / st.v)))}</button></p>` : '') +
     homeHTML(p);
 }
 function routeHTML(ri) {
@@ -1740,7 +1752,7 @@ function selectStop(si) {
 }
 function stopIso() {
   const s = S[st.stop], Tm = st.T * st.v, w = new Float32Array(N).fill(Infinity);
-  run(seedsOf(s.sn), Tm, (n, c) => { w[n] = c; });
+  run(seedsOf(s.sn), Tm, (n, c) => { w[n] = c; }, -1);
   SP = pieces(w, w, Tm, true); const rem = Tm - s.sn[2];
   if (rem > 0 && !exE[s.sn[0]]) SP.out[0].push(s.sn[0], Math.max(0, s.sn[1] - rem), Math.min(EL[s.sn[0]], s.sn[1] + rem));
 }
@@ -1865,12 +1877,12 @@ function rentScore() {
     const h = H[hi]; if (h.sn[0] < 0) continue;
     let hl = -Infinity;
     for (const row of h.E) { if (!A.has(row.ri)) continue; const dep = row.d[st.day].dep; if (dep.length && dep[dep.length - 1] > hl) hl = dep[dep.length - 1]; }
-    if (hl > -Infinity) run(seedsOf(h.sn), Tm, n => { if (hl > homeLast[n]) homeLast[n] = hl; });
+    if (hl > -Infinity) run(seedsOf(h.sn), Tm, n => { if (hl > homeLast[n]) homeLast[n] = hl; }, 1);
   }
   freqNode.fill(0);
   const fSeeds = [];
   for (let si = 0; si < S.length; si++) if (S[si].sn[0] >= 0 && S[si].E.some(r => A.has(r.ri) && R[r.ri].fq)) fSeeds.push(...seedsOf(S[si].sn));
-  if (fSeeds.length) run(fSeeds, 5 * st.v, n => { freqNode[n] = 1; });
+  if (fSeeds.length) run(fSeeds, 5 * st.v, n => { freqNode[n] = 1; }, -1);
   const leadAt = n => campW[n] <= WALKZ ? campW[n] / st.v : covX[n] < Infinity ? Math.min(covX[n], campW[n] / st.v) : Infinity;   // door-to-campus minutes, buffer not included; walk when it is no slower
   AS = RA.map((a, i) => {
     const ns = areaNodes[i]; if (!ns.length) return { lead: Infinity, share: 0, rent: rentOf(i), ok: false, fare: null, walkOnly: false, lastHome: null, lateRisk: false, freqNear: false };
@@ -1945,7 +1957,7 @@ function hallEval() {
 const LIB = CAMPUS.dest.p;
 let libD = null;
 function libWalk(h) {
-  if (!libD) { libD = new Float64Array(N).fill(Infinity); const ds = [LIB, ...(CAMPUS.dest.doors || [])].map(p => snap(p[0], p[1])).filter(Boolean); if (ds.length) run(ds.flatMap(d => [[EU[d.e], d.sd + d.off], [EV[d.e], d.sd + EL[d.e] - d.off]]), 4000, (n, c) => { libD[n] = c; }); }
+  if (!libD) { libD = new Float64Array(N).fill(Infinity); const ds = [LIB, ...(CAMPUS.dest.doors || [])].map(p => snap(p[0], p[1])).filter(Boolean); if (ds.length) run(ds.flatMap(d => [[EU[d.e], d.sd + d.off], [EV[d.e], d.sd + EL[d.e] - d.off]]), 4000, (n, c) => { libD[n] = c; }, -1); }
   const sn = snap(h.lat, h.lon); if (!sn) return Infinity;
   return Math.min(libD[EU[sn.e]] + sn.off, libD[EV[sn.e]] + EL[sn.e] - sn.off) + sn.sd;
 }

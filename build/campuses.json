@@ -13,6 +13,7 @@
       "en": "City Campus"
     },
     "publish": true,
+    "door_walk": 1250,
     "walk": {
       "bus": 400,
       "train": 700,
@@ -51,11 +52,19 @@
       "en": "Grafton Campus"
     },
     "publish": true,
+    "door_walk": 900,
     "walk": {
       "bus": 600
     },
     "osm": {
       "radius": 250
+    },
+    "dest": {
+      "p": [-36.86191, 174.7682],
+      "name": {
+        "zh": "图书馆（505 楼）",
+        "en": "Philson Library (Bldg 505)"
+      }
     },
     "operator": "University of Auckland"
   },

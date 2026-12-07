@@ -4,13 +4,13 @@ Needs: data_dir/ways.json, campus.json (from osm_extract.py), gtfs/ (AT GTFS), b
 """
 import csv, heapq, json, math, os, sys
 from collections import defaultdict, Counter
-import campus
+import campus, dem
 
 CAMPUS, _args = campus.from_argv(sys.argv[1:])
 D, OUT = _args[0], _args[1]
 DATE = "20270309"            # a Tuesday in semester 1, inside the GTFS validity window
 WEEKDAY = "tuesday"
-WALK_SPEED = 80.0            # m/min (4.8 km/h)
+WALK_SPEED = 72.0            # m/min (4.32 km/h, urban design speed incl. crossings; Knoblauch et al. 1996)
 UOA_WALK = CAMPUS["walk"]["bus"]   # m: alight stop walk limit for buses
 MAX_WALK = 1200              # m: 15 min coverage
 KEEP_WALK = 1500             # m: graph kept for click routing
@@ -64,9 +64,19 @@ for w in ways:
             start = i
 print("graph nodes", len(NODES), "edges", len(EDGES))
 
+_dem = dem.DEM(D, allow_fetch=not os.environ.get("UOA_OFFLINE"))
+Z_NODE = [_dem.elev(p[0], p[1]) for p in NODES]
+
 adj = defaultdict(list)
+adj_to = defaultdict(list)    # reverse-time cost: walking y -> x (for Dijkstra seeded at destination)
+adj_from = defaultdict(list)  # forward-time cost: walking x -> y (for Dijkstra seeded at origin)
 for ei, (u, v, L, _) in enumerate(EDGES):
+    dh = Z_NODE[v] - Z_NODE[u]
+    f_uv = dem.tobler_factor(dh, L)
+    f_vu = dem.tobler_factor(-dh, L)
     adj[u].append((v, L, ei)); adj[v].append((u, L, ei))
+    adj_from[u].append((v, L * f_uv, ei)); adj_from[v].append((u, L * f_vu, ei))
+    adj_to[u].append((v, L * f_vu, ei)); adj_to[v].append((u, L * f_uv, ei))
 
 # keep components with > 3 km of street (drop islands of footpaths)
 comp = [-1] * len(NODES); clen = []
@@ -123,7 +133,8 @@ def snap(p, maxd=250):
         r += 1
 
 
-def dijkstra(seeds, cutoff):
+def dijkstra(seeds, cutoff, graph_adj=None):
+    g_adj = adj if graph_adj is None else graph_adj
     d = {}; h = []
     for n, c in seeds:
         if c < d.get(n, 1e18):
@@ -132,7 +143,7 @@ def dijkstra(seeds, cutoff):
         c, x = heapq.heappop(h)
         if c > d[x] or c > cutoff:
             continue
-        for y, L, _ in adj[x]:
+        for y, L, _ in g_adj[x]:
             nc = c + L
             if nc < d.get(y, 1e18) and nc <= cutoff:
                 d[y] = nc; heapq.heappush(h, (nc, y))
@@ -199,12 +210,14 @@ print("campus nodes", len(set(camp_nodes)))
 dcamp = dijkstra([(n, 0) for n in set(camp_nodes)], max(CAMPUS["walk"].values()) + 100)
 # door_walk: walking times count to the campus destination (dest.p, the library door), not the campus edge
 # (dest.doors: the building's other entrances)
-ddoor = None
+ddoor = ddoor_out = None
 if CAMPUS.get("door_walk"):
     _doors = [s for s in (snap(tuple(p), 150) for p in [CAMPUS["dest"]["p"], *CAMPUS["dest"].get("doors", [])]) if s]
     if not _doors:
         raise SystemExit(f"{CAMPUS['id']}: no street within 150 m of dest.p")
-    ddoor = dijkstra([x for s in _doors for x in seeds_of(s)], 4000)
+    _dseeds = [x for s in _doors for x in seeds_of(s)]
+    ddoor = dijkstra(_dseeds, 4000, adj_to)
+    ddoor_out = dijkstra(_dseeds, 4000, adj_from)
 
 # ---------------------------------------------------------------- GTFS
 G = f"{D}/gtfs"
