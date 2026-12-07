@@ -64,7 +64,7 @@ for w in ways:
             start = i
 print("graph nodes", len(NODES), "edges", len(EDGES))
 
-_dem = dem.DEM(D, allow_fetch=not os.environ.get("UOA_OFFLINE"))
+_dem = dem.DEM(D)
 Z_NODE = [_dem.elev(p[0], p[1]) for p in NODES]
 
 adj = defaultdict(list)

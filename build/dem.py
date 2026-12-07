@@ -1,9 +1,9 @@
 """Free open elevation lookup from AWS Terrain Tiles (Mapzen Terrarium, zoom 12, ~30 m).
 Pure Python (stdlib only: zlib + struct PNG decoder) so GitHub Actions needs no extra packages.
-Tiles are cached in <cache_dir>/dem/z12_x_y.png; offline runs reuse cached tiles and fall back
-to 0 m (flat) if a tile is missing and network is unavailable.
+Tiles are cached in <cache_dir>/dem/z12_x_y.png; a tile that is neither cached nor
+downloadable stops the build.
 """
-import math, os, struct, urllib.request, zlib
+import math, os, struct, time, urllib.request, zlib
 
 Z = 12
 URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
@@ -78,58 +78,51 @@ def _decode_png_rgb(data):
 
 
 class DEM:
-    def __init__(self, cache_dir, allow_fetch=True):
+    def __init__(self, cache_dir):
         self.dir = os.path.join(cache_dir, "dem")
         os.makedirs(self.dir, exist_ok=True)
-        self.allow_fetch = allow_fetch
         self._tiles = {}
 
     def _get_tile(self, tx, ty):
+        """One decoded tile. A tile that cannot be had stops the build: treating it as sea level
+        would put a cliff along its edge and flatten every hill inside it."""
         key = (tx, ty)
-        if key in self._tiles:
-            return self._tiles[key]
-        path = os.path.join(self.dir, f"z{Z}_{tx}_{ty}.png")
-        if not os.path.exists(path):
-            if not self.allow_fetch:
-                self._tiles[key] = None
-                return None
-            url = URL.format(z=Z, x=tx, y=ty)
-            req = urllib.request.Request(url, headers={"User-Agent": "campus-line-builder"})
-            try:
-                with urllib.request.urlopen(req, timeout=30) as r:
-                    data = r.read()
+        if key not in self._tiles:
+            path = os.path.join(self.dir, f"z{Z}_{tx}_{ty}.png")
+            if not os.path.exists(path):
+                req = urllib.request.Request(URL.format(z=Z, x=tx, y=ty), headers={"User-Agent": "campus-line-builder"})
+                for k in range(4):
+                    try:
+                        with urllib.request.urlopen(req, timeout=30) as r:
+                            data = r.read()
+                        break
+                    except OSError as e:
+                        print(f"elevation tile {tx},{ty}: {e}", flush=True)
+                        if k == 3:
+                            raise SystemExit(f"elevation tile {tx},{ty} could not be downloaded")
+                        time.sleep(3 * (k + 1))
+                _decode_png_rgb(data)   # never cache a broken file
                 with open(path + ".part", "wb") as f:
                     f.write(data)
                 os.replace(path + ".part", path)
-            except Exception as e:
-                print(f"dem fetch failed {tx},{ty}: {e}")
-                self._tiles[key] = None
-                return None
-        try:
-            tile = _decode_png_rgb(open(path, "rb").read())
-        except Exception as e:
-            print(f"dem decode failed {path}: {e}")
-            tile = None
-        self._tiles[key] = tile
-        return tile
+            self._tiles[key] = _decode_png_rgb(open(path, "rb").read())
+        return self._tiles[key]
 
     def elev(self, lat, lon):
-        """Return elevation in metres (bilinear interpolated), or 0.0 if unavailable."""
+        """Return elevation in metres (bilinear between pixel centres). Never below 0: the tiles hold the sea
+        floor too, which would drop wharves and bridge ends into the harbour."""
         fx, fy = _latlon_to_tile_xy(lat, lon)
         tx, ty = int(math.floor(fx)), int(math.floor(fy))
-        tile = self._get_tile(tx, ty)
-        if tile is None:
-            return 0.0
-        w, h, bpp, buf = tile
-        px = (fx - tx) * (w - 1)
-        py = (fy - ty) * (h - 1)
+        w, h, bpp, buf = self._get_tile(tx, ty)
+        px = max(0.0, min(w - 1.0, (fx - tx) * w - 0.5))
+        py = max(0.0, min(h - 1.0, (fy - ty) * h - 0.5))
         x0 = max(0, min(w - 2, int(px)))
         y0 = max(0, min(h - 2, int(py)))
         dx, dy = px - x0, py - y0
 
         def h_at(x, y):
             i = (y * w + x) * bpp
-            return buf[i] * 256.0 + buf[i + 1] + buf[i + 2] / 256.0 - 32768.0
+            return max(0.0, buf[i] * 256.0 + buf[i + 1] + buf[i + 2] / 256.0 - 32768.0)
 
         v00 = h_at(x0, y0)
         v10 = h_at(x0 + 1, y0)

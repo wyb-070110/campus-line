@@ -52,6 +52,12 @@ jobs:
             .cache/tm_localities.json
           key: osm-${{ steps.month.outputs.m }}-${{ hashFiles('build/campuses.json') }}
 
+      - uses: actions/cache@v4   # elevation tiles never change
+        with:
+          path: .cache/dem
+          key: dem-z12-${{ hashFiles('build/campuses.json') }}
+          restore-keys: dem-z12-
+
       - name: Build
         id: build
         run: python build/pipeline.py ${{ inputs.force && '--force' || '' }}
