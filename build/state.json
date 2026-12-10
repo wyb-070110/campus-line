@@ -1,14 +1,14 @@
 {
-  "sha256": "9d066e3b85ec429a1cfcf826ae4f1bdee1e02651f0b862f4e001f826ef8bc936",
+  "sha256": "a8b5c863e8361e901ffdc42a67b12f300bb05fbd446af380503f920d2c687729",
   "rent_sha256": "b0de2ccd4c92d0483b357521fb5dcb2ee577ffdbfc3269a594e44ba338cdbf00",
   "campuses_sha256": "996fc0b6f3ae730dd847acd72cbd388b80d24c2ae9a4d4debd68c0f4ac38e7b4",
   "shuttles_sha256": "5c88769633357f187cb9f9549f6a70eb41672ca1b66b9415a2ee6d244851f4e9",
   "template_sha256": "59b95a8cf15cbac929fd621e87003855d850b3412307c59054836f8c280ac45d",
-  "weekday": "2026-12-15",
+  "weekday": "2027-02-02",
   "days": {
-    "w": "2026-12-15",
-    "s": "2026-12-12",
-    "u": "2026-12-13"
+    "w": "2027-02-02",
+    "s": "2027-01-30",
+    "u": "2027-01-31"
   },
-  "built": "2026-12-09"
+  "built": "2026-12-10"
 }
