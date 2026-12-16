@@ -1,5 +1,5 @@
 {
-  "sha256": "a8b5c863e8361e901ffdc42a67b12f300bb05fbd446af380503f920d2c687729",
+  "sha256": "f6618936ddc22f50cf8d949567a4b0bd611dc68a78ea1a6cb25bf71dba14d66d",
   "rent_sha256": "b0de2ccd4c92d0483b357521fb5dcb2ee577ffdbfc3269a594e44ba338cdbf00",
   "campuses_sha256": "996fc0b6f3ae730dd847acd72cbd388b80d24c2ae9a4d4debd68c0f4ac38e7b4",
   "shuttles_sha256": "5c88769633357f187cb9f9549f6a70eb41672ca1b66b9415a2ee6d244851f4e9",
@@ -10,5 +10,5 @@
     "s": "2027-01-30",
     "u": "2027-01-31"
   },
-  "built": "2026-12-10"
+  "built": "2026-12-16"
 }
